@@ -113,7 +113,7 @@ describe('the Admin Hub', () => {
       data: hub('owner'), page: null, onPage: noop, onOpenPerson: noop, onRefresh: refresh,
     }));
     expect(html).toContain('<b>30</b><span>people opened YouDO this week</span>');
-    expect(html).toContain('▲ 5 more than last week');
+    expect(html).not.toContain('than last week'); // counting began inside last week: nothing to compare with yet
     expect(html).toContain('Charts and funnel');
     expect(html).not.toContain('From sign-up to habit'); // on the Growth page
     expect(html).toContain('135 to look at');
