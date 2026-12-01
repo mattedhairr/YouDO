@@ -41,6 +41,7 @@ const HOW_IT_WORKS_TABS = [
       'Pick a quick day, or expand the calendar for any date',
       'Check completed, missed, and backlog on that day',
       'See a compact summary; open Full stats for the details',
+      'Under it, see this or last week or month: total focus, days you reached your bar, and See the week (or month) for day by day, when you focus and where it went',
     ],
     notFor: 'Calendar is not a second Today list. It is the date-by-date record around Today.',
     after: 'If you scheduled a task for the 18th, it lives on the 18th in Calendar. It appears on Today only when that date is today.',

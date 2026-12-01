@@ -1,0 +1,107 @@
+/* Calendar: weeks and months (PeriodStats.tsx). Colours from the theme, so they follow the accent. */
+.ps-card { margin-top: 12px; border: 1px solid var(--border-subtle); border-radius: 15px; overflow: hidden; background: var(--bg-elevated); }
+.ps-seg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; margin: 12px 12px 0; padding: 3px; border-radius: 11px; background: color-mix(in srgb, var(--text-primary) 5%, transparent); }
+.ps-seg button { min-height: 32px; border-radius: 8px; font-size: 11px; font-weight: 600; color: var(--text-secondary); transition: background 150ms ease, color 150ms ease; }
+.ps-seg button.is-on { background: var(--bg-surface); color: var(--text-primary); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18); }
+.ps-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 14px 16px 4px; }
+.ps-total { min-width: 0; }
+.ps-total b { display: block; font-size: 28px; font-weight: 700; letter-spacing: -0.02em; line-height: 1; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.ps-total span { display: block; margin-top: 6px; font-size: 11px; color: var(--text-muted); }
+.ps-cmp { font-size: 11.5px; font-weight: 600; color: var(--text-secondary); }
+.ps-total .ps-cmp { color: var(--text-secondary); }
+.ps-total .ps-cmp.is-up, .ps-cmp.is-up { color: var(--success, #3fb950); }
+.ps-total .ps-cmp.is-down, .ps-cmp.is-down { color: var(--danger, #e5534b); }
+.ps-spark { display: flex; flex: none; align-items: flex-end; gap: 3px; width: 120px; height: 44px; }
+.ps-spark.is-month { gap: 1.5px; width: 140px; }
+.ps-spark i { flex: 1; min-height: 3px; border-radius: 3px 3px 1px 1px; background: color-mix(in srgb, var(--primary) 40%, transparent); }
+.ps-spark i.is-best { background: var(--primary); }
+.ps-spark i.is-zero { height: 3px !important; background: var(--border-subtle); }
+.ps-week7 { display: flex; gap: 5px; padding: 12px 16px 0; }
+.ps-week7 span { display: grid; flex: 1; height: 26px; place-items: center; border-radius: 8px; font-size: 11px; font-weight: 700; color: var(--text-muted); background: color-mix(in srgb, var(--text-primary) 6%, transparent); }
+.ps-week7 span.is-on { background: var(--primary); color: var(--on-primary); }
+.ps-week7 span.is-future { opacity: 0.45; }
+.ps-bar-line { padding: 9px 16px 0; font-size: 12px; line-height: 1.45; color: var(--text-secondary); }
+.ps-bar-line b { color: var(--text-primary); font-weight: 600; }
+.ps-foot { display: flex; justify-content: flex-end; margin-top: 10px; padding: 4px 10px; border-top: 1px solid var(--border-subtle); }
+.ps-foot button { display: flex; align-items: center; gap: 3px; min-height: 40px; padding: 0 6px; font-size: 12px; font-weight: 600; color: var(--primary); }
+
+/* The review sheet */
+.ps-sheet { max-height: calc(100dvh - 3.5rem); }
+.ps-top { display: flex; align-items: center; gap: 8px; padding: 8px 14px 10px; }
+.ps-nav { display: grid; width: 36px; height: 36px; flex: none; place-items: center; border-radius: 12px; color: var(--text-secondary); background: color-mix(in srgb, var(--text-primary) 6%, transparent); }
+.ps-nav:disabled { opacity: 0.3; }
+.ps-title { flex: 1; min-width: 0; text-align: center; }
+.ps-title small { display: block; font-size: 10.5px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--primary); }
+.ps-title b { font-size: 16px; font-weight: 700; color: var(--text-primary); }
+.ps-body { flex: 1; min-height: 0; overflow-y: auto; padding: 0 14px max(24px, env(safe-area-inset-bottom, 0px)); scrollbar-width: none; }
+.ps-hero { padding: 6px 0 12px; text-align: center; }
+.ps-hero b { display: block; font-size: 44px; font-weight: 750; letter-spacing: -0.03em; line-height: 1.05; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.ps-hero span { display: block; margin-top: 4px; font-size: 12px; color: var(--text-muted); }
+.ps-pill { display: inline-block !important; margin-top: 8px !important; padding: 5px 10px; border-radius: 99px; font-size: 12px !important; background: color-mix(in srgb, currentColor 12%, transparent); }
+.ps-empty { padding: 28px 8px; text-align: center; font-size: 13px; color: var(--text-muted); }
+.ps-sec { margin-top: 10px; padding: 12px 14px; border: 1px solid var(--border-subtle); border-radius: 16px; background: var(--bg-elevated); }
+.ps-sec h3 { display: flex; justify-content: space-between; gap: 8px; margin: 0 0 10px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+.ps-sec h3 em { font-style: normal; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--text-secondary); }
+.ps-note { margin-top: 9px; font-size: 12px; line-height: 1.5; color: var(--text-secondary); }
+.ps-note b { color: var(--text-primary); font-weight: 600; }
+.ps-dash { display: inline-block; width: 14px; vertical-align: middle; border-top: 1px dashed currentColor; }
+.ps-dot { color: var(--primary); }
+/* Day by day */
+.ps-days { position: relative; display: flex; align-items: flex-end; gap: 7px; height: 124px; padding-top: 14px; }
+.ps-line { position: absolute; left: 0; right: 0; border-top: 1px dashed color-mix(in srgb, var(--text-muted) 70%, transparent); pointer-events: none; }
+.ps-day { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; min-width: 0; padding: 0; }
+.ps-day u { position: relative; z-index: 1; margin-bottom: 3px; padding: 0 2px; border-radius: 4px; font-size: 9.5px; font-weight: 600; text-decoration: none; white-space: nowrap; color: var(--text-secondary); background: var(--bg-elevated); font-variant-numeric: tabular-nums; }
+.ps-day i { display: block; width: 100%; min-height: 3px; border-radius: 6px 6px 2px 2px; background: color-mix(in srgb, var(--primary) 42%, transparent); }
+.ps-day.is-best i { background: var(--primary); box-shadow: 0 0 14px color-mix(in srgb, var(--primary) 40%, transparent); }
+.ps-day.is-zero i { background: var(--border-subtle); }
+.ps-day em { margin-top: 5px; font-size: 10.5px; font-style: normal; color: var(--text-muted); }
+.ps-day > span { width: 5px; height: 5px; margin-top: 3px; border-radius: 50%; }
+.ps-day > span.is-at { background: var(--primary); }
+.ps-day:disabled { opacity: 0.4; }
+/* Columns: time of day, week by week */
+.ps-cols { display: flex; align-items: flex-end; gap: 12px; height: 132px; padding-top: 6px; }
+.ps-cols.is-weeks { gap: 7px; height: 150px; }
+.ps-col { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; min-width: 0; }
+.ps-col u { margin-bottom: 4px; font-size: 10.5px; font-weight: 650; text-decoration: none; white-space: nowrap; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.ps-col i { display: block; width: 100%; min-height: 3px; border-radius: 6px 6px 2px 2px; background: color-mix(in srgb, var(--primary) 42%, transparent); }
+.ps-col.is-best i { background: var(--primary); }
+.ps-col em { margin-top: 6px; font-size: 10.5px; font-style: normal; white-space: nowrap; color: var(--text-secondary); }
+.ps-col span { margin-top: 2px; font-size: 9.5px; white-space: nowrap; color: var(--text-muted); }
+.ps-col span.is-ok { font-weight: 650; color: var(--primary); }
+/* Your month */
+.ps-heat { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+.ps-heat em { font-size: 9.5px; font-style: normal; text-align: center; color: var(--text-muted); }
+.ps-cell { position: relative; display: grid; aspect-ratio: 1; place-items: center; padding: 0; border-radius: 8px; font-size: 11px; font-weight: 600; color: var(--text-secondary); background: color-mix(in srgb, var(--text-primary) 5%, transparent); }
+.ps-cell.is-l1 { background: color-mix(in srgb, var(--primary) 22%, transparent); }
+.ps-cell.is-l2 { background: color-mix(in srgb, var(--primary) 45%, transparent); }
+.ps-cell.is-l3 { background: color-mix(in srgb, var(--primary) 72%, transparent); color: var(--on-primary); }
+.ps-cell.is-l4 { background: var(--primary); color: var(--on-primary); }
+.ps-cell.is-best { outline: 2px solid var(--primary); outline-offset: 1px; }
+.ps-cell s { position: absolute; bottom: 4px; left: 50%; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: currentColor; }
+.ps-cell:disabled { opacity: 0.35; }
+.ps-legend { display: flex; align-items: center; justify-content: space-between; margin-top: 9px; font-size: 10px; color: var(--text-muted); }
+.ps-legend span { display: inline-flex; align-items: center; gap: 3px; }
+.ps-legend i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; }
+.ps-legend i.is-l1 { background: color-mix(in srgb, var(--primary) 22%, transparent); }
+.ps-legend i.is-l2 { background: color-mix(in srgb, var(--primary) 45%, transparent); }
+.ps-legend i.is-l3 { background: color-mix(in srgb, var(--primary) 72%, transparent); }
+.ps-legend i.is-l4 { background: var(--primary); }
+/* Where it went */
+.ps-stack { display: flex; gap: 2px; height: 16px; overflow: hidden; border-radius: 8px; }
+.ps-stack i { display: block; height: 100%; min-width: 3px; }
+.ps-leg { margin-top: 10px; }
+.ps-leg div { display: grid; grid-template-columns: 12px 1fr auto auto; align-items: center; gap: 8px; padding: 5px 0; font-size: 13px; color: var(--text-primary); }
+.ps-leg div + div { border-top: 1px solid var(--border-subtle); }
+.ps-leg i { width: 12px; height: 12px; border-radius: 3px; }
+.ps-leg span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ps-leg b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.ps-leg small { min-width: 34px; text-align: right; font-size: 12px; color: var(--text-muted); }
+/* Sittings */
+.ps-trio { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; }
+.ps-trio div { border-right: 1px solid var(--border-subtle); }
+.ps-trio div:last-child { border: 0; }
+.ps-trio b { display: block; font-size: 17px; font-weight: 650; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.ps-trio span { font-size: 10.5px; color: var(--text-muted); }
+@media (prefers-reduced-motion: reduce) {
+  .ps-seg button { transition: none; }
+}

@@ -4,6 +4,14 @@ Last updated **2026-12-01**, just after releasing **v9.3.0** (versionCode 107, "
 
 ---
 
+## The next release (not committed yet, on `fixes`)
+
+**Your weeks and months in Calendar** (asked for by a user: last week and last month stats; mocked through several rounds and chosen by the owner: `docs/mocks/period-review*.png`, local). Under the day summary in Calendar, a card with This week, Last week, This month and Last month: the total focus against the period before (a running week or month against the same days of the last one, "so far"), a small chart, and "You studied 2h 30m or more (your daily bar) on 4 of 7 days". **See the week** (or month) opens a review, stepping back with ‹ ›: the total, sittings, tasks finished and the comparison; day by day with the bar as a dashed line (a week), or a month map coloured against the month's busiest day with week by week below (the first and last weeks count only the month's own days, each with its own target); when you focus (Morning 5–12, Afternoon 12–5, Evening 5–9, Night 9–5, as columns with hours); where it went by top goal; average and longest sitting. Tapping a day opens it in Calendar. Weeks run Monday to Sunday. Everything follows the accent colour; dark, light and the Classic Look. Logic: `src/lib/periodStats.ts` (tested, adds up to Calendar's own day totals, sittings split at midnight and between slots); screen: `src/components/PeriodStats.tsx`, `periodStats.css`, wired in `CalendarView.tsx` (`barHours` from `App.tsx`). The guide and README say so. No server change. Seen in headless captures of the real app with made-up history. Per-goal bars (and weekly targets per goal) were set aside by the owner for later.
+
+**Phone checks for the next release:** Calendar → the card under the day: each of the four tabs; See the week and See the month, step back a few weeks and months, tap a day; light mode and the Classic Look.
+
+---
+
 ## v9.3.0 (versionCode 107): what it contains
 
 Released 2026-12-01 from pull request #102 (branch `release-v9.3.0`, tag v9.3.0).

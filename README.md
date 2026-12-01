@@ -152,6 +152,8 @@ Each morning a **briefing notification** leads with your goal countdown and name
 
 Calendar opens with a compact **date dial** and a short summary: finished tasks, net focus, and sessions. Swipe sideways, use the arrows, or use keyboard arrow keys to move through dates; **Back to today** recentres it. Expand **Choose another date** for the month grid or **Full stats** for the detailed breakdown. Reduced effects removes the dial animation. Focus sessions are split at local midnight; viewing past work does not edit it.
 
+Under it, **your weeks and months**: pick This week, Last week, This month or Last month to see the total focus against the period before (a running week or month against the same days of the last one) and how many days you studied your daily bar or more. **See the week** or **See the month** opens a review: day by day (or the month as a heat map, with week by week), when you focus (morning, afternoon, evening, night), where your hours went by goal, and your sittings. Weeks run Monday to Sunday; tap any day to open it.
+
 ### Feedback that earns its place
 
 Selection uses a light tick; session start, pause, completion, and warnings have distinct short haptic cues. Routine Help navigation stays quiet. Device hardware determines how strongly those cues can be felt, and **Haptic feedback** can be switched off entirely.
