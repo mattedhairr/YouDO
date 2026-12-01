@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { automaticPlace, formatClock, isIndiaTimeZone, SKY_PLACES, sunDayForPlace } from './skyPlaces';
+import { automaticPlace, formatClock, isIndiaTimeZone, SKY_PLACES, stateApplies, sunDayForPlace } from './skyPlaces';
 
 const between = (h: number, from: number, to: number) => {
   expect(h).toBeGreaterThanOrEqual(from);
@@ -24,6 +24,16 @@ describe('sky places', () => {
     const arunachal = sunDayForPlace('ar', '2026-11-20', 5.5, 'Asia/Kolkata');
     const gujarat = sunDayForPlace('gj', '2026-11-20', 5.5, 'Asia/Kolkata');
     expect(gujarat.sunrise - arunachal.sunrise).toBeGreaterThan(1.2);
+  });
+
+  it('uses a chosen state only on India’s time zone; abroad the sky follows the phone’s zone', () => {
+    const chihuahua = sunDayForPlace('auto', '2026-11-29', -6, 'America/Chihuahua');
+    expect(sunDayForPlace('dl', '2026-11-29', -6, 'America/Chihuahua')).toEqual(chihuahua);
+    expect(sunDayForPlace('dl', '2026-11-29', 5.5, 'Asia/Kolkata')).not.toEqual(sunDayForPlace('auto', '2026-11-29', 5.5, 'Asia/Kolkata'));
+    expect(stateApplies('dl', 5.5, 'Asia/Calcutta')).toBe(true);
+    expect(stateApplies('dl', 5.5, '')).toBe(true);
+    expect(stateApplies('dl', -6, '')).toBe(false);
+    expect(stateApplies('auto', 5.5, 'Asia/Kolkata')).toBe(false);
   });
 
   it('formats a preview time', () => {

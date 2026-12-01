@@ -119,13 +119,21 @@ export function standardOffsetHours(year: number): number {
   return Math.min(jan, jul) / 60;
 }
 
+/** Is a chosen state in use? Only on India's time zone (or, with the zone unknown, at India's +5:30). */
+export function stateApplies(placeId: string, utcOffsetHours: number, timeZone: string): boolean {
+  if (!SKY_PLACES.some((p) => p.id === placeId)) return false;
+  return timeZone ? isIndiaTimeZone(timeZone) : utcOffsetHours === 5.5;
+}
+
 /**
  * The sun's day for a place id on a date. `utcOffsetHours` is the phone's
  * clock offset now (India: 5.5; with summer time where it applies). "auto"
- * (or an unknown id) goes by `timeZone` (automaticPlace).
+ * (or an unknown id) goes by `timeZone` (automaticPlace). A chosen state
+ * counts only while the phone is on India's time zone (stateApplies): abroad
+ * the sky follows the phone's zone, as it does everywhere else.
  */
 export function sunDayForPlace(placeId: string, dateKey: string, utcOffsetHours: number, timeZone = deviceTimeZone()): SunDay {
-  const place = SKY_PLACES.find((p) => p.id === placeId);
+  const place = stateApplies(placeId, utcOffsetHours, timeZone) ? SKY_PLACES.find((p) => p.id === placeId) : undefined;
   if (place) return sunDay(dateKey, place.lat, place.lon, utcOffsetHours);
   const auto = automaticPlace(timeZone, standardOffsetHours(Number(dateKey.slice(0, 4)) || new Date().getFullYear()));
   return sunDay(dateKey, auto.lat, auto.lon, utcOffsetHours);

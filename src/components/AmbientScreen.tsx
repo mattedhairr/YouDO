@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Minimize2, Music, Pause, Play, Square } from 'lucide-react';
 import { KeepAwake } from '@capacitor-community/keep-awake';
 import { Capacitor } from '@capacitor/core';
@@ -12,6 +12,8 @@ import { sessionClockLabel } from '../lib/sessionClock';
 import FocusSoundPicker from './FocusSoundPicker';
 import { ambientClockDriftRange, ambientDigits, ambientDrift, ambientPlanetEnabled, ambientSkyEnabled, formatAmbientTimer } from '../lib/ambient';
 import { todayISO } from '../lib/dates';
+import { loadSkyPlace, sunDayForPlace } from '../lib/skyPlaces';
+import { nightStars } from '../lib/nightStars';
 import FocusSky from './FocusSky';
 import PlanetOfTheDay from './PlanetOfTheDay';
 import { hasBodyOfTheDay } from '../lib/planet';
@@ -64,6 +66,8 @@ interface Props {
   onJumpToGoal?: () => void;
   /** Today's focus from finished sittings (the running one is added here), for the Focus Sky. */
   todayFocusMs?: number;
+  /** Yesterday's focus: until sunrise the night keeps the evening's stars (nightStars.ts). */
+  yesterdayFocusMs?: number;
   /** The daily bar, in hours. */
   barHours?: number;
 }
@@ -91,6 +95,7 @@ export function AmbientScreen({
   onMinimize,
   onJumpToGoal,
   todayFocusMs = 0,
+  yesterdayFocusMs = 0,
   barHours = 4,
 }: Props) {
   const [skyOn] = useState(ambientSkyEnabled);
@@ -187,6 +192,10 @@ export function AmbientScreen({
   const digits = ambientDigits(elapsed);
   const clock = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   const paused = activeSession.isPaused;
+  // A night belongs to the evening it began in: before sunrise the sky keeps that evening's stars.
+  const today = todayISO();
+  const sunrise = useMemo(() => sunDayForPlace(loadSkyPlace(), today, -new Date().getTimezoneOffset() / 60).sunrise, [today]);
+  const nightSky = nightStars(today, now.getHours() + now.getMinutes() / 60, sunrise, todayFocusMs + elapsed * 1000, yesterdayFocusMs);
 
   const control = (event: React.MouseEvent, action: () => void) => {
     event.stopPropagation();
@@ -208,7 +217,7 @@ export function AmbientScreen({
           className="ambient-face"
           style={{ transform: `translate3d(${drift.x}px, ${drift.y}px, 0)` }}
         >
-          {skyOn && <FocusSky focusMs={todayFocusMs + elapsed * 1000} barHours={barHours} dateKey={todayISO()} />}
+          {skyOn && <FocusSky focusMs={nightSky.focusMs} barHours={barHours} dateKey={nightSky.dateKey} />}
           {/* A new day brings its own planet, fading in (keyed by the date). */}
           {skyOn && planetOn && hasBodyOfTheDay(todayISO()) && <PlanetOfTheDay key={todayISO()} dateKey={todayISO()} />}
           <div className="ambient-top">

@@ -25,7 +25,7 @@ import TodayBriefingSheet from './components/TodayBriefingSheet';
 import { remindersFor } from './lib/reminders';
 import UndoToast from './components/UndoToast';
 import { STORAGE_KEYS } from './lib/storageKeys';
-import { daysBetweenLocalISO } from './lib/dates';
+import { daysBetweenLocalISO, shiftLocalISO } from './lib/dates';
 import {
   netFocusByLocalDateOverlapping,
   reconcileStreakMeta,
@@ -1394,6 +1394,7 @@ function AppInner() {
             quote={randomQuote}
             goals={goals}
             focusMs={streakByDate.get(todayISO()) ?? 0}
+            yesterdayFocusMs={streakByDate.get(shiftLocalISO(todayISO(), -1)) ?? 0}
             barHours={streakMeta.barHours}
             onOpenGuide={() => openHelp()}
           />
@@ -2017,6 +2018,7 @@ function AppInner() {
           onMinimize={() => setShowAmbient(false)}
           onJumpToGoal={activeTask.goalNodeId || activeTask.goalId ? () => jumpToGoalTask(activeTask.goalNodeId ?? activeTask.goalId) : undefined}
           todayFocusMs={streakByDate.get(todayISO()) ?? 0}
+          yesterdayFocusMs={streakByDate.get(shiftLocalISO(todayISO(), -1)) ?? 0}
           barHours={streakMeta.barHours}
         /></Suspense>
       )}

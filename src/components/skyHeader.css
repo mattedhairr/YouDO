@@ -95,7 +95,11 @@ html:not(.dark) .sky-header { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.05), 0 10px 
   background: none;
   color: #fff;
   text-align: right;
-  text-shadow: inherit;
+  /* On a bright sky (--count-shade, 0–1, SkyHeader.tsx) the letters' own shadow deepens: no patch on the sky. */
+  text-shadow:
+    0 1px 2px rgba(0, 0, 0, calc(0.25 + 0.3 * var(--count-shade, 0))),
+    0 0 3px rgba(0, 0, 0, calc(0.3 * var(--count-shade, 0))),
+    0 2px 16px rgba(0, 0, 0, calc(0.35 + 0.15 * var(--count-shade, 0)));
 }
 .sky-count-n { font-family: var(--font-display); font-size: 32px; line-height: 33px; font-weight: 760; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
 .sky-count-l {
@@ -109,6 +113,8 @@ html:not(.dark) .sky-header { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.05), 0 10px 
   white-space: nowrap;
   text-overflow: ellipsis;
   color: rgba(255, 255, 255, 0.8);
+  /* Tight: the label clips its overflow, and a wide blur would be clipped into a visible box. */
+  text-shadow: 0 1px 2px rgba(0, 0, 0, calc(0.35 + 0.3 * var(--count-shade, 0))), 0 0 3px rgba(0, 0, 0, calc(0.15 + 0.3 * var(--count-shade, 0)));
 }
 .sky-count-l b { color: color-mix(in srgb, var(--primary) 70%, #fff); }
 .sky-dots { display: flex; gap: 4px; margin-top: 6px; }
@@ -236,6 +242,8 @@ html:not(.dark) .sky-header { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.05), 0 10px 
   background: none;
   -webkit-tap-highlight-color: transparent;
   cursor: pointer;
+  /* Above the words: the sun can pass behind the countdown, and a tap on it still plays the day. */
+  z-index: 1;
 }
 .sky-sun-tap:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.7); outline-offset: -6px; }
 .sky-lens { mix-blend-mode: screen; pointer-events: none; }
