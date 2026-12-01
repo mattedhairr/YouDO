@@ -85,7 +85,7 @@ export async function freezeLiveBackupForVisit(userId: string, force = false): P
   return true;
 }
 
-const MAX_BACKUP_BYTES = 4 * 1024 * 1024;
+export const MAX_BACKUP_BYTES = 4 * 1024 * 1024;
 
 /**
  * Keep a copy as a restore point on purpose (for example this device's copy
@@ -107,7 +107,7 @@ export async function upsertLiveBackup(
   if (bytes > MAX_BACKUP_BYTES) {
     return {
       ok: false,
-      error: `Backup is too large (${(bytes / 1024 / 1024).toFixed(1)} MB). In Settings, trim sittings older than 90 days, then tap Sync now.`,
+      error: `Backup is too large (${(bytes / 1024 / 1024).toFixed(1)} MB). Everything is still on this phone. Use Export Backup in Settings → Backup and data to keep a copy, and tell YouDO.`,
     };
   }
 

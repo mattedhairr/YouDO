@@ -152,6 +152,8 @@ Each morning a **briefing notification** leads with your goal countdown and name
 
 Calendar opens with a compact **date dial** and a short summary: finished tasks, net focus, and sessions. Swipe sideways, use the arrows, or use keyboard arrow keys to move through dates; **Back to today** recentres it. Expand **Choose another date** for the month grid or **Full stats** for the detailed breakdown. Reduced effects removes the dial animation. Focus sessions are split at local midnight; viewing past work does not edit it.
 
+Under it, **your weeks and months**: pick This week, Last week, This month or Last month to see the total focus and, for a finished week or month, how it compares with the one before ("▲ 2h more than 16–22 Nov"), and how many days you studied your daily bar or more. **See the week** or **See the month** opens a review: day by day (or the month as a heat map, with week by week), when you focus (morning, afternoon, evening, night), where your hours went by goal, and your sittings. Weeks run Monday to Sunday; tap any day to open it. The review goes back to your first recorded focus.
+
 ### Feedback that earns its place
 
 Selection uses a light tick; session start, pause, completion, and warnings have distinct short haptic cues. Routine Help navigation stays quiet. Device hardware determines how strongly those cues can be felt, and **Haptic feedback** can be switched off entirely.
@@ -218,6 +220,7 @@ Use YouDO without an account (**Continue offline**), or sign in for cloud backup
 - **Account deletion:** permanently remove the Auth user, cloud backups, restore points, and Board profile.
 - **Signed-in devices:** review active sessions and remotely sign out one owned session after the current device has been trusted for 24 hours. See [the account-session setup](docs/account-sessions.md).
 - **Local backup:** export and import a JSON snapshot at any time.
+- **Your history is kept for good:** focus sessions are never removed on their own. Settings → Backup and data opens with **How YouDO keeps your data**: what stays and for how long (Recently Deleted keeps the last 20 goals, Cloud Restore Points the last 10 visits, chats disappear after 24 hours) and how much of the 4 MB backup is used.
 - **Private by default:** public Board participation is a separate opt-in.
 - **No paid tier or advertising:** the current project is free and open source.
 

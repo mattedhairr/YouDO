@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { deadlineDaysLabel, formatDDMMYYYY, goalTimingLabel, isToday, localISODate, todayISO } from './dates';
 import { currentFocusStreak, mergeStreakMeta, netFocusByLocalDate, reconcileStreakMeta, weekHeatmap } from './focusTrends';
 import { formatDuration, formatElapsed, sessionEfficiency } from './format';
-import { computeNetFocusMs, createManualStepSession, finalizeSession, isCountableSession, isManualSession, splitSessionByLocalDate, clampSessionEnd, tickActiveSession, continueAfterInterruption, shouldOfferSessionRecovery, MAX_CONTINUOUS_FOCUS_MS, STALE_HEARTBEAT_MS, pruneSessionHistoryBefore, buildSessionSummary } from './sessionStats';
+import { computeNetFocusMs, createManualStepSession, finalizeSession, isCountableSession, isManualSession, splitSessionByLocalDate, clampSessionEnd, tickActiveSession, continueAfterInterruption, shouldOfferSessionRecovery, MAX_CONTINUOUS_FOCUS_MS, STALE_HEARTBEAT_MS, buildSessionSummary } from './sessionStats';
 import { clearRollupCache, cloneNode, clearBacklogIfComplete, duplicateTaskAsFresh, goalBranchContainsTask, goalNodeRole, hasGoalExecutionState, isBacklogTask, isGoalEndpoint, isMutableGoalPlan, isOpenBacklogTask, isTaskComplete, mirrorGoalContentToTask, recomputeCompleted, rescheduleOpenBacklogTask, rollupPct, sanitizeTreeAndTasks, syncLinkedTasksFromGoal, taskStepStates, updateNode, removeNode, canMoveGoalNodes, moveGoalNodes, copyGoalNodesToTarget, reorderMultipleGoalNodes } from './goalTree';
 import type { GoalNode, Task, TaskSession } from '../types';
 
@@ -458,18 +458,6 @@ describe('format', () => {
     expect(formatElapsed(3661)).toBe('01:01:01');
     expect(sessionEfficiency(45, 60)).toBe(75);
     expect(sessionEfficiency(10, 0)).toBe(0);
-  });
-});
-
-describe('session history prune', () => {
-  it('keeps sittings that ended on or after the cutoff', () => {
-    const oldRow = sessionAt('2026-01-01', 20_000);
-    const keepRow = sessionAt('2026-08-01', 20_000);
-    const cutoff = keepRow.endTime - 1000;
-    const next = pruneSessionHistoryBefore({ t1: [oldRow, keepRow], t2: [oldRow] }, cutoff);
-    expect(next.t1).toHaveLength(1);
-    expect(next.t1[0].id).toBe(keepRow.id);
-    expect(next.t2).toBeUndefined();
   });
 });
 

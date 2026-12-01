@@ -31,7 +31,6 @@ import {
   reconcileStreakMeta,
 } from './lib/focusTrends';
 import AddGoalSheet from './components/AddGoalSheet';
-import StepSliceSheet from './components/StepSliceSheet';
 import { SessionStopDialog } from './components/SessionStopDialog';
 import { useTheme } from './hooks/useTheme';
 import { useClockIntegrity } from './hooks/useClockIntegrity';
@@ -59,6 +58,7 @@ const GoalView = lazy(() => import('./components/GoalView'));
 const AddTaskSheet = lazy(() => import('./components/AddTaskSheet'));
 const RemindersGroup = lazy(() => import('./components/RemindersGroup'));
 const BlueprintStudio = lazy(() => import('./components/BlueprintStudio'));
+const StepSliceSheet = lazy(() => import('./components/StepSliceSheet'));
 const CalendarView = lazy(() => import('./components/CalendarView'));
 const HubView = lazy(() => import('./components/HubView'));
 const SettingsSheet = lazy(() => import('./components/SettingsSheet'));
@@ -1938,14 +1938,14 @@ function AppInner() {
           return result;
         }}
       /></Suspense>}
-      <StepSliceSheet
-        open={sliceNodes.length > 0}
+      {sliceNodes.length > 0 && <Suspense fallback={null}><StepSliceSheet
+        open
         nodes={sliceNodes}
         onClose={closeSliceNode}
         onConfirm={(plans, targetDate) => {
           for (const plan of plans) planTask(plan.nodeId, targetDate, plan.stepSlice);
         }}
-      />
+      /></Suspense>}
       {settingsOpen && (
         <Suspense fallback={null}>
           <SettingsSheet

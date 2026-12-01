@@ -6,6 +6,7 @@ import { calendarFocusSummary } from '../lib/calendarSummary';
 import { hapticTick } from '../lib/haptics';
 import { ChevronLeft, ChevronRight, Plus, BarChart2, X, Info, ChevronDown, ChevronUp } from 'lucide-react';
 import OriginChip from './OriginChip';
+import { PeriodStatsCard } from './PeriodStats';
 import type { Task } from '../types';
 import { localISODate, pathTitles, useStore, isOpenBacklogTask } from '../store';
 import { formatDuration } from '../lib/format';
@@ -21,7 +22,8 @@ interface Props {
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 export default function CalendarView({ tasks, onAddTask, onJumpToGoal }: Props) {
-  const { goals, sessionHistory } = useStore();
+  const { goals, sessionHistory, streakMeta } = useStore();
+  const barHours = streakMeta.barHours;
   const [cursor, setCursor] = useState(() => {
     const n = new Date();
     return new Date(n.getFullYear(), n.getMonth(), 1);
@@ -265,6 +267,7 @@ export default function CalendarView({ tasks, onAddTask, onJumpToGoal }: Props) 
           <div><strong>{summary.count}</strong><span>Sessions</span></div>
         </div>
       </section>
+      <PeriodStatsCard sessionHistory={sessionHistory} tasks={tasks} goals={goals} barHours={barHours} today={todayStr} onOpenDay={selectDay} />
 
       {/* Selected date tasks */}
       <div className="calendar-planned">
