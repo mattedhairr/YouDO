@@ -220,6 +220,7 @@ Use YouDO without an account (**Continue offline**), or sign in for cloud backup
 - **Account deletion:** permanently remove the Auth user, cloud backups, restore points, and Board profile.
 - **Signed-in devices:** review active sessions and remotely sign out one owned session after the current device has been trusted for 24 hours. See [the account-session setup](docs/account-sessions.md).
 - **Local backup:** export and import a JSON snapshot at any time.
+- **Your history is kept for good:** focus sessions are never removed on their own. Settings → Backup and data opens with **How YouDO keeps your data**: what stays and for how long (Recently Deleted keeps the last 20 goals, Cloud Restore Points the last 10 visits, chats disappear after 24 hours) and how much of the 4 MB backup is used.
 - **Private by default:** public Board participation is a separate opt-in.
 - **No paid tier or advertising:** the current project is free and open source.
 

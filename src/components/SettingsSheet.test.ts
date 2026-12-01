@@ -53,12 +53,12 @@ vi.mock('../store', () => ({
     recentlyDeletedGoals: [],
     restoreDeletedGoal: vi.fn(),
     clearTrash: vi.fn(),
-    pruneOldSessions: vi.fn(),
     sessionHistory: {},
     pacePrefs: { optedIn: false },
     updatePacePrefs: vi.fn(),
     publishPublicPace: vi.fn().mockResolvedValue({ ok: true }),
     tasks: [],
+    reminders: [],
     goals: [],
   }),
   useSessionStore: () => ({

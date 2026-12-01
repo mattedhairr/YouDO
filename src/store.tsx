@@ -30,8 +30,6 @@ import {
   resolvePersistEndAt,
   isManualSession,
   sanitizeSessionHistory,
-  pruneSessionHistoryBefore,
-  SESSION_HISTORY_KEEP_MS,
 } from './lib/sessionStats';
 import { attachSessionNotificationActions, pullNativeSession, syncSessionNotification } from './lib/sessionNotification';
 import { markDiscardedSession, nativeSessionIsFinished, persistSessionRecord, selectNativeSession, wasSessionDiscarded } from './lib/sessionPersistence';
@@ -71,6 +69,7 @@ import {
   isStoredGoalTree,
   isStoredSessionHistory,
   WORKSPACE_ALIAS_KEYS,
+  DELETED_GOALS_KEEP,
 } from './lib/storageKeys';
 import { readWorkspaceJsonStrict } from './lib/storageKeys';
 import { commitWorkspaceMutation, prepareSettingsImport } from './lib/workspaceReplacement';
@@ -274,7 +273,6 @@ interface Store {
     visits: { id: string; createdAt: string; summary: BackupSummary | null }[];
   }>;
   /** Drop sittings older than 90 days from this device. */
-  pruneOldSessions: () => number;
   /** Daily streak bar + revive snapshot (synced to cloud). */
   streakMeta: StreakMeta;
   setStreakMeta: (next: StreakMeta | ((prev: StreakMeta) => StreakMeta)) => void;
@@ -824,7 +822,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         linkageVersion: 1,
       };
 
-      setRecentlyDeletedGoals((prev) => [record, ...prev].slice(0, 20));
+      setRecentlyDeletedGoals((prev) => [record, ...prev].slice(0, DELETED_GOALS_KEEP));
       setLastDeletedNotification({ id: record.id, title: node.title });
       hapticWarn();
 
@@ -1194,7 +1192,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (activeTask && selectedBranches.some((branch) => goalBranchContainsTask(branch, activeTask))) return;
 
       if (recordsToStore.length > 0) {
-        setRecentlyDeletedGoals((prev) => [...recordsToStore, ...prev].slice(0, 20));
+        setRecentlyDeletedGoals((prev) => [...recordsToStore, ...prev].slice(0, DELETED_GOALS_KEEP));
         setLastDeletedNotification({ id: recordsToStore[0].id, title: `${recordsToStore.length} Goal Items` });
         hapticWarn();
       }
@@ -2154,17 +2152,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     };
   }, [fetchLiveBackupInfo, listVisitSnapshots, fetchVisitSnapshot]);
 
-  const pruneOldSessions = useCallback((): number => {
-    const cutoff = Date.now() - SESSION_HISTORY_KEEP_MS;
-    const prev = sessionHistoryRef.current;
-    const next = pruneSessionHistoryBefore(prev, cutoff);
-    const before = Object.values(prev).reduce((n, rows) => n + rows.length, 0);
-    const after = Object.values(next).reduce((n, rows) => n + rows.length, 0);
-    if (before === after) return 0;
-    setSessionHistory(next);
-    return before - after;
-  }, [setSessionHistory]);
-
   // The user object is replaced whenever the session is re-checked (each return
   // to the app), so sync follows the account's id and the latest syncToCloud.
   const signedInId = user?.id;
@@ -2323,7 +2310,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       planTask, planBatch, unlinkTask, toggleGoalStep, togglePin,
       copyGoalNode, copyGoalNodes, pasteGoalNode, clipboard, clearClipboard, deleteGoalNodes,
       exportBackup, importBackup, syncToCloud, cloudSyncConflict, workspaceStorageError, clearCloudData, restoreFromCloud, restoreFromVisitSnapshot, listCloudRestorePoints,
-      pruneOldSessions,
       sessionHistory,
       completeSessionSteps,
       streakMeta,
@@ -2340,7 +2326,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       planTask, planBatch, unlinkTask, toggleGoalStep, togglePin,
       copyGoalNode, copyGoalNodes, pasteGoalNode, clipboard, clearClipboard,
       exportBackup, importBackup, syncToCloud, cloudSyncConflict, workspaceStorageError, clearCloudData, restoreFromCloud, restoreFromVisitSnapshot, listCloudRestorePoints,
-      pruneOldSessions,
       sessionHistory, completeSessionSteps, streakMeta, setStreakMeta, setStreakBarHours,
       pacePrefs, updatePacePrefs, publishPublicPace],
   );

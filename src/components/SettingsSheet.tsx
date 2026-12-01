@@ -74,6 +74,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../hooks/useTheme';
 import ScenePicker from './ScenePicker';
 import { visitSnapshotLabel } from '../lib/cloudBackup';
+import { DataRulesCard } from './DataRules';
 import type { BackupSummary } from '../lib/backup';
 import { formatBackupStamp, formatDuration } from '../lib/format';
 import { useSessionStore, useStore } from '../store';
@@ -201,7 +202,6 @@ export default function SettingsSheet({
     recentlyDeletedGoals,
     restoreDeletedGoal,
     clearTrash,
-    pruneOldSessions,
     sessionHistory,
     pacePrefs,
     updatePacePrefs,
@@ -272,7 +272,6 @@ export default function SettingsSheet({
   const [securityBusy, setSecurityBusy] = useState(false);
   const [hashtagContext, setHashtagContext] = useState<CommunityHashtagContext>({ hashtags: [], requests: [] });
 
-  const [confirmTrimSessions, setConfirmTrimSessions] = useState(false);
   const [availableUpdate, setAvailableUpdate] = useState<AppRelease | null>(null);
   const [updateChecked, setUpdateChecked] = useState(false);
   const [updateUnavailable, setUpdateUnavailable] = useState(false);
@@ -2104,6 +2103,7 @@ export default function SettingsSheet({
         {/* ── SECTION 5: DATA & STORAGE ── */}
         <section hidden={!legacyStyle && page === 'appearance'}>
           <SectionLabel icon={<History size={13} className="text-primary" />}>DATA &amp; STORAGE</SectionLabel>
+          <DataRulesCard />
           <div className="settings-card settings-data-card bg-elevated rounded-2xl border border-subtle overflow-hidden shadow-lg divide-y divide-white/5">
             <button
               type="button"
@@ -2158,28 +2158,6 @@ export default function SettingsSheet({
                 Import
               </button>
             </div>
-
-            <div className="settings-data-row p-4 flex flex-nowrap items-center justify-between">
-              <div className="flex min-w-0 flex-1 items-center gap-3">
-                <History size={16} className="text-primary shrink-0" />
-                <div className="min-w-0">
-                  <h3 className="text-xs font-semibold text-content-primary">Trim old sittings</h3>
-                  <p className="text-[10.5px] text-content-secondary font-medium">
-                    Keep the last 90 days of focus history
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setMsg(null);
-                  setConfirmTrimSessions(true);
-                }}
-                className="py-1.5 px-3 rounded-xl bg-primary-soft text-primary-glow text-xs font-semibold"
-              >
-                Trim
-              </button>
-            </div>
           </div>
 
           <input
@@ -2212,36 +2190,6 @@ export default function SettingsSheet({
                 <button
                   onClick={() => setConfirmImport(false)}
                   className="flex-1 py-2 rounded-xl text-[11px] font-bold text-content-secondary bg-surface hover:bg-elevated transition"
-                >
-                  Cancel
-                </button>
-              </div>
-            </div>
-          )}
-          {confirmTrimSessions && (
-            <div className="rounded-2xl bg-surface border border-subtle p-3.5 space-y-2.5 mt-2">
-              <p className="text-[12px] font-semibold text-content-primary">Remove sittings older than 90 days?</p>
-              <p className="text-[11px] text-content-secondary leading-relaxed">
-                Recent focus stats stay. Older rows leave this phone, then the next cloud sync. Goals and Today cards are not touched.
-              </p>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    const removed = pruneOldSessions();
-                    setConfirmTrimSessions(false);
-                    setMsg({
-                      text: removed === 0 ? 'Nothing older than 90 days to trim.' : `Removed ${removed} old ${removed === 1 ? 'sitting' : 'sittings'}.`,
-                    });
-                  }}
-                  className="flex-1 py-2 rounded-xl text-[11px] font-bold bg-primary text-on-primary"
-                >
-                  Trim
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setConfirmTrimSessions(false)}
-                  className="flex-1 py-2 rounded-xl text-[11px] font-bold text-content-secondary bg-elevated"
                 >
                   Cancel
                 </button>

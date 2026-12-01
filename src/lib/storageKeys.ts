@@ -1,5 +1,8 @@
 import { isDeletionLedger } from './deletionLedger';
 
+/** How many deleted goals Recently Deleted keeps (the oldest goes first). */
+export const DELETED_GOALS_KEEP = 20;
+
 export const STORAGE_KEYS = {
   tasks: 'youdo-tasks-v3',
   goals: 'youdo-goals-v3',
