@@ -17,6 +17,14 @@ Guidance: keep 3–6 short, user-facing bullets. Group related small fixes under
 
 ---
 
+## [v9.4.0] - 2026-12-01 - Your Weeks and Months
+
+- **Your weeks and months** — Under the day in Calendar, pick This week, Last week, This month or Last month: your total focus, how many days you reached your daily bar, and for a finished week or month how it compares with the one before.
+- **A review of any week or month** — See the week (or month) shows it day by day or as a month map with week by week, when you focus (morning to night), where your hours went by goal and your sittings. Step back to your very first week; tap a day to open it.
+- **Your study history is kept for good** — Settings → Backup and data now says what YouDO keeps and for how long, and how much of your backup is used. Trim old sittings is gone, so no stat is ever cut to 90 days.
+- **Android APK** — versionName **9.4.0**, versionCode **108**. Installs over v9.3.0 (107).
+
+---
 ## [v9.3.0] - 2026-12-01 - Mentions and a Truer Sky
 
 - **@ mentions in exam rooms** — In your exam hashtag room, type @ and a list of the room's people opens (who wrote there recently first). Tap one to add them; they get a notification, names show in your accent colour, and a message that mentions you stands out. In General an @name is now just text and notifies nobody; replies still notify everywhere.
