@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import Overlay from './Overlay';
 import type { GoalNode, Task, TaskSession } from '../types';
-import { comparisonLabel, hm, PERIOD_KINDS, periodRange, periodStats, previousRange, spanDays, TIME_SLOTS, type PeriodKind, type PeriodRange, type PeriodStats } from '../lib/periodStats';
+import { comparable, comparisonLabel, firstSittingDate, hm, oldestBack, PERIOD_KINDS, periodRange, periodStats, previousRange, spanDays, TIME_SLOTS, type PeriodKind, type PeriodRange, type PeriodStats } from '../lib/periodStats';
 import { hapticTick } from '../lib/haptics';
 
 const LABELS: Record<PeriodKind, string> = { thisWeek: 'This week', lastWeek: 'Last week', thisMonth: 'This month', lastMonth: 'Last month' };
@@ -14,7 +14,9 @@ function rangeTitle(range: PeriodRange): string {
   if (range.kind === 'month') return monthName(range.start, true);
   const sameMonth = range.start.slice(0, 7) === range.end.slice(0, 7);
   return sameMonth
-    ? `${Number(range.start.slice(8))} – ${dayMonth(range.end)}`
+    ? /^\d/.test(dayMonth(range.start)) // "8 – 14 Jun" or "Jun 8 – 14", as the phone writes dates
+      ? `${Number(range.start.slice(8))} – ${dayMonth(range.end)}`
+      : `${dayMonth(range.start)} – ${Number(range.end.slice(8))}`
     : `${dayMonth(range.start)} – ${dayMonth(range.end)}`;
 }
 
@@ -29,8 +31,11 @@ interface Data {
 function useStats(data: Data, range: PeriodRange) {
   return useMemo(() => {
     const now = periodStats(data.sessionHistory, data.tasks, data.goals, range, data.barHours, data.today);
-    const before = periodStats(data.sessionHistory, data.tasks, data.goals, previousRange(range, data.today), data.barHours, data.today);
-    return { now, change: comparisonLabel(now.totalMs, before.totalMs, range, hm) };
+    const prev = previousRange(range, data.today);
+    const before = periodStats(data.sessionHistory, data.tasks, data.goals, prev, data.barHours, data.today);
+    // A running week or month, or the first one in your history, gets no comparison.
+    const fair = comparable(range, prev, firstSittingDate(data.sessionHistory));
+    return { now, change: fair ? comparisonLabel(now.totalMs, before.totalMs, prev, hm) : null };
   }, [data.sessionHistory, data.tasks, data.goals, data.barHours, data.today, range]);
 }
 
@@ -56,7 +61,7 @@ export function PeriodStatsCard(props: Data & { onOpenDay: (date: string) => voi
         <div className="ps-total">
           <b>{hm(now.totalMs)}</b>
           <span>{when}</span>
-          {now.totalMs > 0 || change.trend !== 'same' ? <span className={`ps-cmp is-${change.trend}`}>{change.text}</span> : <span className="ps-cmp">No focus logged yet</span>}
+          {now.totalMs <= 0 ? <span className="ps-cmp">No focus logged yet</span> : change && <span className={`ps-cmp is-${change.trend}`}>{change.text}</span>}
         </div>
         <div className={`ps-spark ${week ? '' : 'is-month'}`} aria-hidden>
           {now.byDay.map((d) => (
@@ -89,19 +94,20 @@ function PeriodReview(props: Data & { start: PeriodRange; onClose: () => void; o
     for (let b = 0; b < 240; b++) if (periodRange(base, props.today, b).start === props.start.start) return b;
     return 0;
   }, [base, props.today, props.start.start]);
+  const oldest = useMemo(() => Math.max(firstBack, oldestBack(props.sessionHistory, props.start.kind, props.today)), [firstBack, props.sessionHistory, props.start.kind, props.today]);
   const [back, setBack] = useState(firstBack);
   const range = useMemo(() => periodRange(base, props.today, back), [base, props.today, back]);
   const { now, change } = useStats(props, range);
   const week = range.kind === 'week';
   const eyebrow = back === 0 ? (week ? 'This week' : 'This month') : back === 1 ? (week ? 'Last week' : 'Last month') : week ? `${back} weeks ago` : monthName(range.start);
   const open = (date: string) => { props.onClose(); props.onOpenDay(date); };
-  const step = (delta: number) => { hapticTick(); setBack((b) => Math.max(0, b + delta)); };
+  const step = (delta: number) => { hapticTick(); setBack((b) => Math.min(oldest, Math.max(0, b + delta))); };
   return (
     <Overlay open onClose={props.onClose} align="bottom">
       <div className="ios-sheet sheet-up ps-sheet w-full max-w-md mx-auto" role="dialog" aria-label={`${eyebrow}: ${rangeTitle(range)}`}>
         <div className="w-10 h-1 bg-border-subtle rounded-full opacity-70 mx-auto mt-2" />
         <header className="ps-top">
-          <button type="button" className="ps-nav" aria-label={week ? 'The week before' : 'The month before'} onClick={() => step(1)}><ChevronLeft size={18} /></button>
+          <button type="button" className="ps-nav" aria-label={week ? 'The week before' : 'The month before'} disabled={back >= oldest} onClick={() => step(1)}><ChevronLeft size={18} /></button>
           <div className="ps-title"><small>{eyebrow}</small><b>{rangeTitle(range)}</b></div>
           <button type="button" className="ps-nav" aria-label={week ? 'The week after' : 'The month after'} disabled={back === 0} onClick={() => step(-1)}><ChevronRight size={18} /></button>
         </header>
@@ -109,7 +115,7 @@ function PeriodReview(props: Data & { start: PeriodRange; onClose: () => void; o
           <div className="ps-hero">
             <b>{hm(now.totalMs)}</b>
             <span>net focus · {now.sessions} {now.sessions === 1 ? 'sitting' : 'sittings'} · {now.finished} {now.finished === 1 ? 'task' : 'tasks'} finished</span>
-            <span className={`ps-cmp ps-pill is-${change.trend}`}>{change.text}</span>
+            {change && <span className={`ps-cmp ps-pill is-${change.trend}`}>{change.text}</span>}
           </div>
           {now.totalMs <= 0 ? (
             <p className="ps-empty">No focus logged {week ? 'this week' : 'this month'}{range.running ? ' yet' : ''}.</p>

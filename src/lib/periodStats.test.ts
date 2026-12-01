@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GoalNode, Task, TaskSession } from '../types';
-import { comparisonLabel, periodRange, periodStats, previousRange, splitSessionBySlot } from './periodStats';
+import { comparable, comparisonLabel, firstSittingDate, oldestBack, periodName, periodRange, periodStats, previousRange, splitSessionBySlot } from './periodStats';
 import { calendarFocusSummary } from './calendarSummary';
 
 const H = 3_600_000;
@@ -120,11 +120,49 @@ describe('time slots and comparisons', () => {
     expect(parts.map((p) => [p.slot, p.ms])).toEqual([['morning', 1 * H], ['afternoon', 0.5 * H]]);
   });
 
-  it('says how a period compares', () => {
+  it('says how a period compares, naming the days compared', () => {
     const fmt = (ms: number) => `${ms / H}h`;
-    expect(comparisonLabel(5 * H, 3 * H, periodRange('lastWeek', '2026-11-25'), fmt)).toEqual({ text: '▲ 2h more than the week before', trend: 'up' });
-    expect(comparisonLabel(1 * H, 3 * H, periodRange('thisWeek', '2026-11-25'), fmt)).toEqual({ text: '▼ 2h less than the same days last week', trend: 'down' });
-    expect(comparisonLabel(2 * H, 2 * H, periodRange('thisMonth', '2026-11-25'), fmt).text).toBe('Same as the same days last month');
-    expect(comparisonLabel(4 * H, 2 * H, periodRange('lastMonth', '2026-11-25'), fmt).text).toContain('more than September');
+    const today = '2026-11-25';
+    const lastWeek = previousRange(periodRange('lastWeek', today), today);
+    expect(periodName(lastWeek)).toMatch(/^(9–15 Nov|Nov 9–15)$/);
+    expect(comparisonLabel(5 * H, 3 * H, lastWeek, fmt)).toEqual({ text: `▲ 2h more than ${periodName(lastWeek)}`, trend: 'up' });
+    const sameDays = previousRange(periodRange('thisWeek', today), today); // Mon–Wed last week
+    expect(periodName(sameDays)).toMatch(/^(16–18 Nov|Nov 16–18)$/);
+    expect(comparisonLabel(1 * H, 3 * H, sameDays, fmt).trend).toBe('down');
+    const firstOfMonth = previousRange(periodRange('thisMonth', '2026-12-01'), '2026-12-01');
+    expect(periodName(firstOfMonth)).toMatch(/^(1 Nov|Nov 1)$/);
+    expect(comparisonLabel(2 * H, 2 * H, firstOfMonth, fmt).text).toBe(`Same as ${periodName(firstOfMonth)}`);
+    expect(periodName(previousRange(periodRange('lastMonth', today), today))).toBe(new Date(2026, 8, 15).toLocaleDateString(undefined, { month: 'long' }));
+    expect(periodName(periodRange('thisWeek', '2026-12-02'))).toMatch(/30 Nov – 6 Dec|Nov 30 – Dec 6/);
+  });
+});
+
+describe('how far back the review goes', () => {
+  it('stops at the week and month of the first sitting', () => {
+    const history = { t1: [sitting('2026-09-30T09:00:00', '2026-09-30T10:00:00'), sitting('2026-11-20T09:00:00', '2026-11-20T10:00:00')] };
+    expect(oldestBack(history, 'week', '2026-11-25')).toBe(8); // Mon 28 Sep
+    expect(periodRange('thisWeek', '2026-11-25', 8).start).toBe('2026-09-28');
+    expect(oldestBack(history, 'month', '2026-11-25')).toBe(2); // September
+    expect(oldestBack({}, 'week', '2026-11-25')).toBe(0);
+  });
+});
+
+describe('when a comparison is shown', () => {
+  const history = { t1: [sitting('2026-09-02T09:00:00', '2026-09-02T10:00:00')] }; // Wed 2 Sep
+  const first = firstSittingDate(history);
+  const today = '2026-12-01';
+  it('never for a running week or month', () => {
+    const now = periodRange('thisWeek', today);
+    expect(comparable(now, previousRange(now, today), first)).toBe(false);
+    const month = periodRange('thisMonth', today);
+    expect(comparable(month, previousRange(month, today), first)).toBe(false);
+  });
+  it('for a finished week, but not the first one in your history', () => {
+    const last = periodRange('lastWeek', today);
+    expect(comparable(last, previousRange(last, today), first)).toBe(true);
+    const firstWeek = periodRange('thisWeek', today, 13); // 31 Aug – 6 Sep
+    expect(firstWeek.start).toBe('2026-08-31');
+    expect(comparable(firstWeek, previousRange(firstWeek, today), first)).toBe(false);
+    expect(comparable(last, previousRange(last, today), firstSittingDate({}))).toBe(false);
   });
 });

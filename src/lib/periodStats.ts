@@ -70,6 +70,36 @@ function build(kind: 'week' | 'month', start: string, end: string, today: string
   return { kind, start, end, days, counted, running: today >= start && today <= end };
 }
 
+/**
+ * How far back the review can step from This week (or This month): to the
+ * period holding the first counted sitting, so it never opens on empty
+ * weeks before YouDO was used. With no history, 0.
+ */
+/** The local date of the first counted sitting, or null with no history. */
+export function firstSittingDate(sessionHistory: Record<string, TaskSession[]>): string | null {
+  let first = Infinity;
+  for (const rows of Object.values(sessionHistory)) for (const s of rows) if (isCountableSession(s) && s.startTime < first) first = s.startTime;
+  return Number.isFinite(first) ? localISODate(new Date(first)) : null;
+}
+
+/**
+ * Whether a period gets a comparison line: only a finished period, and only when
+ * the one before it is inside your history (the first week is not "more than" an
+ * empty week before YouDO was used).
+ */
+export function comparable(range: PeriodRange, previous: PeriodRange, firstDay: string | null): boolean {
+  return !range.running && firstDay !== null && previous.end >= firstDay;
+}
+
+export function oldestBack(sessionHistory: Record<string, TaskSession[]>, kind: 'week' | 'month', today: string): number {
+  const day = firstSittingDate(sessionHistory);
+  if (!day || day >= today) return 0;
+  if (kind === 'week') return Math.round(daysBetweenLocalISO(mondayOfLocalISO(day), mondayOfLocalISO(today)) / 7);
+  const [y1, m1] = day.split('-').map(Number);
+  const [y2, m2] = today.split('-').map(Number);
+  return (y2 - y1) * 12 + (m2 - m1);
+}
+
 /** The period just before (for the comparison), cut to as many days as `range` has had so far. */
 export function previousRange(range: PeriodRange, today: string): PeriodRange {
   const start = range.kind === 'week' ? shiftLocalISO(range.start, -7) : shiftMonth(range.start, -1);
@@ -280,16 +310,31 @@ export function periodStats(
   };
 }
 
-/** "▲ 2h 20m more than the same days last week", "▼ … less than September", or "Same as …". */
-export function comparisonLabel(nowMs: number, beforeMs: number, range: PeriodRange, format: (ms: number) => string): { text: string; trend: 'up' | 'down' | 'same' } {
-  const before = range.kind === 'week'
-    ? range.running ? 'the same days last week' : 'the week before'
-    : range.running ? 'the same days last month' : new Date(shiftMonth(range.start, -1) + 'T12:00:00').toLocaleDateString(undefined, { month: 'long' });
+/**
+ * How a period compares with the one before, naming the days compared, so it reads
+ * plainly: "▲ 4h 03m more than 1 Nov", "than 16–18 Nov", "than October".
+ */
+export function comparisonLabel(nowMs: number, beforeMs: number, before: PeriodRange, format: (ms: number) => string): { text: string; trend: 'up' | 'down' | 'same' } {
+  const name = periodName(before);
   const diff = nowMs - beforeMs;
-  if (Math.abs(diff) < 60_000) return { text: `Same as ${before}`, trend: 'same' };
+  if (Math.abs(diff) < 60_000) return { text: `Same as ${name}`, trend: 'same' };
   return diff > 0
-    ? { text: `▲ ${format(diff)} more than ${before}`, trend: 'up' }
-    : { text: `▼ ${format(-diff)} less than ${before}`, trend: 'down' };
+    ? { text: `▲ ${format(diff)} more than ${name}`, trend: 'up' }
+    : { text: `▼ ${format(-diff)} less than ${name}`, trend: 'down' };
+}
+
+/** A period in words: a whole month by its name, otherwise its dates ("1 Nov", "16–22 Nov", "26 Oct – 1 Nov"). */
+export function periodName(range: PeriodRange): string {
+  const date = (iso: string, opts: Intl.DateTimeFormatOptions) => new Date(`${iso}T12:00:00`).toLocaleDateString(undefined, opts);
+  if (range.kind === 'month' && range.days.length === spanDays(range.start, monthEnd(range.start))) return date(range.start, { month: 'long' });
+  const first = date(range.start, { day: 'numeric', month: 'short' });
+  if (range.start === range.end) return first;
+  const last = date(range.end, { day: 'numeric', month: 'short' });
+  if (range.start.slice(0, 7) !== range.end.slice(0, 7)) return `${first} – ${last}`;
+  // Same month: "16–22 Nov" or "Nov 16–22", as the phone writes dates.
+  const d1 = Number(range.start.slice(8));
+  const d2 = Number(range.end.slice(8));
+  return /^\d/.test(first) ? `${d1}–${last}` : `${first}–${d2}`;
 }
 
 /** Days between two dates, inclusive ("6 days in a row"). */
