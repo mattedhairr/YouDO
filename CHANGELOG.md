@@ -17,6 +17,16 @@ Guidance: keep 3–6 short, user-facing bullets. Group related small fixes under
 
 ---
 
+## [v9.3.0] - 2026-12-01 - Mentions and a Truer Sky
+
+- **@ mentions in exam rooms** — In your exam hashtag room, type @ and a list of the room's people opens (who wrote there recently first). Tap one to add them; they get a notification, names show in your accent colour, and a message that mentions you stands out. In General an @name is now just text and notifies nobody; replies still notify everywhere.
+- **A day sky that looks like the day** — Midday is a clear, pale sky instead of a sunrise glow; the sun shows soon after sunrise, climbs into the open sky at noon, and looks like a sun: white with a soft glare when high, gold when low.
+- **Stars that last the night** — The stars you earned stay after midnight until sunrise, in the header and on the focus screen.
+- **Smaller fixes** — No dark patch behind the countdown; the sun can be tapped even behind it; a state chosen for sunrise and sunset counts only while your phone is on India's time zone.
+- **Android APK** — versionName **9.3.0**, versionCode **107**. Installs over v9.2.1 (106).
+
+---
+
 ## [v9.2.1] - 2026-11-28 - Calm Evenings
 
 - **No red band after sunset** — For about twenty minutes after sunset a hard red band could appear above the scene. Now the last glow sinks and fades smoothly into the night, in every scene.

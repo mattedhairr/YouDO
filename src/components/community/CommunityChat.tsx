@@ -24,6 +24,8 @@ import { fetchAvatarFacts, type AvatarFact } from '../../lib/avatarFacts';
 import { avatarKind, ProfileAvatarVisual } from '../../lib/profileAvatar';
 import { chatDayLabels, chatRuns, nameTone } from '../../lib/chatRuns';
 import { CHAT_POLL_MIN_MS, nextChatPollMs } from '../../lib/chatPolling';
+import { fetchRoomMembers } from '../../lib/roomMembers';
+import { insertMention, mentionCandidates, mentionQuery, mentionsUser, splitMentions, type MentionPerson } from '../../lib/mentions';
 
 interface Props {
   userId: string; context: CommunityContext; names: Map<string,string>; onProfile?: (id: string) => void; onOpenBoardSettings: () => void;
@@ -160,6 +162,45 @@ export default function CommunityChat({ userId, context, names, onProfile, onOpe
   const map=useMemo(()=>new Map(messages.map(m=>[m.id,m])),[messages]);
   const runs=useMemo(()=>chatRuns(messages.map(m=>({author:m.authorId,at:Date.parse(m.createdAt),alone:m.kind==='kudos'}))),[messages]);
   const dayLabels=useMemo(()=>chatDayLabels(messages.map(m=>Date.parse(m.createdAt))),[messages]);
+
+  // @ mentions, in exam rooms only (never General): the room's people, loaded once per room.
+  const roomPeopleCache = useRef(new Map<string, MentionPerson[]>());
+  const [roomPeople, setRoomPeople] = useState<MentionPerson[]>([]);
+  const [caret, setCaret] = useState(0);
+  useEffect(() => {
+    if (!selectedHashtag) { setRoomPeople([]); return; }
+    const cached = roomPeopleCache.current.get(selectedHashtag);
+    if (cached) { setRoomPeople(cached); return; }
+    let live = true;
+    setRoomPeople([]);
+    void fetchRoomMembers(selectedHashtag).then(({ members }) => {
+      roomPeopleCache.current.set(selectedHashtag, members);
+      if (live) setRoomPeople(members);
+    }).catch(() => undefined); // No list then: typing a name still works.
+    return () => { live = false; };
+  }, [selectedHashtag]);
+  const myUsername = useMemo(() => roomPeople.find((p) => p.id === userId)?.username, [roomPeople, userId]);
+  const recentAuthors = useMemo(() => {
+    const seen: string[] = [];
+    for (let i = messages.length - 1; i >= 0; i--) if (messages[i].kind !== 'kudos' && !seen.includes(messages[i].authorId)) seen.push(messages[i].authorId);
+    return seen;
+  }, [messages]);
+  const typedMention = selectedHashtag && canWriteRoom && !editing ? mentionQuery(draft, caret) : null;
+  const mentionList = useMemo(() => (typedMention === null ? [] : mentionCandidates(roomPeople, recentAuthors, typedMention, userId)), [typedMention, roomPeople, recentAuthors, userId]);
+  const recentWriters = useMemo(() => new Set(recentAuthors.slice(0, 12)), [recentAuthors]);
+  const addMention = (person: MentionPerson) => {
+    if (!person.username) return;
+    const next = insertMention(draft, caret, person.username);
+    setDraft(next.text);
+    setCaret(next.caret);
+    hapticTick();
+    requestAnimationFrame(() => {
+      const box = composer.current;
+      if (!box) return;
+      box.focus();
+      box.setSelectionRange(next.caret, next.caret);
+    });
+  };
 
   const capturePosition=useCallback(()=>{
     const root=scroll.current;
@@ -515,7 +556,7 @@ export default function CommunityChat({ userId, context, names, onProfile, onOpe
           <div className="yd-chat-bubble-wrap">
           <div className="yd-chat-clip" data-yd-chat-anchor={message.id}>
           <article
-            className="yd-chat-bubble"
+            className={`yd-chat-bubble ${selectedHashtag && !mine && mentionsUser(message.body, myUsername) ? 'is-mention-me' : ''}`}
             tabIndex={0}
             aria-label={`${authorName}: ${message.body}`}
             {...getMessageProps(message)}
@@ -532,7 +573,9 @@ export default function CommunityChat({ userId, context, names, onProfile, onOpe
                 <span>{parent?.body??'No longer available'}</span>
               </blockquote>
             )}
-            <p className="yd-chat-body">{message.body}</p>
+            <p className="yd-chat-body">{selectedHashtag
+              ? splitMentions(message.body).map((part, i) => (part.mention ? <span key={i} className="yd-chat-mention">{part.text}</span> : part.text))
+              : message.body}</p>
             <span className="yd-chat-stamp">{message.editedAt?'edited ':''}<time dateTime={message.createdAt}>{clock.format(new Date(message.createdAt))}</time>{mine && (message.delivery==='pending'?' · Sending…':message.delivery==='failed'?' · Not sent':<Check size={13} aria-label="Sent"/>)}</span>
             {message.delivery==='failed' && (
               <div className="yd-chat-retry">
@@ -560,6 +603,22 @@ export default function CommunityChat({ userId, context, names, onProfile, onOpe
         </div>
       )}
       {!canWriteRoom&&<div className="c-hashtag-readonly" role="status"><Lock size={13}/><div><p>{!roomContext.roomsEnabled?'Room access could not be confirmed.':!selectedHashtag&&!pacePrefs.optedIn?'General is read-only until you join the Public Board in settings.':selectedHashtag===roomContext.mine?.id&&roomContext.postingUnlockAt?`Your earlier hashtag messages expire by ${new Date(roomContext.postingUnlockAt).toLocaleString()}. Posting unlocks after they expire.`:'Read-only room · choose this hashtag in your profile to post.'}</p><button type="button" onClick={onOpenBoardSettings}>Profile settings</button></div></div>}
+      {mentionList.length > 0 && (
+        // The @ list opens just above the message box, in exam rooms only.
+        <div className="c-mentions" role="listbox" aria-label="Mention someone">
+          {mentionList.map((person) => (
+            <button key={person.id} type="button" role="option" aria-selected="false" className="c-mention" onMouseDown={(event) => event.preventDefault()} onClick={() => addMention(person)}>
+              <span className={`c-mention-face ${avatarKind(person.avatarUrl) === 'emoji' ? 'is-emoji' : ''} ${person.backer ? 'yd-backer-ring' : ''}`}>
+                <ProfileAvatarVisual avatarUrl={person.avatarUrl} displayName={person.name} imgClassName="" />
+              </span>
+              <span className="c-mention-main">
+                <span className="c-mention-name">{person.name}</span>
+                <span className="c-mention-user">@{person.username}{recentWriters.has(person.id) ? ' · wrote here today' : ''}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
       <div className="yd-chat-compose-row">
         <textarea
           ref={composer}
@@ -569,11 +628,14 @@ export default function CommunityChat({ userId, context, names, onProfile, onOpe
           value={draft}
           disabled={!context.canPost || !canWriteRoom}
           placeholder={!canWriteRoom ? 'Read-only room…' : context.canPost ? (selectedHashtag ? `Message #${currentHashtagObj?.label ?? 'room'}…` : pacePrefs.optedIn ? 'Share with General room…' : 'Join Public Board to post in General…') : 'Posting is paused for now'}
-          onChange={(event) => { setDraft(event.target.value); wakePoll.current(); }}
+          onChange={(event) => { setDraft(event.target.value); setCaret(event.target.selectionStart ?? event.target.value.length); wakePoll.current(); }}
+          onSelect={(event) => setCaret(event.currentTarget.selectionStart ?? 0)}
           onKeyDown={(event) => {
             if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
               event.preventDefault();
-              send();
+              // With the @ list open, Enter adds its first person instead of sending a half-typed name.
+              if (mentionList.length > 0) addMention(mentionList[0]);
+              else send();
             }
           }}
         />

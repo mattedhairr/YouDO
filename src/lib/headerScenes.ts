@@ -122,5 +122,5 @@ export function sceneLand(id: SceneId, width: number, height: number, today: boo
   const valley = 0.54;
   const under = ridge[Math.round(valley * 48)][1];
   const base = Math.min(height - 8, under + 14);
-  return { x, y, w, h, ridge, sun: { valley, base, span: Math.max(30, Math.min(70, base - 48)) } };
+  return { x, y, w, h, ridge, sun: { valley, base, span: Math.max(30, Math.min(92, base - 58)) } };
 }

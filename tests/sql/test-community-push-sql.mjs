@@ -76,15 +76,25 @@ try {
   calls = await sent();
   check(calls.length === 1 && calls[0].body.userIds.length === 1 && calls[0].body.title.startsWith('Asha replied'), 'someone both replied to and mentioned gets one notification');
 
-  // The General room: mentions too.
+  // Only Board members are notified of a mention (Eve is not on the Board).
   await clear();
-  await say(id(4), 'Hello @asha and @eve', null);
+  await say(id(1), 'Hello @eve and @chen', gate);
   calls = await sent();
-  check(calls.length === 1 && calls[0].body.userIds.length === 1 && calls[0].body.userIds[0] === id(1), 'only Board members are notified of a mention');
-  check(calls[0].body.title === 'Dev mentioned you in Community' && calls[0].body.data.room === '' && calls[0].body.data.tag === 'community-general', 'General is "Community"');
+  check(calls.length === 1 && calls[0].body.userIds.length === 1 && calls[0].body.userIds[0] === id(3), 'only Board members are notified of a mention');
   await clear();
-  await say(id(4), 'write to x@asha.in', null);
+  await say(id(1), 'write to x@ben.in', gate);
   check((await sent()).length === 0, 'an address is not a mention');
+
+  // The General room: an @name is just text (mentions are for exam rooms), but a reply still notifies.
+  await clear();
+  await say(id(4), 'Hello @asha and @ben', null);
+  check((await sent()).length === 0, 'a mention in General notifies nobody');
+  const [morning] = await say(id(1), 'Morning all', null);
+  await clear();
+  await say(id(4), 'Morning Asha', null, morning.id);
+  calls = await sent();
+  check(calls.length === 1 && calls[0].body.userIds.length === 1 && calls[0].body.userIds[0] === id(1) && calls[0].body.title === 'Dev replied in Community', 'a reply in General still notifies');
+  check(calls[0].body.data.room === '' && calls[0].body.data.tag === 'community-general', 'General is "Community"');
 
   // "All messages": every new message in your own hashtag room, never others.
   await clear();

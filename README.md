@@ -187,10 +187,10 @@ Signed-in users get a private space next to the public Board:
 - **Share a goal**: send any goal tree in a direct message. Your friend can view the whole plan and save a fresh copy; showing your progress is optional.
 - **Study rooms** of two, three or four: see who is focusing right now and move a shared progress bar together.
 - **Room chat with @mentions**: type @ to pick a member, or @all for the whole room.
-- **Notifications that respect your attention**: messages, requests, invites and @mentions arrive even when the app is closed, in rooms and in the community chat (an @mention or a reply to your message); ordinary chat stays quiet unless you choose **All messages** or **All in my room**. Each kind can be switched off in **Settings → Notifications**; the unread dots inside the app always show.
+- **Notifications that respect your attention**: messages, requests, invites and @mentions arrive even when the app is closed, in rooms and in the community chat (an @mention in your exam room, or a reply to your message); ordinary chat stays quiet unless you choose **All messages** or **All in my room**. Each kind can be switched off in **Settings → Notifications**; the unread dots inside the app always show.
 
 
-Set your own **profile photo** (moved and zoomed to fit, kept small), and Founding Backers wear a gold ring wherever their picture shows. Chats read like a messenger: one person's messages group together with their picture and name, the time sits inside the bubble, and in your exam hashtag room the people button shows who's in it, so you can add them as friends.
+Set your own **profile photo** (moved and zoomed to fit, kept small), and Founding Backers wear a gold ring wherever their picture shows. Chats read like a messenger: one person's messages group together with their picture and name, the time sits inside the bubble, and in your exam hashtag room the people button shows who's in it, so you can add them as friends. Type @ there to mention someone: a list of the room's people opens, recent writers first, the name shows in your accent colour and they get a notification (in General an @name is just text).
 
 ### Make it yours
 

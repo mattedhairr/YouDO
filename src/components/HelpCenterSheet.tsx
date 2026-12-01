@@ -58,6 +58,7 @@ const HOW_IT_WORKS_TABS = [
       'Use streak and bar as context — rank is hours only',
       'Give a top-three member kudos once per day; kudos never change rank',
       'Community opens chat; Admin opens moderation. Unread messages wait until you open them',
+      'In your exam room, type @ to mention someone: they get a notification. In General an @name is just text',
       'In a Private Hub chat, tap the goal button to share a goal; your friend can save a fresh copy',
     ],
     notFor: 'The board does not verify hours. Padding time only cheats you.',

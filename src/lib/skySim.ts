@@ -440,7 +440,12 @@ export function skyFrame(input: SkyFrameInput): SkyFrame {
   const morning = hour < day.noon;
   const sunX = input.sun ? input.sun.x : width * (input.valley + (morning ? -1 : 1) * sunSwing(day));
   const shown = input.sun ? elevAt(input.sun.y) / DEG : e;
-  const sp: Vec = [0, Math.sin(shown * DEG), Math.cos(shown * DEG)];
+  // The card is short, so a high sun is drawn low, just over the land. Its glow still follows the real sun:
+  // near sunrise and sunset (drawn and real heights almost agree) it sits round the disc; as the sun climbs
+  // it rises with it, so a noon sun gets a pale midday sky, not the warm halo of a sun just up.
+  const climb = smooth(clamp((e - 6) / 22));
+  const glowAt = shown + Math.max(0, e - shown) * 0.85 * climb;
+  const sp: Vec = [0, Math.sin(glowAt * DEG), Math.cos(glowAt * DEG)];
   const o: Vec = [0, RE + look.eye, 0];
   const night = clamp((-e - 6) / 7) ** 1.5;
   const dirAt = (x: number, el: number): Vec => {
@@ -665,7 +670,8 @@ export function skyFrame(input: SkyFrameInput): SkyFrame {
   // The sun's disc: whatever survives the air (bright gold in clean air, dim and red in haze).
   const t = sunlightAt(air, o, sd).map((v) => v / SUN);
   const sunColor = tone(t.map((v) => v * 40), 1);
-  const sunAlpha = e > -0.9 ? clamp(Math.max(t[0], t[1], t[2]) * 2.5) : 0;
+  // A sun clear of the land is dazzling even through haze: it shows strongly a few degrees up, dim only at the horizon.
+  const sunAlpha = e > -0.9 ? clamp(Math.max(t[0], t[1], t[2]) * 2.5 + smooth(clamp(e / 6)) * 0.75) : 0;
 
   return {
     cols, rows, pixels, night,

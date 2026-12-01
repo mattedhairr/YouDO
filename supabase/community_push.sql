@@ -8,7 +8,9 @@
 --
 --   Community chat (General and exam hashtag rooms), per Settings ->
 --   Notifications -> Community chat (push_preferences.community_messages):
---     'mentions' (default): someone @mentions you, or replies to your message;
+--     'mentions' (default): someone @mentions you in an exam hashtag room (never
+--                           General: there an @name is just text), or replies
+--                           to your message (General too);
 --     'all':                also every new message in your own hashtag room;
 --     'off':                nothing.
 --   One notification per room (tag), updated in place.
@@ -70,7 +72,8 @@ begin
 
   -- People @mentioned by username (lowercase letters, digits and underscores);
   -- the @ starts a word, so an address like x@asha.in is not a mention.
-  if pg_catalog.strpos(new.body, '@') > 0 then
+  -- Exam hashtag rooms only: in General an @name notifies nobody.
+  if new.room_id is not null and pg_catalog.strpos(new.body, '@') > 0 then
     select pg_catalog.array_agg(distinct p.id) into mentioned
     from (select pg_catalog.lower(found.groups[2]) as handle
           from pg_catalog.regexp_matches(new.body, '(^|[^A-Za-z0-9_])@([A-Za-z0-9_]+)', 'g') as found(groups)) tokens

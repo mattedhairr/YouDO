@@ -3,6 +3,7 @@ import { Cloud, CloudRain, MapPin, Moon, Sun } from 'lucide-react';
 import type { AppQuote } from '../lib/appQuotes';
 import { todayISO } from '../lib/dates';
 import { skyProgress } from '../lib/focusSky';
+import { nightStars } from '../lib/nightStars';
 import {
   HEADER_BACKGROUND_EVENT,
   loadHeaderBackground,
@@ -49,6 +50,8 @@ interface Props {
   goals: GoalNode[];
   /** Today's focus and the daily bar: today's earned stars, as on the ambient screen. */
   focusMs: number;
+  /** Yesterday's focus: until sunrise the night keeps the evening's stars (nightStars.ts). */
+  yesterdayFocusMs?: number;
   barHours: number;
   onOpenGuide: () => void;
 }
@@ -152,7 +155,7 @@ interface SunPlace {
 }
 
 /** Where the sun travels: its valley (fraction of the width), its lowest line and how far it climbs. */
-type SunTrack = { valley: number; base: number; span: number };
+type SunTrack = { valley: number; base: number; span: number; ridge?: Pts };
 const SKY_TRACK: SunTrack = { valley: 0.54, base: 134, span: 70 };
 
 function sunPlacement(width: number, hour: number, day: SunDay, track: SunTrack = SKY_TRACK): SunPlace {
@@ -160,7 +163,10 @@ function sunPlacement(width: number, hour: number, day: SunDay, track: SunTrack 
   const x = width * track.valley + state.dx * width;
   // Height on screen eases off as the sun climbs: low suns sit on the ridges, a
   // high noon sun stays in the open sky under the top row.
-  const y = track.base - track.span * (1 - Math.exp(-Math.max(-3, state.rise) / 45));
+  // It rises from just behind the land under it (the sides stand higher than the valley), so a morning or
+  // afternoon sun clears the hills and trees soon after it is up; high up it keeps the same open-sky height.
+  const from = track.ridge ? Math.min(track.base, ridgeYAt(track.ridge, x) + 8) : track.base;
+  const y = Math.max(track.base - track.span, from - track.span * (1 - Math.exp(-Math.max(-3, state.rise) / 30)));
   const r = 10 + (8.5 - 10) * state.elevation;
   return { x, y, r, state };
 }
@@ -282,10 +288,25 @@ function SkyCanvas({ frame, width, height }: { frame: SkyFrame; width: number; h
   return <canvas ref={ref} className="sky-canvas" style={{ width, height }} aria-hidden />;
 }
 
+/**
+ * How bright the sky is behind the countdown (top right), 0–1, from the frame. The countdown's own letters
+ * get a deeper shadow as it rises, so they stay readable with no dark patch painted on the sky.
+ */
+function countBrightness(frame: SkyFrame, width: number, height: number): number {
+  let sum = 0;
+  let n = 0;
+  for (let j = Math.floor((66 / height) * frame.rows); j <= Math.min(frame.rows - 1, Math.floor((115 / height) * frame.rows)); j++) {
+    for (let i = Math.floor(((width - 150) / width) * frame.cols); i < frame.cols; i++) {
+      const p = (j * frame.cols + i) * 4;
+      sum += (0.2126 * frame.pixels[p] + 0.7152 * frame.pixels[p + 1] + 0.0722 * frame.pixels[p + 2]) / 255;
+      n++;
+    }
+  }
+  return n ? Math.min(1, Math.max(0, (sum / n - 0.55) / 0.3)) : 0;
+}
+
 /** The scene: sky, sun or stars, the mountains. Coordinates as in OFFSET. */
-function SkyArt({ width, height, hour, day, weather, stars, lines, dust, night, land, place, sunPathD, quoteShade, flareLevel, palettes, frame, countShade }: {
-  /** A soft shade behind the countdown when the sky there is bright (the sun's glow), so its words stay readable. */
-  countShade?: boolean;
+function SkyArt({ width, height, hour, day, weather, stars, lines, dust, night, land, place, sunPathD, quoteShade, flareLevel, palettes, frame }: {
   /** A scene's five skies and the light on its land (headerScenes.ts): the fallback when the sky can't be worked out. */
   palettes: SkyPalettes;
   /** The simulated sky and the light on the land (skySim.ts), drawn under this. */
@@ -329,23 +350,14 @@ function SkyArt({ width, height, hour, day, weather, stars, lines, dust, night, 
   const discCore = mixColor('#ffe2bd', '#ffffff', warmth);
   const discRim = mixColor('#ff9c5c', '#fff3dc', warmth);
   const low = 1 - sun.elevation;
+  // The simulated disc's colour, whitening as the sun climbs (the air's own colour stays for a low sun).
+  // The disc is the brightest thing in the sky: the air sets its hue (orange low, white high), never its dimness.
+  const simDisc = frame ? cssColor(frame.sunColor.map((v, k, c) => { const n = v / Math.max(1e-3, ...c); return n + ([1, 0.99, 0.95][k] - n) * daylight * 0.9; })) : '#fff';
+  // A hot, pale centre: the disc always outshines the sky round it, its hue showing at the rim.
+  const simCore = frame ? cssColor(frame.sunColor.map((v, k, c) => { const n = v / Math.max(1e-3, ...c); return n + ([1, 0.98, 0.92][k] - n) * 0.75; })) : '#fff';
   const top = -OFFSET - 40;
   // The light on the land, multiplied into the picture: each channel 0–1.
   const [lr, lg, lb] = (colors.land.match(/[\d.]+/g) ?? ['255', '255', '255']).slice(0, 3).map((v) => (Number(v) / 255).toFixed(3));
-  // How bright the sky is behind the countdown (top right), from the frame.
-  const countGlow = (() => {
-    if (!frame || !countShade) return 0;
-    let sum = 0;
-    let n = 0;
-    for (let j = Math.floor((66 / height) * frame.rows); j <= Math.min(frame.rows - 1, Math.floor((115 / height) * frame.rows)); j++) {
-      for (let i = Math.floor(((width - 150) / width) * frame.cols); i < frame.cols; i++) {
-        const p = (j * frame.cols + i) * 4;
-        sum += (0.2126 * frame.pixels[p] + 0.7152 * frame.pixels[p + 1] + 0.0722 * frame.pixels[p + 2]) / 255;
-        n++;
-      }
-    }
-    return n ? Math.min(1, Math.max(0, (sum / n - 0.55) / 0.3)) : 0;
-  })();
   const matrix = (m: readonly number[], haze?: readonly number[], a = 0) =>
     [0, 1, 2].map((k) => [0, 1, 2].map((c) => (c === k ? (m[k] * (1 - a)).toFixed(3) : '0')).join(' ') + ` 0 ${haze ? (haze[k] * a).toFixed(3) : '0'}`).join('  ') + '  0 0 0 1 0';
 
@@ -362,7 +374,6 @@ function SkyArt({ width, height, hour, day, weather, stars, lines, dust, night, 
         <radialGradient id="sky-disc"><stop offset="0" stopColor={discCore} /><stop offset=".62" stopColor={discCore} /><stop offset=".87" stopColor={discRim} /><stop offset="1" stopColor={transparentOf(discRim)} /></radialGradient>
         <SoftGlow id="sky-bloom" color={(a) => `rgba(250,252,255,${a})`} peak={0.5} sigma={0.26} />
         <SoftGlow id="sky-starbloom" color={(a) => `rgba(220,230,255,${a})`} peak={0.5} sigma={0.45} />
-        <radialGradient id="sky-countshade"><stop offset="0" stopColor="rgba(0,0,0,.5)" /><stop offset=".55" stopColor="rgba(0,0,0,.22)" /><stop offset="1" stopColor="rgba(0,0,0,0)" /></radialGradient>
         <linearGradient id="sky-textshade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="rgba(0,0,0,.32)" /><stop offset=".5" stopColor="rgba(0,0,0,0)" /></linearGradient>
         <linearGradient id="sky-quoteshade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="rgba(4,14,26,0)" /><stop offset=".45" stopColor="rgba(4,14,26,.22)" /><stop offset="1" stopColor="rgba(4,12,22,.4)" /></linearGradient>
         <filter id="sky-landlight" colorInterpolationFilters="sRGB" x="0" y="0" width="100%" height="100%">
@@ -382,9 +393,10 @@ function SkyArt({ width, height, hour, day, weather, stars, lines, dust, night, 
               <rect x="0" y={top} width={width} height={height - top} fill="url(#sky-landfade)" />
             </mask>
             <radialGradient id="sky-simdisc">
-              <stop offset="0" stopColor={cssColor(frame.sunColor)} />
-              <stop offset=".72" stopColor={cssColor(frame.sunColor)} />
-              <stop offset="1" stopColor={cssColor(frame.sunColor)} stopOpacity="0" />
+              <stop offset="0" stopColor={simCore} />
+              <stop offset=".45" stopColor={simCore} />
+              <stop offset=".8" stopColor={simDisc} />
+              <stop offset="1" stopColor={simDisc} stopOpacity="0" />
             </radialGradient>
           </>
         )}
@@ -403,7 +415,12 @@ function SkyArt({ width, height, hour, day, weather, stars, lines, dust, night, 
         </g>
       )}
       {frame && sun.visible && sunShows > 0 && frame.sunAlpha > 0.01 && (
-        <ellipse cx={sunX} cy={sunY} rx={sunR * 1.15} ry={sunR * 1.15 * (0.9 + 0.1 * sun.elevation)} fill="url(#sky-simdisc)" opacity={sunShows * frame.sunAlpha} />
+        <>
+          {/* High up, the sun burns white with a soft glare round it; low, the air colours it. */}
+          {daylight > 0 && <ellipse cx={sunX} cy={sunY} rx={110} ry={76} fill="url(#sky-bloom)" opacity={sunShows * daylight * 0.55} />}
+          {daylight < 1 && <circle cx={sunX} cy={sunY} r={sunR * 2.6} fill="url(#sky-corona)" opacity={sunShows * frame.sunAlpha * (1 - daylight) * 0.6} />}
+          <ellipse cx={sunX} cy={sunY} rx={sunR * 1.15} ry={sunR * 1.15 * (0.9 + 0.1 * sun.elevation)} fill="url(#sky-simdisc)" opacity={sunShows * frame.sunAlpha} />
+        </>
       )}
       {!frame && sun.visible && sunShows > 0 && (
         <g opacity={sunShows}>
@@ -419,7 +436,6 @@ function SkyArt({ width, height, hour, day, weather, stars, lines, dust, night, 
       {frame && <image href={land.src} x={land.x} y={land.y} width={land.w} height={land.h} preserveAspectRatio="none" filter="url(#sky-landhigh)" mask="url(#sky-landtop)" />}
       {/* The simulated sky has the sun's glare already: only a touch of the wash, and the noon lens flare. */}
       {sun.visible && lens > 0.005 && <SunLens x={sunX} y={sunY} intensity={frame ? lens * 0.3 : lens} warm={1 - sun.elevation} flare={flare} width={width} height={height} />}
-      {countGlow > 0.01 && <ellipse cx={width - 80} cy={91} rx={132} ry={46} fill="url(#sky-countshade)" opacity={countGlow} />}
       {quoteShade && <rect x="0" y={height - 92} width={width} height={92} fill="url(#sky-quoteshade)" />}
       <rect x="0" y={top} width={width} height={height - top} fill="url(#sky-textshade)" opacity={1 - night} />
     </svg>
@@ -435,7 +451,7 @@ function SkyArt({ width, height, hour, day, weather, stars, lines, dust, night, 
  * (its words fade as it goes). Settings → Appearance can swap the sky for
  * the user's own photo.
  */
-export default function SkyHeader({ view, name, quote, goals, focusMs, barHours, onOpenGuide }: Props) {
+export default function SkyHeader({ view, name, quote, goals, focusMs, yesterdayFocusMs = 0, barHours, onOpenGuide }: Props) {
   const now = useNow();
   const hour = hourOf(now);
   const dateKey = todayISO();
@@ -593,7 +609,9 @@ export default function SkyHeader({ view, name, quote, goals, focusMs, barHours,
     return () => window.clearTimeout(id);
   }, [quoteOpen]);
 
-  const progress = skyProgress(focusMs, barHours);
+  // A night belongs to the evening it began in: before sunrise its stars stay (nightStars.ts).
+  const nightSky = nightStars(dateKey, hour, day.sunrise, focusMs, yesterdayFocusMs);
+  const progress = skyProgress(nightSky.focusMs, barHours);
   const nameBox = { right: today ? 175 : 210, top: 62, bottom: 122 };
   const nearText = (x: number, y: number) =>
     (x < nameBox.right && y > nameBox.top && y < nameBox.bottom) ||
@@ -601,7 +619,7 @@ export default function SkyHeader({ view, name, quote, goals, focusMs, barHours,
     (x < 135 && y > 28 && y < 56) ||
     (x > width - 126 && y > 28 && y < 56);
   const { stars, lines } = useMemo(() => {
-    const list = headerStars(dateKey, width, progress.lit, nearText);
+    const list = headerStars(nightSky.dateKey, width, progress.lit, nearText);
     const valley = width * 0.54;
     const joined = headerConstellation(
       list,
@@ -611,12 +629,12 @@ export default function SkyHeader({ view, name, quote, goals, focusMs, barHours,
     return { stars: list, lines: joined };
     // nearText depends only on these.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dateKey, width, progress.lit, progress.constellationSize, today, deadlines.length]);
+  }, [nightSky.dateKey, width, progress.lit, progress.constellationSize, today, deadlines.length]);
   const dust = useMemo(() => dustStars(dateKey, width), [dateKey, width]);
   const sunHeight = Math.max(0, sunAltitude(day, hour));
   const land = useMemo(() => sceneLand(sceneId, width, height + OFFSET, today), [sceneId, width, height, today]);
   const ridges = useMemo(() => [land.ridge], [land]);
-  const track = land.sun;
+  const track = useMemo(() => ({ ...land.sun, ridge: land.ridge }), [land]);
   const place = useMemo(() => sunPlacement(width, sceneHour, day, track), [width, sceneHour, day, track]);
   const sunNow = useMemo(() => sunPlacement(width, hour, day, track), [width, hour, day, track]);
   const sunPath = useMemo(() => sunPathFor(width, day, ridges, track), [width, day, ridges, track]);
@@ -692,7 +710,7 @@ export default function SkyHeader({ view, name, quote, goals, focusMs, barHours,
       <>
         <div className="sky-art-wrap" style={{ height: height + OFFSET }}>
           {frame && <SkyCanvas frame={frame} width={width} height={height + OFFSET} />}
-          <SkyArt frame={frame} countShade={Boolean(deadline && today)} width={width} height={height + OFFSET} hour={hour} day={day} weather={weather} stars={stars} lines={lines} dust={dust} night={sceneNight} land={{ src: SCENE_ART[sceneId], x: land.x, y: land.y, w: land.w, h: land.h }} place={place} sunPathD={pathShown ? sunPath.d : null} quoteShade={today && Boolean(quote)} flareLevel={lensFlare(sceneHour, day)} palettes={palettes} />
+          <SkyArt frame={frame} width={width} height={height + OFFSET} hour={hour} day={day} weather={weather} stars={stars} lines={lines} dust={dust} night={sceneNight} land={{ src: SCENE_ART[sceneId], x: land.x, y: land.y, w: land.w, h: land.h }} place={place} sunPathD={pathShown ? sunPath.d : null} quoteShade={today && Boolean(quote)} flareLevel={lensFlare(sceneHour, day)} palettes={palettes} />
           <SkyWeather weather={weather} dateKey={dateKey} width={width} height={height + OFFSET} night={night} sunLow={1 - Math.min(1, Math.max(0, sunHeight / 45))} still={folded} light={frame ? { sun: frame.sunColor, sky: frame.top, accent: SCENE_SKIES[sceneId].accent } : null} />
         </div>
       </>
@@ -702,6 +720,7 @@ export default function SkyHeader({ view, name, quote, goals, focusMs, barHours,
     <button
       type="button"
       className="sky-count"
+      style={{ '--count-shade': frame ? countBrightness(frame, width, height + OFFSET).toFixed(2) : '0' } as React.CSSProperties}
       onClick={() => deadlines.length > 1 && setGoalIndex((i) => (i + 1) % deadlines.length)}
       aria-label={`${deadline.days} days to ${deadline.title}${deadlines.length > 1 ? '. Tap for the next goal' : ''}`}
     >

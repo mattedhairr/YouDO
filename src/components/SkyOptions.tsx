@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { automaticPlace, deviceTimeZone, formatClock, loadSkyPlace, saveSkyPlace, setSkyInviteDone, SKY_PLACES, standardOffsetHours, sunDayForPlace } from '../lib/skyPlaces';
+import { automaticPlace, deviceTimeZone, formatClock, loadSkyPlace, saveSkyPlace, setSkyInviteDone, SKY_PLACES, standardOffsetHours, stateApplies, sunDayForPlace } from '../lib/skyPlaces';
 import { setWeatherButton, weatherButtonEnabled } from '../lib/weather';
 import { todayISO } from '../lib/dates';
 import Toggle from './Toggle';
@@ -12,7 +12,8 @@ import Toggle from './Toggle';
 export default function SkyOptions() {
   const [placeId, setPlaceId] = useState(loadSkyPlace);
   const [weatherButton, setWeatherButtonState] = useState(weatherButtonEnabled);
-  const today = sunDayForPlace(placeId, todayISO(), -new Date().getTimezoneOffset() / 60);
+  const offset = -new Date().getTimezoneOffset() / 60;
+  const today = sunDayForPlace(placeId, todayISO(), offset);
   const zone = deviceTimeZone();
   const auto = automaticPlace(zone, standardOffsetHours(new Date().getFullYear()));
   const autoLabel = auto.city ? `Automatic · ${auto.city}` : zone === 'Asia/Kolkata' || zone === 'Asia/Calcutta' ? 'Automatic · central India' : 'Automatic (from the phone’s time zone)';
@@ -37,6 +38,7 @@ export default function SkyOptions() {
         <span className="mt-1.5 block text-[10.5px] text-content-muted">
           Today: sunrise {formatClock(today.sunrise)} · sunset {formatClock(today.sunset)}. Worked out on the phone; no location access.
           {placeId === 'auto' && !auto.city && ' Pick your state for the exact times.'}
+          {placeId !== 'auto' && !stateApplies(placeId, offset, zone) && ` Your phone is outside India’s time zone, so the sky follows ${auto.city ?? 'the phone’s time zone'}.`}
         </span>
       </label>
       <div className="flex items-center justify-between gap-3">

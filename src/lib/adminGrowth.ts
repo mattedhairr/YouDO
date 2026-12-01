@@ -57,9 +57,12 @@ export function peopleReadout(growth: GrowthReport, picked: number | null, dayNa
   if (!day) {
     const { thisWeek, lastWeek } = growth;
     if (!growth.opensSince) return { when: 'This week', picked: false, value: null, unit: 'people opened YouDO', facts: [], note: 'Counting starts once people install v9.' };
+    // Last week (13 to 7 days ago) is compared only once all of it was counted: a part-counted week isn't a real "before".
+    const lastWeekStart = growth.days[growth.days.length - 14];
+    const lastWeekCounted = Boolean(lastWeekStart) && isCounted(lastWeekStart, growth.opensSince);
     return {
       when: 'This week', picked: false, value: thisWeek.opened, unit: peopleUnit(thisWeek.opened),
-      change: changeAgainst(thisWeek.opened, lastWeek.opened, 'last week'),
+      change: lastWeekCounted ? changeAgainst(thisWeek.opened, lastWeek.opened, 'last week') : undefined,
       facts: [
         { value: thisWeek.opened - thisWeek.withoutAccount, label: 'signed in', key: 'main' },
         { value: thisWeek.withoutAccount, label: 'guests', key: 'rest' },

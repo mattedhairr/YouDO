@@ -76,8 +76,13 @@ describe('people using YouDO', () => {
     expect(usualDay(days.slice(0, 22), report.opensSince)).toBeNull(); // one counted day is not enough
   });
 
+  it('compares with last week only once all of last week was counted', () => {
+    // Counting began 21 Nov, inside last week (17–23 Nov): no "more than last week".
+    expect(peopleReadout(report, null, name)).toMatchObject({ value: 38, change: undefined });
+  });
+
   it('shows this week against last until a day is tapped', () => {
-    expect(peopleReadout(report, null, name)).toMatchObject({
+    expect(peopleReadout({ ...report, opensSince: '2026-11-01' }, null, name)).toMatchObject({
       when: 'This week', picked: false, value: 38, change: { label: '▲ 6 more than last week' },
       facts: [{ value: 27, label: 'signed in' }, { value: 11, label: 'guests' }, { value: 9, label: 'regulars, 3+ days' }],
     });
