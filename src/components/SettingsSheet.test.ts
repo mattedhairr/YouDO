@@ -356,7 +356,7 @@ describe('SettingsSheet Tab Navigation System (Classic Look)', () => {
     expect(html).toContain('Community Chat');
     expect(html).toContain('All in my room');
     expect(html).toContain('Mentions &amp; replies');
-    expect(html).toContain('When someone @mentions you or replies to your message');
+    expect(html).toContain('When someone @mentions you in your exam room or replies to your message');
     expect(html).not.toContain('Community Chat Messages');
     expect(html).not.toContain('Hashtag Community Updates');
   });

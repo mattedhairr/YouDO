@@ -297,3 +297,22 @@
 .room-members-empty { padding:22px 8px;text-align:center;color:var(--text-muted);font-size:13px; }
 .room-members-status { margin-top:10px;text-align:center;color:var(--error,#e5484d);font-size:12px; }
 .room-members-foot { margin:12px 6px 2px;text-align:center;color:var(--text-muted);font-size:11.5px;line-height:1.45; }
+
+/* @ mentions in exam rooms: the list over the message box, and a message that mentions you. */
+.c-chat .yd-chat-composer { position:relative; }
+.c-mentions {
+  position:absolute;left:12px;right:12px;bottom:calc(100% + 8px);z-index:6;
+  max-height:232px;overflow-y:auto;padding:4px 0;border-radius:18px;
+  border:1px solid var(--border-subtle);background:var(--bg-elevated);
+  box-shadow:0 12px 32px color-mix(in srgb,#000 35%,transparent);
+}
+.c-mention { display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:8px 14px;border:0;background:none;color:var(--text-primary);text-align:left; }
+.c-mention + .c-mention { border-top:1px solid var(--border-subtle); }
+.c-mention:active { background:color-mix(in srgb,var(--primary) 10%,transparent); }
+.c-mention-face { display:grid;place-items:center;flex:none;width:32px;height:32px;overflow:hidden;border-radius:50%;background:color-mix(in srgb,var(--primary) 18%,var(--bg-surface));font-size:13px;font-weight:700;color:var(--text-primary); }
+.c-mention-face.is-emoji { font-size:17px; }
+.c-mention-face img { width:100%;height:100%;object-fit:cover; }
+.c-mention-main { display:flex;flex-direction:column;min-width:0; }
+.c-mention-name { overflow:hidden;font-size:15px;font-weight:650;white-space:nowrap;text-overflow:ellipsis; }
+.c-mention-user { overflow:hidden;color:var(--text-secondary);font-size:12.5px;white-space:nowrap;text-overflow:ellipsis; }
+.c-chat .yd-chat-bubble.is-mention-me { box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--primary) 60%,transparent); }

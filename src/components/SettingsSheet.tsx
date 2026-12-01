@@ -2671,10 +2671,10 @@ export default function SettingsSheet({
                   <h4 className="text-[11.5px] font-semibold text-content-primary">Community Chat</h4>
                   <p className="text-[10px] text-content-secondary mb-1.5">
                     {notifPrefs.publicHub.communityChat === 'all'
-                      ? 'Every message in your exam hashtag room, plus mentions and replies anywhere'
+                      ? 'Every message in your exam hashtag room, plus mentions there and replies anywhere'
                       : notifPrefs.publicHub.communityChat === 'off'
                         ? 'No notifications; the unread dots still show in the app'
-                        : 'When someone @mentions you or replies to your message'}
+                        : 'When someone @mentions you in your exam room or replies to your message'}
                   </p>
                   <div className="settings-segment flex bg-base p-1 rounded-xl border border-subtle gap-1" role="radiogroup" aria-label="Community chat notifications">
                     {(['all', 'mentions', 'off'] as CommunityNotificationMode[]).map((mode) => {
