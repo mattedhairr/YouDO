@@ -279,3 +279,24 @@
   transition: stroke-dashoffset 0.9s var(--ease-spring);
 }
 .goal-row-step.goal-row-step-more { color: var(--primary); background: var(--primary-soft); font-weight: 600; }
+
+/* An exam goal's days ("🎓 Exam 23 May · Result 14 Jun"). */
+.goal-row-detail[data-tone='exam'] { color: var(--primary); font-weight: 600; }
+
+/* The Finished goals row at the bottom of Goals (its page: finishedGoals.css). */
+.fg-entry {
+  margin-top: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 14px;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-card);
+  text-align: left;
+}
+.fg-entry.is-legacy { border: 1px solid var(--border-subtle); box-shadow: none; }
+.fg-entry b { flex: 1; font-size: 14px; font-weight: 600; color: var(--text-primary); }
+.fg-entry span.fg-count { font-size: 13px; color: var(--text-secondary); display: inline-flex; align-items: center; gap: 2px; }

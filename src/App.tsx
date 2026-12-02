@@ -23,6 +23,7 @@ import { useLocalStorage } from './hooks/useLocalStorage';
 import { useReviveDeadlineLabel } from './hooks/useReviveCountdown';
 import TodayBriefingSheet from './components/TodayBriefingSheet';
 import { remindersFor } from './lib/reminders';
+import { hideFinishedCards, openGoals } from './lib/examDays';
 import UndoToast from './components/UndoToast';
 import { STORAGE_KEYS } from './lib/storageKeys';
 import { daysBetweenLocalISO, shiftLocalISO } from './lib/dates';
@@ -57,6 +58,7 @@ const GoalView = lazy(() => import('./components/GoalView'));
 // Loaded on first use: the first screen has a small JavaScript budget (verify:build).
 const AddTaskSheet = lazy(() => import('./components/AddTaskSheet'));
 const RemindersGroup = lazy(() => import('./components/RemindersGroup'));
+const ExamToday = lazy(() => import('./components/ExamToday'));
 const BlueprintStudio = lazy(() => import('./components/BlueprintStudio'));
 const StepSliceSheet = lazy(() => import('./components/StepSliceSheet'));
 const CalendarView = lazy(() => import('./components/CalendarView'));
@@ -800,11 +802,14 @@ function AppInner() {
   const [todaySubTab, setTodaySubTab] = useState<'today' | 'backlog'>('today');
   const [activeCategoryFilter, setActiveCategoryFilter] = useState<string>('all');
 
+  // A finished exam goal leaves Today, Backlog, the countdown and widgets.
+  const liveGoals = useMemo(() => openGoals(goals), [goals]);
+  const liveTasks = useMemo(() => hideFinishedCards(tasks, goals), [tasks, goals]);
   const todayTasks = useMemo(
-    () => tasks.filter((t) => isToday(t.targetDate) && !isBacklogTask(t)),
-    [tasks],
+    () => liveTasks.filter((t) => isToday(t.targetDate) && !isBacklogTask(t)),
+    [liveTasks],
   );
-  const backlogTasks = useMemo(() => tasks.filter((t) => isBacklogTask(t)), [tasks]);
+  const backlogTasks = useMemo(() => liveTasks.filter((t) => isBacklogTask(t)), [liveTasks]);
   const todayKey = todayISO();
   const todayReminders = useMemo(() => remindersFor(reminders, todayKey), [reminders, todayKey]);
   const openBacklogCount = useMemo(
@@ -960,6 +965,12 @@ function AppInner() {
     if (!Capacitor.isNativePlatform()) return;
     void import('./lib/reminderNotifications').then((m) => m.scheduleReminderNotifications(reminders));
   }, [reminders, todayKey]);
+
+  // Exam-day notifications, booked while an exam goal exists (and cleared after).
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform() || !(goals.some((g) => g.exam) || localStorage.getItem('youdo-exam-notification-ids-v1'))) return;
+    void import('./lib/examNotifications').then((m) => m.scheduleExamNotifications(goals));
+  }, [goals, todayKey]);
 
   /** A tapped Hub notification goes straight to its place: no glance card on
    *  top, and the Hub's start-up default must not switch the tab back. */
@@ -1268,12 +1279,12 @@ function AppInner() {
     <div className="min-h-screen">
       {Capacitor.getPlatform() === 'android' && <Suspense fallback={null}><IncomingSoundHost /></Suspense>}
       {Capacitor.getPlatform() === 'android' && <Suspense fallback={null}><HomeWidgets
-        tasks={tasks}
+        tasks={liveTasks}
         todayTasks={todayTasks}
         backlogTasks={backlogTasks}
         focusByDate={streakByDate}
         barHours={streakMeta.barHours}
-        goals={goals}
+        goals={liveGoals}
         streak={streakStatus}
         userId={activityUser?.id ?? null}
         authReady={!authLoading}
@@ -1392,7 +1403,7 @@ function AppInner() {
             view={view === 'goals' || view === 'calendar' || view === 'board' ? view : 'tasks'}
             name={typeof activityUser?.user_metadata?.full_name === 'string' && activityUser.user_metadata.full_name.trim() ? activityUser.user_metadata.full_name.trim().split(/\s+/)[0] : null}
             quote={randomQuote}
-            goals={goals}
+            goals={liveGoals}
             focusMs={streakByDate.get(todayISO()) ?? 0}
             yesterdayFocusMs={streakByDate.get(shiftLocalISO(todayISO(), -1)) ?? 0}
             barHours={streakMeta.barHours}
@@ -1440,6 +1451,7 @@ function AppInner() {
                 {cloudHint && (
                   <p className="text-[12px] text-content-secondary px-1">{cloudHint}</p>
                 )}
+                {goals.some((g) => g.exam && !g.exam.outcome) && <Suspense fallback={null}><ExamToday onNewGoal={() => openAddGoal(null)} /></Suspense>}
 
                 {legacyStyle ? (
                 <div className="flex items-center gap-1 p-1 rounded-[16px] bg-surface border border-subtle w-full">
@@ -1872,7 +1884,7 @@ function AppInner() {
           adminPending={adminQueue.total}
           todayCount={todayCount}
           todayDone={todayDone}
-          goalsCount={goals.length}
+          goalsCount={liveGoals.length}
           syncAttention={cloudSyncConflict}
           batch={batchSelectedIds.length > 0 ? {
             count: batchSelectedIds.length,

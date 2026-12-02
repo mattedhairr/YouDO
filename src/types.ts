@@ -74,7 +74,22 @@ export interface GoalNode {
   todayTaskId?: string | null;
   /** pinned/favorited for quick access */
   pinned?: boolean;
+  /** A top-level goal that is an exam: its end date is the exam day. */
+  exam?: GoalExam;
   createdAt: number;
+}
+
+export interface GoalExam {
+  /** Result day (YYYY-MM-DD); absent while not known yet. */
+  resultDate?: string;
+  /** How it went, told after the exam. */
+  felt?: 'well' | 'okay' | 'tough' | 'skipped';
+  /** The result. Once set, the goal is finished. */
+  outcome?: 'made' | 'missed';
+  /** When the result was told (ms). */
+  doneAt?: number;
+  /** With no result date: the day to ask about the result again. */
+  askOn?: string;
 }
 
 export type View = 'tasks' | 'goals' | 'calendar' | 'board';

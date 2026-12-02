@@ -1,4 +1,4 @@
-import type { GoalKind, GoalNode, Task } from '../types';
+import type { GoalExam, GoalKind, GoalNode, Task } from '../types';
 import { sanitizeRemindAt, sanitizeRepeat } from './reminders';
 import { uid } from './ids';
 import { isDeletionLedger } from './deletionLedger';
@@ -21,6 +21,24 @@ function parseCreatedAt(value: unknown): number {
   if (typeof value === 'number') return value;
   if (typeof value === 'string') return new Date(value).getTime() || Date.now();
   return Date.now();
+}
+
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** An exam goal's details, keeping only fields it knows. */
+export function normalizeExam(raw: unknown): GoalExam | undefined {
+  const e = asRecord(raw);
+  if (!e) return undefined;
+  const day = (v: unknown) => (typeof v === 'string' && ISO_DAY.test(v) ? v : undefined);
+  const exam: GoalExam = {
+    resultDate: day(e.resultDate),
+    felt: e.felt === 'well' || e.felt === 'okay' || e.felt === 'tough' || e.felt === 'skipped' ? e.felt : undefined,
+    outcome: e.outcome === 'made' || e.outcome === 'missed' ? e.outcome : undefined,
+    doneAt: typeof e.doneAt === 'number' && Number.isFinite(e.doneAt) ? e.doneAt : undefined,
+    askOn: day(e.askOn),
+  };
+  for (const key of Object.keys(exam) as (keyof GoalExam)[]) if (exam[key] === undefined) delete exam[key];
+  return exam;
 }
 
 export function normalizeImportedTask(raw: unknown): Task | null {
@@ -91,6 +109,7 @@ export function normalizeImportedGoal(raw: unknown): GoalNode | null {
     completed: Boolean(g.completed),
     todayTaskId: g.todayTaskId ? String(g.todayTaskId) : undefined,
     pinned: Boolean(g.pinned),
+    exam: normalizeExam(g.exam),
     createdAt: parseCreatedAt(g.createdAt),
   };
 }

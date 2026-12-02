@@ -1,11 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { TITLE_MAX, isTitleTooLong } from '../lib/titleLimit';
 import TitleCounter from './TitleCounter';
 import { ListPlus, Trash2 } from 'lucide-react';
-import type { GoalNode } from '../types';
+import type { GoalExam, GoalNode } from '../types';
 import { uid } from '../store';
 import Overlay from './Overlay';
 import StepListEditor, { MAX_STEPS } from './StepListEditor';
+
+const ExamFields = lazy(() => import('./ExamFields'));
 
 interface Props {
   open: boolean;
@@ -27,10 +29,13 @@ export default function AddGoalSheet({
   const [endDate, setEndDate] = useState('');
   const [steps, setSteps] = useState<string[]>(['']);
   const [showChecklist, setShowChecklist] = useState(false);
+  const [exam, setExam] = useState<GoalExam | undefined>();
   const titleRef = useRef<HTMLInputElement>(null);
 
   const isEditing = !!editing;
   const isRootGoal = !editing && !parentId;
+  // Only a top-level goal can be an exam.
+  const canExam = isRootGoal || (editing?.kind === 'goal' && !parentId);
   const isWorkItem = Boolean(parentId && !editing) || Boolean(editing && editing.kind !== 'goal' && editing.children.length === 0);
 
   useEffect(() => {
@@ -42,6 +47,7 @@ export default function AddGoalSheet({
       setEndDate(editing.endDate ?? '');
       setSteps(editing.steps && editing.steps.length ? [...editing.steps] : ['']);
       setShowChecklist(Boolean(editing.steps?.length));
+      setExam(editing.exam);
     } else {
       setTitle('');
       setDescription('');
@@ -49,6 +55,7 @@ export default function AddGoalSheet({
       setEndDate('');
       setSteps(['']);
       setShowChecklist(false);
+      setExam(undefined);
     }
     setTimeout(() => titleRef.current?.focus(), 120);
   }, [open, parentId, editing]);
@@ -69,6 +76,7 @@ export default function AddGoalSheet({
         endDate: endDate || undefined,
         steps: isWorkItem ? cleanSteps : n.steps,
         stepDone: isWorkItem ? newStepDone : n.stepDone,
+        exam: canExam ? exam : n.exam,
         completed: isWorkItem && cleanSteps.length > 0 ? newStepDone.every(Boolean) : n.completed,
       }));
     } else {
@@ -82,6 +90,7 @@ export default function AddGoalSheet({
         steps: parentId ? cleanSteps : undefined,
         stepDone: parentId ? cleanSteps.map(() => false) : undefined,
         completed: false,
+        exam: canExam ? exam : undefined,
         createdAt: Date.now(),
         children: [],
       };
@@ -142,7 +151,7 @@ export default function AddGoalSheet({
               />
             </div>
             <div className="flex-1 p-2">
-              <label className="px-1.5 text-[10px] font-bold uppercase tracking-wider text-content-muted block mb-1.5">End date</label>
+              <label className="px-1.5 text-[10px] font-bold uppercase tracking-wider text-content-muted block mb-1.5">{exam ? 'Exam date' : 'End date'}</label>
               <input
                 type="date"
                 value={endDate}
@@ -151,6 +160,8 @@ export default function AddGoalSheet({
               />
             </div>
           </div>
+
+          {canExam && <Suspense fallback={null}><ExamFields exam={exam} onChange={setExam} examDate={endDate} /></Suspense>}
 
           {/* Checklist */}
           {isWorkItem && (

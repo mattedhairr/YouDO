@@ -142,11 +142,12 @@ export interface DeadlineGoal {
 
 /** Top-level goals with an end date today or later, nearest first. */
 export function upcomingDeadlines(
-  goals: { id: string; title: string; endDate?: string; startDate?: string; createdAt?: number; completed?: boolean }[],
+  goals: { id: string; title: string; endDate?: string; startDate?: string; createdAt?: number; completed?: boolean; exam?: object }[],
   today: string,
 ): DeadlineGoal[] {
   return goals
-    .filter((g) => g.endDate && !g.completed)
+    // On exam day the exam's countdown steps aside (the Today card speaks instead).
+    .filter((g) => g.endDate && !g.completed && !(g.exam && g.endDate.slice(0, 10) === today))
     .map((g) => ({
       id: g.id,
       title: g.title,
