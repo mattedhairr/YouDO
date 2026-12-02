@@ -271,6 +271,8 @@ create or replace function public.owner_growth_report(weeks integer default 12)
 returns jsonb language plpgsql stable security definer set search_path = '' as $$
 declare span integer := least(greatest(coalesce(weeks, 12), 4), 52);
 declare today date := (pg_catalog.now() at time zone 'Asia/Kolkata')::date;
+-- Weeks run Monday to Sunday (India time), as in the app's Calendar.
+declare monday date := today - (extract(isodow from today)::integer - 1);
 declare result jsonb;
 begin
   if not public.is_community_owner() then raise exception 'Owner required' using errcode = '42501'; end if;
@@ -280,8 +282,8 @@ begin
       (f.last_active_at > f.created_at + interval '1 day') as came_back
     from public.admin_account_facts() f
   ), weeks_list as (
-    -- Weeks of 7 days ending today (India time), so this week is never half a week.
-    select today - 7 * g - 6 as first_day, today - 7 * g as last_day
+    -- Monday-to-Sunday weeks; the last is this week, still going.
+    select monday - 7 * g as first_day, monday - 7 * g + 6 as last_day
     from pg_catalog.generate_series(0, span - 1) g
   ), cohorts as (
     -- Deleted accounts still count in the week they signed up.
@@ -340,8 +342,10 @@ begin
         'without_account', y.without_account, 'new_accounts', y.new_accounts, 'new_confirmed', y.new_confirmed,
         'studied', y.studied) order by y.day) from daily y),
     'opens_since', (select min(o.day) from public.app_opens o),
-    'this_week', public.owner_week_numbers(today - 6, today),
-    'last_week', public.owner_week_numbers(today - 13, today - 7),
+    'this_week', public.owner_week_numbers(monday, today),
+    'last_week', public.owner_week_numbers(monday - 7, monday - 1),
+    -- So a finished last week can be compared with the one before it.
+    'week_before', public.owner_week_numbers(monday - 14, monday - 8),
     'deleted', (select jsonb_build_object('count', count(*), 'confirmed', count(*) filter (where confirmed),
         'started', count(*) filter (where started), 'came_back', count(*) filter (where started and came_back))
       from public.deleted_accounts),

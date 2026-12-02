@@ -1,5 +1,5 @@
 import { supabase, supabaseAnonKey, supabaseUrl } from './supabase';
-import type { GrowthDay, GrowthReport, GrowthWeek } from './adminHub';
+import type { GrowthDay, GrowthReport } from './adminHub';
 
 /**
  * The Owner tab's Growth and Account cleanup (supabase/admin_hub.sql), the
@@ -18,17 +18,6 @@ export function changeAgainst(now: number, before: number, what: string): Change
 }
 
 /** Opens are counted from v9 on; earlier days show flat. */
-/**
- * The top of a chart's scale: the smallest round number (2, 4, 6, 8 or 10 times a
- * power of ten) at or above the highest bar, so the scale reads 0 · half · top
- * in whole numbers.
- */
-export function niceCeil(value: number): number {
-  const mag = 10 ** Math.floor(Math.log10(Math.max(1, value)));
-  for (const step of [2, 4, 6, 8, 10]) if (step * mag >= value) return step * mag;
-  return 10 * mag;
-}
-
 export function isCounted(day: Pick<GrowthDay, 'day'>, opensSince: string | undefined): boolean {
   return Boolean(opensSince) && day.day >= (opensSince ?? '');
 }
@@ -40,92 +29,97 @@ export function usualDay(days: GrowthDay[], opensSince: string | undefined, befo
   return Math.round(counted.reduce((sum, day) => sum + day.opened, 0) / counted.length);
 }
 
-/** A usual week: the average of the weeks shown, or null below 3 weeks. */
-export function usualWeek(weeks: GrowthWeek[]): number | null {
-  if (weeks.length < 3) return null;
-  return Math.round(weeks.reduce((sum, week) => sum + week.signups, 0) / weeks.length);
+/** Growth's weeks run Monday to Sunday (India time), as in Calendar: this week (still going) or last week. */
+export type GrowthWeekId = 'this' | 'last';
+
+const shiftDay = (iso: string, days: number) => new Date(Date.parse(`${iso}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+/** The Monday of the week holding `iso`. */
+export function mondayOf(iso: string): string {
+  const weekday = new Date(`${iso}T12:00:00Z`).getUTCDay();
+  return shiftDay(iso, -((weekday + 6) % 7));
 }
 
-export interface ReadoutFact { value: number; label: string; key?: 'main' | 'rest' }
-export interface Readout { when: string; picked: boolean; value: number | null; unit: string; change?: Change; facts: ReadoutFact[]; note?: string }
+/** One day of a week's line: its number, or none for a day still to come or before counting began. */
+export interface WeekDay { day: string; value: number | null; signedIn: number; guests: number; isToday: boolean; future: boolean; counted: boolean }
+/** A finished week beside the week before it. */
+export interface WeekVersus { now: number; before: number; nowStart: string; beforeStart: string; change: Change }
+export interface PeopleWeekView {
+  which: GrowthWeekId; start: string; end: string; running: boolean;
+  total: number; signedIn: number; guests: number; regulars: number;
+  days: WeekDay[];
+  versus?: WeekVersus;
+  /** Why a week isn't compared, or how much of it was counted. */
+  note?: string;
+}
 
-const peopleUnit = (count: number) => (count === 1 ? 'person opened YouDO' : 'people opened YouDO');
-
-/** People using YouDO: this week until a day is tapped, then that day against a usual one. */
-export function peopleReadout(growth: GrowthReport, picked: number | null, dayName: (iso: string) => string): Readout {
-  const day = picked === null ? undefined : growth.days[picked];
-  if (!day) {
-    const { thisWeek, lastWeek } = growth;
-    if (!growth.opensSince) return { when: 'This week', picked: false, value: null, unit: 'people opened YouDO', facts: [], note: 'Counting starts once people install v9.' };
-    // Last week (13 to 7 days ago) is compared only once all of it was counted: a part-counted week isn't a real "before".
-    const lastWeekStart = growth.days[growth.days.length - 14];
-    const lastWeekCounted = Boolean(lastWeekStart) && isCounted(lastWeekStart, growth.opensSince);
+/**
+ * People using YouDO for this or last week: everyone counted once for the week
+ * (the server's own count), each day's people, and for a finished week how it
+ * compares with the week before, only when both were fully counted.
+ */
+export function peopleWeek(growth: GrowthReport, which: GrowthWeekId, dayName: (iso: string) => string): PeopleWeekView {
+  const today = growth.days[growth.days.length - 1]?.day ?? '';
+  const start = shiftDay(mondayOf(today), which === 'this' ? 0 : -7);
+  const end = shiftDay(start, 6);
+  const numbers = which === 'this' ? growth.thisWeek : growth.lastWeek;
+  const byDay = new Map(growth.days.map((item) => [item.day, item]));
+  const days: WeekDay[] = Array.from({ length: 7 }, (_, i) => {
+    const day = shiftDay(start, i);
+    const item = byDay.get(day);
+    const future = day > today;
+    const counted = Boolean(item) && !future && isCounted({ day }, growth.opensSince);
     return {
-      when: 'This week', picked: false, value: thisWeek.opened, unit: peopleUnit(thisWeek.opened),
-      change: lastWeekCounted ? changeAgainst(thisWeek.opened, lastWeek.opened, 'last week') : undefined,
-      facts: [
-        { value: thisWeek.opened - thisWeek.withoutAccount, label: 'signed in', key: 'main' },
-        { value: thisWeek.withoutAccount, label: 'guests', key: 'rest' },
-        { value: thisWeek.regulars, label: 'regulars, 3+ days' },
-      ],
+      day, future, counted, isToday: day === today,
+      value: counted && item ? item.opened : null,
+      signedIn: counted && item ? item.signedIn : 0,
+      guests: counted && item ? item.withoutAccount : 0,
     };
+  });
+  const view: PeopleWeekView = {
+    which, start, end, running: which === 'this', days,
+    total: numbers.opened, signedIn: numbers.opened - numbers.withoutAccount, guests: numbers.withoutAccount, regulars: numbers.regulars,
+  };
+  const since = growth.opensSince;
+  if (!since) return { ...view, note: 'Counting starts once people install v9.' };
+  if (start < since) view.note = `Counting began ${dayName(since)}, so the days before it weren't counted.`;
+  if (which === 'last') {
+    const beforeStart = shiftDay(start, -7);
+    if (growth.weekBefore && beforeStart >= since) {
+      view.versus = {
+        now: numbers.opened, before: growth.weekBefore.opened, nowStart: start, beforeStart,
+        change: changeAgainst(numbers.opened, growth.weekBefore.opened, 'the week before'),
+      };
+    } else if (!view.note) {
+      view.note = 'Compared with the week before once that week was fully counted.';
+    }
   }
-  const isToday = picked === growth.days.length - 1;
-  const when = isToday ? 'Today so far' : dayName(day.day);
-  if (!isCounted(day, growth.opensSince)) {
-    return { when, picked: true, value: null, unit: 'people opened YouDO', facts: [], note: 'Not counted: counting started with v9.' };
-  }
-  const usual = usualDay(growth.days, growth.opensSince);
+  return view;
+}
+
+export interface ArrivalsWeekView {
+  which: GrowthWeekId; index: number; start: string; end: string; running: boolean;
+  signups: number; confirmed: number; started: number; deleted: number;
+  versus?: WeekVersus;
+}
+
+/** New accounts for this or last week (Monday weeks from the server), last week beside the week before it. */
+export function arrivalsWeek(growth: GrowthReport, which: GrowthWeekId): ArrivalsWeekView | null {
+  const index = growth.weeks.length - (which === 'this' ? 1 : 2);
+  const week = growth.weeks[index];
+  if (!week) return null;
+  const before = growth.weeks[index - 1];
   return {
-    when, picked: true, value: day.opened, unit: peopleUnit(day.opened),
-    change: usual === null || isToday ? undefined : changeAgainst(day.opened, usual, 'a usual day'),
-    facts: [
-      { value: day.signedIn, label: 'signed in', key: 'main' },
-      { value: day.withoutAccount, label: 'guests', key: 'rest' },
-      ...(usual === null ? [] : [{ value: usual, label: 'a usual day' }]),
-    ],
+    which, index, start: week.week, end: shiftDay(week.week, 6), running: which === 'this',
+    signups: week.signups, confirmed: week.confirmed, started: week.started, deleted: week.deleted,
+    versus: which === 'last' && before ? {
+      now: week.signups, before: before.signups, nowStart: week.week, beforeStart: before.week,
+      change: changeAgainst(week.signups, before.signups, 'the week before'),
+    } : undefined,
   };
 }
 
-/** New people arriving: this week against last until a week is tapped, then that week against a usual one. */
-export function arrivalsReadout(growth: GrowthReport, picked: number | null, dayName: (iso: string) => string): Readout {
-  const weeks = growth.weeks;
-  const last = weeks.length - 1;
-  const week = picked === null ? weeks[last] : weeks[picked];
-  if (!week) return { when: 'This week', picked: false, value: null, unit: 'new accounts', facts: [] };
-  const unit = week.signups === 1 ? 'new account' : 'new accounts';
-  if (week === weeks[last]) {
-    const before = weeks[last - 1];
-    return {
-      when: 'This week', picked: picked !== null, value: week.signups, unit,
-      change: before ? changeAgainst(week.signups, before.signups, 'last week') : undefined,
-      facts: [
-        { value: week.confirmed, label: 'confirmed', key: 'main' },
-        { value: week.signups - week.confirmed, label: 'not yet', key: 'rest' },
-        { value: week.started, label: 'made a plan or joined the Board' },
-      ],
-    };
-  }
-  const usual = usualWeek(weeks);
-  return {
-    when: `Week of ${dayName(week.week)}`, picked: true, value: week.signups, unit,
-    change: usual === null ? undefined : changeAgainst(week.signups, usual, 'a usual week'),
-    facts: [
-      { value: week.confirmed, label: 'confirmed', key: 'main' },
-      { value: week.started, label: 'made a plan or joined the Board' },
-      { value: week.cameBack, label: 'came back after day one' },
-    ],
-    note: week.deleted ? `Includes ${week.deleted} since deleted.` : undefined,
-  };
-}
-
-/** Today's opens against the same weekday last week, or null when that day wasn't counted. */
-export function sameDayLastWeek(growth: GrowthReport, dayName: (iso: string) => string): Change | null {
-  const today = growth.days[growth.days.length - 1];
-  const before = growth.days[growth.days.length - 8];
-  if (!today || !before || !isCounted(before, growth.opensSince)) return null;
-  return changeAgainst(today.opened, before.opened, `last ${dayName(before.day)}`);
-}
+/** A step's share of sign-ups, 0–100 (whole), for the funnel bars. */
+export const shareOf = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : 0);
 
 /** How many accounts YouDO has right now, after any cleanup (unlike Growth and the funnel, deleted ones are not in these). */
 export function accountTotals(growth: Pick<GrowthReport, 'accounts' | 'confirmed' | 'active30d'>): {

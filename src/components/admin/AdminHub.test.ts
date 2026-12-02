@@ -123,8 +123,11 @@ describe('the Admin Hub', () => {
     expect(growth).toContain('>Growth</h1>');
     expect(growth).toContain('People using YouDO');
     expect(growth).toContain('New people');
-    expect(growth).toContain('30<em>people opened YouDO</em>');
-    expect(growth).toContain('regulars, 3+ days');
+    expect(growth).toContain('<b>30</b><span>people opened YouDO</span>');
+    expect(growth).toContain('This week');
+    expect(growth).toContain('Last week');
+    expect(growth).toContain('Compared with last week once Sunday ends.');
+    expect(growth).toContain('back 3+ days');
     expect(growth).not.toContain('Studied');
     expect(growth).toContain('From sign-up to habit');
     expect(growth).toContain('Confirmed their email');
@@ -147,8 +150,9 @@ describe('the Admin Hub', () => {
     expect(owner).toContain('>Today</h1>');
     expect(owner).toContain('aria-label="Today so far"');
     expect(owner).toContain('<span>Opened</span>');
-    expect(owner).toContain('5 focused today');
-    expect(owner).toContain('1 of the new confirmed');
+    expect(owner).toContain('5 studied today');
+    expect(owner).toContain('<small>1 confirmed</small>');
+    expect(owner).not.toContain('than last'); // no comparison while today is still going
     expect(owner).toContain('Needs you');
     expect(owner).toContain('Worth a look');
     expect(owner).toContain('135 accounts to clean up');

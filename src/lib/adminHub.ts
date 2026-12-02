@@ -157,6 +157,8 @@ export interface GrowthReport {
   opensSince?: string;
   thisWeek: GrowthWeekNumbers;
   lastWeek: GrowthWeekNumbers;
+  /** The week before last (Monday to Sunday), to compare a finished last week with; missing on an older server. */
+  weekBefore?: GrowthWeekNumbers;
   /** Accounts deleted so far, kept as anonymous counts so the history stays true. */
   deleted: { count: number; confirmed: number; started: number; cameBack: number };
   databaseBytes: number;
@@ -198,6 +200,7 @@ export function parseGrowthReport(raw: unknown): GrowthReport | null {
     opensSince: text(row.opens_since),
     thisWeek: weekNumbers(row.this_week),
     lastWeek: weekNumbers(row.last_week),
+    weekBefore: row.week_before && typeof row.week_before === 'object' ? weekNumbers(row.week_before) : undefined,
     deleted: (() => {
       const gone = record(row.deleted);
       return { count: num(gone.count), confirmed: num(gone.confirmed), started: num(gone.started), cameBack: num(gone.came_back) };

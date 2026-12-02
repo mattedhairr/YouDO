@@ -3,8 +3,8 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('./supabase', () => ({ supabase: {}, supabaseAnonKey: '', supabaseUrl: '' }));
 
 import {
-  accountTotals, arrivalsReadout, niceCeil, biggestDrop, changeAgainst, cleanupLine, growthFunnel, parseCleanupList, parseReleases, peopleReadout, sameDayLastWeek,
-  usualDay, usualWeek, worthALook,
+  accountTotals, arrivalsWeek, biggestDrop, changeAgainst, cleanupLine, growthFunnel, mondayOf, parseCleanupList, parseReleases, peopleWeek, shareOf,
+  usualDay, worthALook,
 } from './adminGrowth';
 import type { GrowthDay, GrowthReport, GrowthWeek } from './adminHub';
 
@@ -13,13 +13,6 @@ const growth = {
   accounts: 150, confirmed: 120, started: 45, cameBack: 27, active30d: 20,
   deleted: { count: 14, confirmed: 2, started: 0, cameBack: 0 },
 } as GrowthReport;
-
-describe('chart scale', () => {
-  it('tops out at a round number at or above the highest bar, with a whole half', () => {
-    expect([0, 1, 2, 3, 7, 9, 12, 55, 71, 150, 1234].map(niceCeil)).toEqual([2, 2, 2, 4, 8, 10, 20, 60, 80, 200, 2000]);
-    for (const top of [2, 4, 8, 20, 60, 80, 200]) expect(Number.isInteger(top / 2)).toBe(true);
-  });
-});
 
 describe('account totals', () => {
   it('counts the accounts there are now, without deleted ones', () => {
@@ -76,46 +69,51 @@ describe('people using YouDO', () => {
     expect(usualDay(days.slice(0, 22), report.opensSince)).toBeNull(); // one counted day is not enough
   });
 
-  it('compares with last week only once all of last week was counted', () => {
-    // Counting began 21 Nov, inside last week (17–23 Nov): no "more than last week".
-    expect(peopleReadout(report, null, name)).toMatchObject({ value: 38, change: undefined });
+  it('weeks run Monday to Sunday', () => {
+    expect(mondayOf('2026-12-02')).toBe('2026-11-30');
+    expect(mondayOf('2026-11-29')).toBe('2026-11-23');
+    expect(mondayOf('2026-11-30')).toBe('2026-11-30');
   });
 
-  it('shows this week against last until a day is tapped', () => {
-    expect(peopleReadout({ ...report, opensSince: '2026-11-01' }, null, name)).toMatchObject({
-      when: 'This week', picked: false, value: 38, change: { label: '▲ 6 more than last week' },
-      facts: [{ value: 27, label: 'signed in' }, { value: 11, label: 'guests' }, { value: 9, label: 'regulars, 3+ days' }],
-    });
-    expect(peopleReadout({ ...report, opensSince: undefined }, null, name)).toMatchObject({ value: null, note: 'Counting starts once people install v9.' });
+  // Today is Mon 30 Nov: this week has one day so far; last week is 23–29 Nov.
+  it('shows this week so far, its days to come empty, never compared', () => {
+    const view = peopleWeek(report, 'this', name);
+    expect(view).toMatchObject({ start: '2026-11-30', end: '2026-12-06', running: true, total: 38, signedIn: 27, guests: 11, regulars: 9 });
+    expect(view.versus ?? view.note).toBeUndefined();
+    expect(view.days.map((d) => d.value)).toEqual([5, null, null, null, null, null, null]);
+    expect(view.days[0].isToday && view.days.slice(1).every((d) => d.future)).toBe(true);
   });
 
-  it('a tapped day is compared with a usual day; today has no comparison yet', () => {
-    expect(peopleReadout(report, 24, name)).toMatchObject({
-      when: 'day 25', picked: true, value: 22, change: { label: '▲ 5 more than a usual day', trend: 'up' },
-      facts: [{ value: 15 }, { value: 7 }, { value: 17, label: 'a usual day' }],
-    });
-    expect(peopleReadout(report, 29, name)).toMatchObject({ when: 'Today so far', value: 5, change: undefined });
-    expect(peopleReadout(report, 3, name)).toMatchObject({ value: null, note: 'Not counted: counting started with v9.' });
+  it('compares a finished last week only when the week before was fully counted', () => {
+    const last = peopleWeek(report, 'last', name);
+    expect(last.days.map((d) => d.value)).toEqual([20, 14, 22, 16, 18, 21, 9]);
+    expect(last).toMatchObject({ start: '2026-11-23', running: false, total: 32 });
+    expect(last.versus).toBeUndefined();
+    expect(last.note).toBe('Compared with the week before once that week was fully counted.');
+    const counted = peopleWeek({ ...report, opensSince: '2026-11-01', weekBefore: { opened: 25, withoutAccount: 5, regulars: 4, newAccounts: 3 } }, 'last', name);
+    expect(counted.versus).toMatchObject({ now: 32, before: 25, beforeStart: '2026-11-16', change: { label: '▲ 7 more than the week before', trend: 'up' } });
+    expect(counted.note).toBeUndefined();
+    // An older server sends no week before: no comparison, never a made-up one.
+    expect(peopleWeek({ ...report, opensSince: '2026-11-01' }, 'last', name).versus).toBeUndefined();
   });
 
-  it('compares today with the same weekday last week', () => {
-    expect(sameDayLastWeek(report, name)).toEqual({ label: '▼ 15 fewer than last day 23', trend: 'down' });
-    expect(sameDayLastWeek({ ...report, opensSince: '2026-11-25' }, name)).toBeNull();
+  it('says when part of a week came before counting began', () => {
+    const view = peopleWeek({ ...report, opensSince: '2026-11-25' }, 'last', name);
+    expect(view.note).toBe('Counting began day 25, so the days before it weren\x27t counted.');
+    expect(view.days.map((d) => d.counted)).toEqual([false, false, true, true, true, true, true]);
+    expect(peopleWeek({ ...report, opensSince: undefined }, 'this', name).note).toBe('Counting starts once people install v9.');
   });
 });
 
 describe('new people arriving', () => {
-  it('shows this week against last, then a tapped week against a usual one', () => {
-    expect(arrivalsReadout(report, null, name)).toMatchObject({
-      when: 'This week', picked: false, value: 7, change: { label: '▲ 1 more than last week' },
-      facts: [{ value: 6, label: 'confirmed' }, { value: 1, label: 'not yet' }, { value: 2 }],
-    });
-    expect(arrivalsReadout(report, 1, name)).toMatchObject({
-      when: 'Week of day 08', picked: true, value: 9, change: { label: '▲ 1 more than a usual week' },
-      facts: [{ value: 8, label: 'confirmed' }, { value: 2 }, { value: 1, label: 'came back after day one' }],
-      note: 'Includes 2 since deleted.',
-    });
-    expect(usualWeek(report.weeks.slice(0, 2))).toBeNull();
+  it('shows this week so far, and last week beside the week before', () => {
+    expect(arrivalsWeek(report, 'this')).toMatchObject({ index: 3, signups: 7, confirmed: 6, started: 2, running: true, versus: undefined });
+    expect(arrivalsWeek(report, 'last')).toMatchObject({ index: 2, signups: 6, running: false, versus: { now: 6, before: 9, change: { label: '▼ 3 fewer than the week before', trend: 'down' } } });
+    expect(arrivalsWeek({ ...report, weeks: [] }, 'this')).toBeNull();
+  });
+
+  it('gives each step its share of sign-ups', () => {
+    expect([shareOf(6, 6), shareOf(5, 6), shareOf(3, 6), shareOf(0, 0)]).toEqual([100, 83, 50, 0]);
   });
 });
 

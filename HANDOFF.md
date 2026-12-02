@@ -4,6 +4,15 @@ Last updated **2026-12-01**, just after releasing **v9.4.0** (versionCode 108, "
 
 ---
 
+## The next release (on `fixes`, not committed yet)
+
+**Admin Hub: clearer Today and a new Growth** (asked for by the owner, mocked through several rounds and chosen: `docs/mocks/growth-full.png`, `growth-tiles.png`, local).
+- **Today:** the long line under the four numbers is gone; each number has its own small print (so far today · N studied today · N confirmed · no account). Nothing is compared while today is still going.
+- **Growth:** weeks run **Monday to Sunday** (India time), as in Calendar, with a **This week | Last week** switch on both charts. This week is never compared ("Compared with last week once Sunday ends"); last week sits beside the week before as two bars, only once both were fully counted. People: a signed in / guests bar, a strip of three numbers, each day as a soft line (tap a day). New people: a narrowing funnel (signed up › confirmed › made a plan, with shares) and the 12 weeks as a line (tap a week). The Owner headline counts from Monday. Screen: `src/components/admin/GrowthCards.tsx`, styles `.gr-*` in `adminHub.css`; logic `peopleWeek`, `arrivalsWeek`, `mondayOf` in `src/lib/adminGrowth.ts` (tested). Seen with the owner's real numbers and with made-up ones at phone width, dark and light (Slate).
+- **Server, live since 2026-12-02** (the owner's yes): `owner_growth_report` in `supabase/admin_hub.sql` now counts Monday weeks and adds `week_before`; only that function was run, after checking the live body matched the old file (md5 577ffcce…); checked afterwards: the new body (md5 df5d9ca3…), one copy, security definer, not callable signed out. The v9.4.0 app keeps working (it reads the same fields; its "this week" now starts on Monday). SQL test updated (weeks start on Mondays on any day it runs).
+
+**Phone checks for the next release:** Admin Hub → Today: the small print under each number. Owner → Growth: both charts, This week and Last week, tap a day and a week, light mode.
+
 ## Next: exam days, results and success stories (decided with the owner, not built)
 
 Built in steps, each mocked before building and released on its own. Mocks (local): `docs/mocks/exam-real.png` (real-app screens), `exam-journey.png`, `exam-header-3.png`.
