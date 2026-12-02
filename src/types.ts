@@ -90,6 +90,27 @@ export interface GoalExam {
   doneAt?: number;
   /** With no result date: the day to ask about the result again. */
   askOn?: string;
+  /** The journey poster's choices (the picture itself is never stored). */
+  poster?: ExamPoster;
+}
+
+/** What the user chose for their journey poster; the image is drawn again from these. */
+export interface ExamPoster {
+  /** Show a name (default on). */
+  showName?: boolean;
+  /** The name on the poster; empty means the account's name. */
+  name?: string;
+  /** The exam's name on the poster; empty means the goal's title. */
+  examName?: string;
+  rankOn?: boolean;
+  /** As typed, e.g. "AIR 318". Never checked. */
+  rank?: string;
+  /** Show the hours (default on). */
+  showHours?: boolean;
+  /** A line in their own words, up to 60 letters. */
+  line?: string;
+  /** Last saved or shared (ticks the journey's Poster step). */
+  savedAt?: number;
 }
 
 export type View = 'tasks' | 'goals' | 'calendar' | 'board';

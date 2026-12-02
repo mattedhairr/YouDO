@@ -31,6 +31,7 @@ public class YouDoActivity extends BridgeActivity {
         registerPlugin(YouDoAppIconPlugin.class);
         registerPlugin(YouDoFocusSoundPlugin.class);
         registerPlugin(YouDoWidgetsPlugin.class);
+        registerPlugin(YouDoMediaPlugin.class);
         super.onCreate(savedInstanceState);
 
         // Keep Android system bars and the software keyboard outside the WebView.

@@ -84,6 +84,10 @@ import { hapticTick, setHapticsPreference } from '../lib/haptics';
 import { clampStreakBarHours, MAX_STREAK_BAR_HOURS, MIN_STREAK_BAR_HOURS } from '../lib/focusTrends';
 import { PACE_CHEATING_GUIDE, PACE_HONEST_QUOTE, paceWindowTotals } from '../lib/paceBoard';
 import { localISODate, todayISO } from '../lib/dates';
+import { barNotesOf } from '../lib/focusTrends';
+import { barPeriods } from '../lib/barHistory';
+import { firstSittingDate } from '../lib/periodStats';
+import BarHistoryList from './BarHistoryList';
 import { checkAppUpdateStatus, type AppRelease } from '../lib/appUpdate';
 import UpdateAction from './UpdateAction';
 import { APP_VERSION } from '../lib/version';
@@ -208,7 +212,16 @@ export default function SettingsSheet({
     publishPublicPace,
     tasks,
     goals,
+    streakMeta,
   } = useStore();
+  // The daily bar over time, from the first focus (or the first bar) to today.
+  const barHistoryPeriods = useMemo(() => {
+    if (!streakMeta) return [];
+    const notes = barNotesOf(streakMeta);
+    const first = firstSittingDate(sessionHistory);
+    const start = first && first < notes[0].from ? first : notes[0].from;
+    return barPeriods(notes, start, todayISO());
+  }, [streakMeta, sessionHistory]);
   const { user, signOut, verifyAccount, deleteAccount, updateProfile, changeEmail, changePassword } = useAuth();
   const cloudConflictDetails = (() => {
     if (!user) return null;
@@ -2885,6 +2898,20 @@ export default function SettingsSheet({
                       +
                     </button>
                   </div>
+                </div>
+                <div className="mt-3.5 pt-3 border-t border-subtle">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-semibold text-content-muted uppercase tracking-wider">Your bars so far</span>
+                    {barHistoryPeriods.some((p) => p.hours !== null) && barHistoryPeriods.length > 1 && (
+                      <span className="text-[11.5px] font-semibold text-primary">Highest {Math.max(...barHistoryPeriods.map((p) => p.hours ?? 0))}h</span>
+                    )}
+                  </div>
+                  <BarHistoryList periods={barHistoryPeriods} today={todayISO()} newestFirst limit={4} />
+                  <p className="text-[10.5px] text-content-muted mt-1.5 leading-snug">
+                    {barHistoryPeriods.length > 1
+                      ? 'A day counts toward your streak when your focus reaches that day’s bar. Changing the bar starts a new line here.'
+                      : 'Change it any time; each change is kept here with its dates.'}
+                  </p>
                 </div>
               </div>
             </div>

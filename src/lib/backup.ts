@@ -36,6 +36,8 @@ export function normalizeExam(raw: unknown): GoalExam | undefined {
     outcome: e.outcome === 'made' || e.outcome === 'missed' ? e.outcome : undefined,
     doneAt: typeof e.doneAt === 'number' && Number.isFinite(e.doneAt) ? e.doneAt : undefined,
     askOn: day(e.askOn),
+    // Kept as an object here (first screen); the poster page cleans it when it opens.
+    poster: asRecord(e.poster) ? (e.poster as GoalExam['poster']) : undefined,
   };
   for (const key of Object.keys(exam) as (keyof GoalExam)[]) if (exam[key] === undefined) delete exam[key];
   return exam;

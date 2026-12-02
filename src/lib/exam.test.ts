@@ -190,9 +190,12 @@ describe('examJourney', () => {
   it('closes with the result; after "Not this time" a new plan waits', () => {
     const doneAt = new Date(2027, 5, 30, 10).getTime();
     const made = examJourney(upsc({ outcome: 'made', felt: 'skipped', doneAt }), '2027-07-01');
-    expect(states(made)).toEqual(['exam:done', 'felt:done', 'result:done']);
+    expect(states(made)).toEqual(['exam:done', 'felt:done', 'result:done', 'poster:now!']);
+    const saved = examJourney(upsc({ outcome: 'made', felt: 'okay', doneAt, poster: { savedAt: new Date(2027, 6, 1, 9).getTime() } }), '2027-07-02');
+    expect(states(saved)).toEqual(['exam:done', 'felt:done', 'result:done', 'poster:done']);
+    expect(saved?.[3]).toMatchObject({ detail: 'Saved · 1 Jul', short: 'saved' });
     expect(made?.[2]).toMatchObject({ detail: '🎉 You made it · 30 Jun', short: '🎉 30 Jun' });
-    expect(journeyWaiting(made!)).toBe(0);
+    expect(journeyWaiting(made!)).toBe(1);
     expect(states(examJourney(upsc({ outcome: 'missed', felt: 'tough', doneAt }), '2027-07-01'))).toEqual(['exam:done', 'felt:done', 'result:done', 'plan:now!']);
     expect(states(examJourney(upsc({ outcome: 'missed', doneAt }), '2027-07-01', true))).toEqual(['exam:done', 'felt:done', 'result:done', 'plan:done']);
   });

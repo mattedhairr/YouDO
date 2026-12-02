@@ -35,10 +35,15 @@ export type StreakReviveSnapshot = {
   revivedOn?: string | null;
 };
 
+/** A daily bar and the day it started. */
+export type BarNote = { from: string; hours: number };
+
 export type StreakMeta = {
   bestStreak: number;
   barHours: number;
   barEffectiveFrom: string;
+  /** Every bar and the day it started, oldest first (kept from v9.5 on). */
+  barHistory?: BarNote[];
   revive: StreakReviveSnapshot | null;
   /** For cloud last-write-wins merge */
   updatedAt?: number;
@@ -414,8 +419,23 @@ export function applyStreakBarHours(meta: StreakMeta, hours: number, todayISO: s
     ...meta,
     barHours,
     barEffectiveFrom: todayISO,
+    // The bar before (or since the day it took effect) is kept; a second change today replaces today's.
+    barHistory: [...barNotesOf(meta).filter((n) => n.from < todayISO), { from: todayISO, hours: barHours }],
     updatedAt: Date.now(),
   };
+}
+
+/** The bars on record: the history, or for older data the current bar since it took effect. */
+export function barNotesOf(meta: Pick<StreakMeta, 'barHistory' | 'barHours' | 'barEffectiveFrom'>): BarNote[] {
+  return meta.barHistory?.length ? meta.barHistory : [{ from: meta.barEffectiveFrom, hours: meta.barHours }];
+}
+
+/** Both devices' bar notes, one per day (the newer copy's wins), oldest first. */
+function mergeBarNotes(older?: BarNote[], newer?: BarNote[]): BarNote[] | undefined {
+  if (!older?.length && !newer?.length) return undefined;
+  const byDay = new Map<string, BarNote>();
+  for (const n of [...(older ?? []), ...(newer ?? [])]) byDay.set(n.from, n);
+  return [...byDay.values()].sort((a, b) => a.from.localeCompare(b.from));
 }
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -475,6 +495,13 @@ export function sanitizeStreakMeta(raw: unknown, todayISO: string): StreakMeta |
       ? asString(o.barEffectiveFrom)
       : todayISO,
     revive: sanitizeRevive(o.revive),
+    barHistory: Array.isArray(o.barHistory)
+      ? mergeBarNotes(o.barHistory.flatMap((n) => {
+        const r = asRecord(n);
+        const from = asString(r?.from);
+        return r && /^\d{4}-\d{2}-\d{2}$/.test(from) ? [{ from, hours: clampStreakBarHours(asFiniteNumber(r.hours, DEFAULT_STREAK_BAR_HOURS)) }] : [];
+      }))
+      : undefined,
     updatedAt: asFiniteNumber(o.updatedAt, 0) || undefined,
   };
 }
@@ -488,12 +515,14 @@ export function mergeStreakMeta(local: StreakMeta, remote: StreakMeta | null | u
     return {
       ...remote,
       bestStreak: Math.max(local.bestStreak, remote.bestStreak),
+      barHistory: mergeBarNotes(local.barHistory, remote.barHistory),
     };
   }
   if (localAt > remoteAt) {
     return {
       ...local,
       bestStreak: Math.max(local.bestStreak, remote.bestStreak),
+      barHistory: mergeBarNotes(remote.barHistory, local.barHistory),
     };
   }
   return {
@@ -501,6 +530,7 @@ export function mergeStreakMeta(local: StreakMeta, remote: StreakMeta | null | u
     bestStreak: Math.max(local.bestStreak, remote.bestStreak),
     barHours: remote.barHours !== local.barHours ? local.barHours : local.barHours,
     revive: local.revive ?? remote.revive,
+    barHistory: mergeBarNotes(remote.barHistory, local.barHistory),
     updatedAt: Math.max(localAt, remoteAt) || Date.now(),
   };
 }

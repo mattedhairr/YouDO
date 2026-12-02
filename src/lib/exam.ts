@@ -200,7 +200,7 @@ export function clockNow(now = new Date()): { today: string; hour: number } {
 
 /* ─── Exam journey (the timeline inside an exam goal) ───────────────────── */
 
-export type JourneyStepId = 'exam' | 'felt' | 'result' | 'plan';
+export type JourneyStepId = 'exam' | 'felt' | 'result' | 'poster' | 'plan';
 
 export interface JourneyStep {
   id: JourneyStepId;
@@ -237,6 +237,11 @@ export function examJourney(goal: Pick<GoalNode, 'endDate' | 'exam'>, today: str
     const when = exam.doneAt ? short(localISODate(new Date(exam.doneAt))) : '';
     const made = exam.outcome === 'made';
     raw.push({ id: 'result', done: true, detail: `${made ? '🎉 You made it' : '🌱 Not this time'}${when ? ` · ${when}` : ''}`, short: `${made ? '🎉' : '🌱'} ${when}`.trim() });
+    if (made) {
+      const saved = exam.poster?.savedAt;
+      const on = saved ? short(localISODate(new Date(saved))) : '';
+      raw.push({ id: 'poster', done: Boolean(saved), detail: saved ? `Saved · ${on}` : 'Your hours on one picture, to save or share', short: saved ? 'saved' : 'waiting', ready: true });
+    }
     if (!made) raw.push({ id: 'plan', done: newerGoal, detail: newerGoal ? 'Started' : 'A fresh goal, when you\'re ready', short: newerGoal ? 'started' : 'waiting', ready: true });
   } else {
     const due = resultDue(goal) as string;

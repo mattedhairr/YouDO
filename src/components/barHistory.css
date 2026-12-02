@@ -1,0 +1,37 @@
+/* The daily bar over time (Settings, a finished exam goal). */
+.bh-strip {
+  display: flex;
+  gap: 2px;
+  height: 9px;
+  border-radius: 5px;
+  overflow: hidden;
+  margin: 10px 0 6px;
+}
+.bh-strip i { display: block; height: 100%; }
+.bh-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 0;
+  border-top: 0.5px solid var(--separator);
+  font-size: 12.5px;
+}
+.bh-strip + .bh-row,
+.bh > .bh-row:first-child { border-top: 0; }
+.bh-dot { width: 9px; height: 9px; border-radius: 3px; flex: none; }
+.bh-when { flex: 1; min-width: 0; color: var(--text-secondary); }
+.bh-when small { margin-left: 6px; font-size: 11px; color: var(--text-muted); }
+.bh-when em {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-style: normal;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 20%, transparent);
+}
+.bh-row b { font-size: 12.5px; font-weight: 700; color: var(--text-primary); }
+.bh-more { margin-top: 4px; font-size: 12px; font-weight: 600; color: var(--primary); }

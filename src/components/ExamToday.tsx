@@ -6,9 +6,11 @@ import { useAuth } from '../contexts/AuthContext';
 import { useUiPrefs } from '../hooks/useUiPrefs';
 import { cardKey, clockNow, examStats, hoursLabel, hoursSay, notOutYet, pickExamCard, type ExamMoment, type ExamStats } from '../lib/exam';
 import Overlay from './Overlay';
+import { useGoalStreak } from '../hooks/useGoalStreak';
 import './examToday.css';
 
 const SupportSheet = lazy(() => import('./SupportSheet'));
+const PosterSheet = lazy(() => import('./PosterSheet'));
 
 const CLOSED_KEY = 'youdo-exam-cards-closed-v1';
 
@@ -150,6 +152,7 @@ export function ExamFlow({ goal, start, onEnd, onSkipFelt, onNewGoal }: {
       )}
       {sheet === 'made' && (
         <MadeSheet
+          goal={sheetGoal}
           name={name}
           stats={stats}
           onDone={() => { patchExam((e) => ({ ...e, outcome: 'made', doneAt: Date.now() })); endSheet(); }}
@@ -207,6 +210,7 @@ function ExamCard({ goal, moment, name, stats, legacy, onClose, onAction, onSeco
     },
   };
   const { title, body } = text[moment];
+  const { streak } = useGoalStreak(goal, clockNow().today);
   return (
     <section className={`exam-card ${legacy ? 'is-legacy' : ''}`} aria-label={title}>
       <button type="button" className="exam-card-close" onClick={onClose} aria-label="Close for today"><X size={15} /></button>
@@ -217,7 +221,7 @@ function ExamCard({ goal, moment, name, stats, legacy, onClose, onAction, onSeco
         <div className="exam-card-stats">
           <span><b>{hoursLabel(stats.ms)}</b>focused</span>
           <span><b>{stats.days}</b>days studied</span>
-          <span><b>{stats.bestRun}</b>best streak</span>
+          {streak && streak.days > 1 && <span><b>{streak.days}</b>day streak</span>}
         </div>
       )}
       {(moment === 'after' || moment === 'result') && (
@@ -314,26 +318,39 @@ function ResultSheet({ goal, today, onClose, onChoose }: {
   );
 }
 
-function MadeSheet({ name, stats, onDone }: { name: string | null; stats: ExamStats; onDone: () => void }) {
+function MadeSheet({ goal, name, stats, onDone }: { goal: GoalNode; name: string | null; stats: ExamStats; onDone: () => void }) {
+  const { streak } = useGoalStreak(goal, clockNow().today);
   const [supportOpen, setSupportOpen] = useState(false);
+  const [posterOpen, setPosterOpen] = useState(false);
+  const posterSaved = Boolean(goal.exam?.poster?.savedAt);
   const [thanked, setThanked] = useState(false);
   const facts = [
     stats.ms > 0 ? hoursLabel(stats.ms).replace('h', ' hours') : null,
     stats.days > 0 ? `${stats.days} ${stats.days === 1 ? 'day' : 'days'}` : null,
-    stats.bestRun > 1 ? `a best streak of ${stats.bestRun}` : null,
+    streak && streak.days > 1 ? `a ${streak.days}-day streak` : null,
   ].filter(Boolean);
   return (
     <SheetFrame onClose={onDone}>
       <p className="exam-big" aria-hidden>🎉</p>
       <h2 className="exam-sheet-title">You made it{name ? `, ${name}` : ''}!</h2>
       <p className="exam-sheet-sub">{facts.length ? `${facts.join(', ')}. ` : ''}This one's all yours.</p>
+      <button type="button" className="exam-option" onClick={() => setPosterOpen(true)}>
+        <span className="exam-option-icon" aria-hidden>🏅</span>
+        <span className="exam-option-text"><b>Journey poster</b><small>Your hours on one picture, to save or share</small></span>
+        {posterSaved ? <span className="exam-tick" aria-label="Done"><Check size={13} /></span> : <ChevronRight size={16} className="text-content-muted" />}
+      </button>
       <button type="button" className="exam-option" onClick={() => setSupportOpen(true)}>
         <span className="exam-option-icon" aria-hidden>🧡</span>
         <span className="exam-option-text"><b>Thank YouDO</b><small>Become a Founding Backer, if YouDO helped</small></span>
         {thanked ? <span className="exam-tick" aria-label="Done"><Check size={13} /></span> : <ChevronRight size={16} className="text-content-muted" />}
       </button>
       <button type="button" className="exam-btn is-primary is-wide" onClick={onDone}>Done</button>
-      <p className="exam-note">It stays under Goals, in Finished goals.</p>
+      <p className="exam-note">It stays under Goals, in Finished goals. The poster waits in its Exam journey too.</p>
+      {posterOpen && (
+        <Suspense fallback={null}>
+          <PosterSheet goal={goal} onClose={() => setPosterOpen(false)} />
+        </Suspense>
+      )}
       {supportOpen && (
         <Suspense fallback={null}>
           <SupportSheet open onClose={() => { setSupportOpen(false); setThanked(true); }} />
