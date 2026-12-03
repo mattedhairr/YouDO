@@ -1040,7 +1040,7 @@ function AppInner() {
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
     const cleanup = initPushNotifications(activityUser?.id, {
-      onNavigate: (route) => {
+      onNavigate: (route, goal) => {
         if (route === 'today') {
           handleNavigateTab('tasks');
           setTodaySubTab('today');
@@ -1051,11 +1051,13 @@ function AppInner() {
         } else if (route === 'admin') {
           // Through a ref: Admin Hub's opener changes with Settings, and a new one must not re-register push.
           openAdminHubRef.current();
+        } else if (route === 'goal') {
+          navigateToGoalPath(goal ? [goal] : []);
         }
       },
     });
     return cleanup;
-  }, [activityUser?.id, handleNavigateTab, openHubFromNotification]);
+  }, [activityUser?.id, handleNavigateTab, openHubFromNotification, navigateToGoalPath]);
 
   const backlogByDate = useMemo(() => {
     const groups: Record<string, Task[]> = {};

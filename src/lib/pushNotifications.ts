@@ -67,7 +67,7 @@ export function setDeviceTokenForTests(token: string | null): void {
 export function initPushNotifications(
   userId?: string,
   callbacks?: {
-    onNavigate?: (route: 'today' | 'board' | 'social' | 'private' | 'admin') => void;
+    onNavigate?: (route: 'today' | 'board' | 'social' | 'private' | 'admin' | 'goal', goal?: string) => void;
   }
 ): () => void {
   if (!Capacitor.isNativePlatform()) return () => {};
@@ -100,8 +100,12 @@ export function initPushNotifications(
 
       if (type === 'morning_briefing') {
         callbacks?.onNavigate?.('today');
-      } else if (type === 'admin_request' || type === 'admin_reply' || type === 'admin_report' || type === 'admin_backer' || type === 'admin_hub') {
+      } else if (type?.startsWith('admin_')) {
+        // Every Admin Hub push: requests, replies, reports, backer claims, success stories.
         callbacks?.onNavigate?.('admin');
+      } else if (type === 'story') {
+        // A success story's answer opens its goal, where the Story step says what to do.
+        callbacks?.onNavigate?.('goal', data?.goal as string | undefined);
       } else if (type === 'community') {
         // A chat push opens the community chat at its room ('' is General).
         requestOpenCommunity(typeof data?.room === 'string' ? data.room : '');
