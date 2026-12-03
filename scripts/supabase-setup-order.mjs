@@ -37,5 +37,6 @@ export const SUPABASE_SETUP_ORDER = [
   'profile_photos',
   'community_room_members',
   'admin_email',
+  'success_stories',
   'optimize_auth_rls_policies',
 ];

@@ -6,12 +6,14 @@ type PhotoBucket = {
   remove: (paths: string[]) => Promise<unknown>;
 };
 
-/** Removes someone's uploaded profile photos (avatars/<id>/…), which deleting the account would leave behind. */
+/** Removes someone's uploaded files (profile photos in avatars/<id>/…, result screenshots in story-proofs/<id>/…), which deleting the account would leave behind. */
 async function removePhotos(admin: { storage: { from: (bucket: string) => PhotoBucket } }, id: string): Promise<void> {
-  const bucket = admin.storage.from('avatars');
-  const { data } = await bucket.list(id, { limit: 100 });
-  const paths = (data ?? []).map((file) => `${id}/${file.name}`);
-  if (paths.length) await bucket.remove(paths);
+  for (const name of ['avatars', 'story-proofs']) {
+    const bucket = admin.storage.from(name);
+    const { data } = await bucket.list(id, { limit: 100 });
+    const paths = (data ?? []).map((file) => `${id}/${file.name}`);
+    if (paths.length) await bucket.remove(paths);
+  }
 }
 
 export default {

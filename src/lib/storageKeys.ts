@@ -15,6 +15,8 @@ export const STORAGE_KEYS = {
   view: 'youdo-view',
   goalPathIds: 'youdo-goal-path-ids',
   helpSeen: 'youdo-help-seen-v1',
+  whatsNewSeen: 'youdo-whats-new-v1',
+  guideTried: 'youdo-guide-tried-v1',
   haptics: 'youdo-haptics-v1',
   reducedEffects: 'youdo-reduced-effects-v1',
   legacyStyle: 'youdo-legacy-style-v1',

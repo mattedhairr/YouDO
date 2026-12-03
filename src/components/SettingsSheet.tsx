@@ -84,6 +84,10 @@ import { hapticTick, setHapticsPreference } from '../lib/haptics';
 import { clampStreakBarHours, MAX_STREAK_BAR_HOURS, MIN_STREAK_BAR_HOURS } from '../lib/focusTrends';
 import { PACE_CHEATING_GUIDE, PACE_HONEST_QUOTE, paceWindowTotals } from '../lib/paceBoard';
 import { localISODate, todayISO } from '../lib/dates';
+import { barNotesOf } from '../lib/focusTrends';
+import { barPeriods } from '../lib/barHistory';
+import { firstSittingDate } from '../lib/periodStats';
+import BarHistoryList from './BarHistoryList';
 import { checkAppUpdateStatus, type AppRelease } from '../lib/appUpdate';
 import UpdateAction from './UpdateAction';
 import { APP_VERSION } from '../lib/version';
@@ -106,7 +110,7 @@ export type SettingsTab = 'account' | 'preferences' | 'notifications' | 'board' 
 
 /** New look: Settings opens on a list of rows (Signal-style); each row is one page. Classic Look keeps the tabs. */
 type SettingsPage = 'home' | 'account' | 'appearance' | 'notifications' | 'focus' | 'board' | 'data' | 'about';
-type SettingsSubPage = Exclude<SettingsPage, 'home'>;
+export type SettingsSubPage = Exclude<SettingsPage, 'home'>;
 const PAGE_TAB: Record<SettingsSubPage, SettingsTab> = {
   account: 'account', appearance: 'preferences', data: 'preferences', notifications: 'notifications',
   focus: 'board', board: 'board', about: 'about',
@@ -140,6 +144,8 @@ interface Props {
   onClose: () => void;
   focusSection?: 'public-board';
   initialTab?: SettingsTab;
+  /** Open straight on one page (the guide's Show me). */
+  initialPage?: SettingsSubPage;
   streakBarHours: number;
   onStreakBarHoursChange: (hours: number) => void;
   /** The current and best streak, so the briefing preview matches the real one. */
@@ -184,6 +190,7 @@ export default function SettingsSheet({
   onClose,
   focusSection,
   initialTab,
+  initialPage: startPage,
   streakBarHours,
   onStreakBarHoursChange,
   briefingStreak,
@@ -208,7 +215,16 @@ export default function SettingsSheet({
     publishPublicPace,
     tasks,
     goals,
+    streakMeta,
   } = useStore();
+  // The daily bar over time, from the first focus (or the first bar) to today.
+  const barHistoryPeriods = useMemo(() => {
+    if (!streakMeta) return [];
+    const notes = barNotesOf(streakMeta);
+    const first = firstSittingDate(sessionHistory);
+    const start = first && first < notes[0].from ? first : notes[0].from;
+    return barPeriods(notes, start, todayISO());
+  }, [streakMeta, sessionHistory]);
   const { user, signOut, verifyAccount, deleteAccount, updateProfile, changeEmail, changePassword } = useAuth();
   const cloudConflictDetails = (() => {
     if (!user) return null;
@@ -223,8 +239,8 @@ export default function SettingsSheet({
   const [reducedEffects, setReducedEffects] = useReducedEffects();
   const [{ legacyStyle, liquidGlass }, setUiPref] = useUiPrefs();
   const publicBoardRef = useRef<HTMLElement>(null);
-  const [activeTab, setActiveTab] = useState<SettingsTab>(focusSection === 'public-board' ? 'board' : (initialTab ?? 'account'));
-  const [page, setPage] = useState<SettingsPage>(() => initialPage(focusSection, initialTab));
+  const [activeTab, setActiveTab] = useState<SettingsTab>(focusSection === 'public-board' ? 'board' : startPage ? PAGE_TAB[startPage] : (initialTab ?? 'account'));
+  const [page, setPage] = useState<SettingsPage>(() => startPage ?? initialPage(focusSection, initialTab));
   const [ambientAutoOpen, setAmbientAutoOpenState] = useState(ambientAutoOpenEnabled);
   const [ambientSky, setAmbientSkyState] = useState(ambientSkyEnabled);
   const [ambientPlanet, setAmbientPlanetState] = useState(ambientPlanetEnabled);
@@ -379,10 +395,10 @@ export default function SettingsSheet({
       setTrashRestoreError(null);
       setStreakBarHelpOpen(false);
       setHighlightBoard(false);
-      setActiveTab(initialTab ?? 'account');
-      setPage(initialPage(undefined, initialTab));
+      setActiveTab(startPage ? PAGE_TAB[startPage] : (initialTab ?? 'account'));
+      setPage(startPage ?? initialPage(undefined, initialTab));
     }
-  }, [open, initialTab]);
+  }, [open, initialTab, startPage]);
 
   useEffect(() => {
     if (!open || !user || !restoreOpen) return;
@@ -2885,6 +2901,20 @@ export default function SettingsSheet({
                       +
                     </button>
                   </div>
+                </div>
+                <div className="mt-3.5 pt-3 border-t border-subtle">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-semibold text-content-muted uppercase tracking-wider">Your bars so far</span>
+                    {barHistoryPeriods.some((p) => p.hours !== null) && barHistoryPeriods.length > 1 && (
+                      <span className="text-[11.5px] font-semibold text-primary">Highest {Math.max(...barHistoryPeriods.map((p) => p.hours ?? 0))}h</span>
+                    )}
+                  </div>
+                  <BarHistoryList periods={barHistoryPeriods} today={todayISO()} newestFirst limit={4} />
+                  <p className="text-[10.5px] text-content-muted mt-1.5 leading-snug">
+                    {barHistoryPeriods.length > 1
+                      ? 'A day counts toward your streak when your focus reaches that day’s bar. Changing the bar starts a new line here.'
+                      : 'Change it any time; each change is kept here with its dates.'}
+                  </p>
                 </div>
               </div>
             </div>

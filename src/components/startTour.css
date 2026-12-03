@@ -1,5 +1,5 @@
-/* The welcome tour (StartTour.tsx). Theme tokens only, so it follows the
-   accent colour in light and dark mode and in the Classic Look. */
+/* The start tour (StartTour.tsx) and its sky (TourSky.tsx). Theme tokens only, so it
+   follows the accent colour in light and dark mode and in the Classic Look. */
 
 .start-tour-screen {
   position: fixed;
@@ -9,31 +9,90 @@
   background: var(--bg-base);
   color: var(--text-primary);
 }
-.start-tour-pick {
+.start-tour-body {
   width: 100%;
   max-width: 28rem;
   margin: 0 auto;
-  padding: calc(var(--safe-area-top, 0px) + 36px) 20px calc(env(safe-area-inset-bottom, 0px) + 24px);
+  padding: calc(var(--safe-area-top, 0px) + 22px) 20px calc(env(safe-area-inset-bottom, 0px) + 22px);
   outline: none;
 }
-.start-tour-pick h1 { margin-top: 18px; font-size: 24px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; }
-.start-tour-lead { margin: 6px 0 20px; color: var(--text-secondary); font-size: 14px; line-height: 1.45; }
+.start-tour-body h1 { margin-top: 18px; font-size: 25px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.18; }
+.start-tour-body h1 em, .start-tour-welcome h1 em { color: var(--primary); font-style: normal; }
+.start-tour-lead { margin: 7px 0 18px; color: var(--text-secondary); font-size: 14px; line-height: 1.48; }
+.start-tour-foot { margin-top: 12px; color: var(--text-muted); font-size: 12.5px; text-align: center; }
 
-.start-tour-progress { display: flex; justify-content: center; gap: 6px; }
-.start-tour-progress i { width: 22px; height: 4px; border-radius: 2px; background: var(--bg-fill); }
+@media (prefers-reduced-motion: no-preference) {
+  .start-tour-body > * { animation: start-tour-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .start-tour-body > :nth-child(2) { animation-delay: 40ms; }
+  .start-tour-body > :nth-child(3) { animation-delay: 80ms; }
+  .start-tour-body > :nth-child(4) { animation-delay: 120ms; }
+  .start-tour-body > :nth-child(5) { animation-delay: 160ms; }
+  .start-tour-body > :nth-child(n + 6) { animation-delay: 200ms; }
+}
+@keyframes start-tour-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+.start-tour-progress { display: flex; justify-content: center; gap: 5px; }
+.start-tour-progress i { width: 20px; height: 4px; border-radius: 2px; background: var(--bg-fill); transition: background-color 200ms ease; }
 .start-tour-progress i.is-on { background: var(--primary); }
 
+/* 1 · Welcome */
+.start-tour-screen.is-welcome { display: flex; flex-direction: column; }
+.start-tour-hero { flex: 1 0 auto; min-height: 46vh; }
+.start-tour-hero::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 46px;
+  background: linear-gradient(to bottom, transparent, var(--bg-base));
+}
+.start-tour-hero-skip {
+  position: absolute;
+  top: calc(var(--safe-area-top, 0px) + 14px);
+  right: 14px;
+  z-index: 1;
+  padding: 6px 13px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.28);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.start-tour-welcome { flex: none; margin-top: -6px; padding-top: 0; }
+.start-tour-wordmark { font-size: 22px; font-weight: 800; letter-spacing: -0.03em; color: var(--text-primary); }
+.start-tour-wordmark span { color: var(--primary); }
+.start-tour-welcome h1 { margin-top: 6px; font-size: 38px; line-height: 1.04; letter-spacing: -0.035em; }
+.start-tour-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 4px; }
+.start-tour-chips span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 700;
+}
+.start-tour-chips svg { color: var(--primary); }
+
+/* 2 · The exam and its date */
 .start-tour-exams { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
 .start-tour-exams button {
-  min-height: 70px;
-  padding: 12px 13px;
+  min-height: 66px;
+  padding: 11px 13px;
   border: 1.5px solid var(--border-subtle);
   border-radius: 18px;
   background: var(--bg-surface);
   text-align: left;
-  transition: border-color 160ms ease, background-color 160ms ease;
+  transition: border-color 160ms ease, background-color 160ms ease, transform 160ms ease;
 }
-.start-tour-exams button.is-wide { grid-column: span 2; min-height: 58px; }
+.start-tour-exams button:active { transform: scale(0.98); }
+.start-tour-exams button.is-wide { grid-column: span 2; min-height: 54px; }
 .start-tour-exams button[aria-pressed='true'] {
   border-color: var(--primary);
   background: color-mix(in srgb, var(--primary) 12%, var(--bg-surface));
@@ -55,81 +114,196 @@
 }
 .start-tour-input:focus { border-color: var(--primary); }
 
+.start-tour-when { margin-top: 12px; padding: 11px 12px 12px; border: 1px solid var(--border-subtle); border-radius: 18px; background: var(--bg-surface); }
+.start-tour-when > p { color: var(--text-muted); font-size: 10.5px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
+.start-tour-when > div { display: grid; grid-template-columns: 1.3fr 1fr; gap: 8px; margin-top: 8px; }
+.start-tour-when button, .start-tour-date {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 42px;
+  border: 1.5px solid var(--border-subtle);
+  border-radius: 13px;
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-size: 13.5px;
+  font-weight: 800;
+}
+.start-tour-date input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.start-tour-date svg { color: var(--primary); }
+.start-tour-when .is-on { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 12%, var(--bg-elevated)); color: var(--text-primary); }
+
+.start-tour-preview { height: 112px; margin-top: 12px; border-radius: 20px; box-shadow: 0 10px 26px rgba(0, 0, 0, 0.22); }
+.start-tour-preview-tag {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.3);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+.start-tour-count {
+  position: absolute;
+  top: 8px;
+  right: 14px;
+  max-width: 62%;
+  color: #fff;
+  text-align: right;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.45);
+}
+.start-tour-count b { display: block; font-size: 38px; font-weight: 800; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.start-tour-count small { display: block; margin-top: 2px; overflow: hidden; font-size: 9.5px; font-weight: 800; letter-spacing: 0.12em; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
+.start-tour-count.is-quiet { top: 14px; }
+.start-tour-count.is-quiet small { letter-spacing: 0.04em; text-transform: none; font-size: 11.5px; }
+@media (prefers-reduced-motion: no-preference) {
+  .start-tour-count b { animation: start-tour-in 300ms ease-out both; }
+}
+
 .start-tour-primary {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
   width: 100%;
-  height: 50px;
+  height: 52px;
   margin-top: 18px;
-  border-radius: 16px;
+  border-radius: 17px;
   background: var(--primary);
   color: var(--on-primary);
   font-size: 16px;
   font-weight: 800;
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--primary) 28%, transparent);
+  transition: transform 140ms ease, opacity 160ms ease;
 }
-.start-tour-primary:disabled { opacity: 0.4; }
-.start-tour-skip { display: block; width: 100%; margin-top: 12px; padding: 10px; color: var(--text-muted); font-size: 14px; }
+.start-tour-primary:active { transform: scale(0.985); }
+.start-tour-primary:disabled { opacity: 0.4; box-shadow: none; }
+.start-tour-skip { display: block; width: 100%; margin-top: 10px; padding: 10px; color: var(--text-muted); font-size: 14px; }
 
-/* The tip card above the bottom bar */
+/* 5 · The road to exam day */
+.start-tour-timeline { position: relative; margin-top: 6px; }
+.start-tour-timeline::before {
+  content: '';
+  position: absolute;
+  top: 14px;
+  bottom: 46px;
+  left: 14px;
+  width: 2px;
+  border-radius: 1px;
+  background: linear-gradient(var(--primary), color-mix(in srgb, var(--primary) 25%, transparent));
+}
+.start-tour-timeline li { position: relative; display: flex; gap: 13px; padding: 7px 0 9px; }
+.start-tour-timeline li > i {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 2px solid var(--primary);
+  border-radius: 50%;
+  background: var(--bg-base);
+  color: var(--primary);
+}
+.start-tour-timeline li > div { flex: 1; min-width: 0; }
+.start-tour-stop-title { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding-top: 4px; font-size: 15px; font-weight: 800; }
+.start-tour-stop-title span { color: var(--primary); font-size: 12px; font-weight: 700; }
+.start-tour-stop-text { margin-top: 2px; color: var(--text-secondary); font-size: 13px; line-height: 1.42; }
+.start-tour-tag {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--primary) 16%, transparent);
+  color: var(--primary);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+/* 6 · The recap */
+.start-tour-done { text-align: center; }
+.start-tour-seal {
+  display: grid;
+  place-items: center;
+  width: 74px;
+  height: 74px;
+  margin: 22px auto 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--primary) 60%, #fff), var(--primary) 62%);
+  color: var(--on-primary);
+  box-shadow: 0 0 0 8px color-mix(in srgb, var(--primary) 14%, transparent), 0 14px 34px color-mix(in srgb, var(--primary) 35%, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .start-tour-seal { animation: start-tour-pop 520ms cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+}
+@keyframes start-tour-pop { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
+.start-tour-done h1 { margin-top: 16px; }
+.start-tour-done .start-tour-lead { margin-bottom: 14px; }
+.start-tour-list { margin-top: 10px; overflow: hidden; border: 1px solid var(--border-subtle); border-radius: 18px; background: var(--bg-surface); text-align: left; }
+.start-tour-list li { display: flex; align-items: center; gap: 11px; padding: 10px 13px; }
+.start-tour-list li + li { border-top: 1px solid var(--border-subtle); }
+.start-tour-list li > i {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--success, #8fb394) 22%, transparent);
+  color: var(--success, #8fb394);
+  font-style: normal;
+}
+.start-tour-list li.is-todo > i { background: var(--bg-fill); color: var(--text-muted); }
+.start-tour-list li.is-todo b { color: var(--text-secondary); }
+.start-tour-list b { display: block; font-size: 13.5px; font-weight: 800; }
+.start-tour-list small { display: block; margin-top: 1px; color: var(--text-secondary); font-size: 12px; }
+.start-tour-map li > i { border-radius: 9px; background: color-mix(in srgb, var(--primary) 15%, transparent); color: var(--primary); }
+
+/* The tip card above the bottom bar (steps 3 and 4) */
 .start-tour-tip {
   position: fixed;
   left: 50%;
   bottom: calc(6.4rem + env(safe-area-inset-bottom, 0px));
   z-index: 1500;
   width: min(calc(100% - 28px), 26rem);
-  padding: 14px;
+  padding: 15px;
   border: 1px solid color-mix(in srgb, var(--primary) 30%, var(--border-subtle));
-  border-radius: 20px;
+  border-radius: 22px;
   background: var(--bg-elevated);
   color: var(--text-primary);
-  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 16px 44px rgba(0, 0, 0, 0.35);
   transform: translateX(-50%);
   outline: none;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .start-tour-tip { animation: start-tour-rise 260ms ease-out; }
+  .start-tour-tip { animation: start-tour-rise 300ms cubic-bezier(0.2, 0.8, 0.2, 1); }
 }
-@keyframes start-tour-rise { from { opacity: 0; transform: translate(-50%, 10px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@keyframes start-tour-rise { from { opacity: 0; transform: translate(-50%, 14px); } to { opacity: 1; transform: translate(-50%, 0); } }
 .start-tour-tip-head { display: flex; align-items: center; justify-content: space-between; }
 .start-tour-tip-head span { color: var(--primary); font-size: 10.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
 .start-tour-tip-head button { display: grid; place-items: center; width: 28px; height: 28px; margin: -4px -4px -4px 0; border-radius: 50%; color: var(--text-muted); }
-.start-tour-tip-title { margin-top: 4px; font-size: 16px; font-weight: 800; }
-.start-tour-tip-text { margin-top: 4px; color: var(--text-secondary); font-size: 13px; line-height: 1.45; }
-.start-tour-tip-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; }
-.start-tour-tip-skip { color: var(--text-muted); font-size: 13px; }
-.start-tour-tip-note { color: var(--text-muted); font-size: 12px; }
+.start-tour-tip-title { margin-top: 4px; font-size: 17px; font-weight: 800; }
 .start-tour-tip-action {
-  min-height: 38px;
-  padding: 0 14px;
-  border-radius: 12px;
+  display: block;
+  width: 100%;
+  height: 46px;
+  margin-top: 12px;
+  border-radius: 14px;
   background: var(--primary);
   color: var(--on-primary);
-  font-size: 13.5px;
+  font-size: 15px;
   font-weight: 800;
 }
-.start-tour-checks { margin-top: 8px; }
-.start-tour-checks li { display: flex; align-items: center; gap: 9px; padding: 4px 0; font-size: 13px; }
-.start-tour-checks li svg { flex: none; width: 20px; height: 20px; padding: 3px; border-radius: 50%; background: color-mix(in srgb, var(--success, #8FB394) 22%, transparent); color: var(--success, #8FB394); }
-.start-tour-checks li.is-todo { color: var(--text-secondary); }
-.start-tour-checks li i { display: grid; flex: none; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--bg-fill); font-style: normal; color: var(--text-muted); }
+.start-tour-tip-later { display: block; width: 100%; margin-top: 4px; padding: 8px; color: var(--text-muted); font-size: 13px; }
 
-/* The tip's points, the plan's shape (Goals) and the recap's map. */
+/* The tip's points */
 .start-tour-points { margin-top: 8px; }
-.start-tour-points li { display: flex; gap: 10px; padding: 4px 0; color: var(--text-secondary); font-size: 12.5px; line-height: 1.42; }
+.start-tour-points li { display: flex; gap: 10px; padding: 4px 0; color: var(--text-secondary); font-size: 13px; line-height: 1.42; }
 .start-tour-points li i { display: grid; flex: none; place-items: center; width: 22px; height: 22px; border-radius: 7px; background: color-mix(in srgb, var(--primary) 16%, transparent); color: var(--primary); }
-.start-tour-tree { margin-top: 8px; padding: 8px 10px; border-radius: 12px; background: var(--bg-fill); color: var(--text-secondary); font-size: 12px; line-height: 1.65; }
-.start-tour-tree b { color: var(--text-primary); }
-.start-tour-tree p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.start-tour-tree p.is-1 { padding-left: 12px; }
-.start-tour-tree p.is-2 { padding-left: 24px; }
-.start-tour-tree p.is-3 { padding-left: 36px; }
-.start-tour-tree p[class^='is-']::before { content: '└ '; color: var(--text-muted); }
-.start-tour-map { margin-top: 8px; padding: 8px 10px; border-radius: 12px; background: var(--bg-fill); }
-.start-tour-map p { display: flex; gap: 8px; align-items: flex-start; padding: 3px 0; color: var(--text-secondary); font-size: 12px; line-height: 1.4; }
-.start-tour-map svg { flex: none; margin-top: 1px; color: var(--primary); }
-.start-tour-map b { color: var(--text-primary); }
 
 /* While a sheet is open the tip steps aside to a pill at the top. */
 .start-tour-coach {
@@ -154,9 +328,23 @@
 }
 .start-tour-coach b { color: var(--primary); }
 
-/* The card the tour planned, on Today. */
-.start-tour-target { border-radius: 18px; box-shadow: 0 0 0 2px var(--primary), 0 0 0 7px color-mix(in srgb, var(--primary) 20%, transparent) !important; }
-@media (prefers-reduced-motion: no-preference) {
-  .start-tour-target { animation: start-tour-pulse 1.8s ease-in-out infinite; }
+/* What the tip is about: the new goal on Goals, the planned card on Today. */
+/* Drawn inside the element's own edge and corners: a ring outside was cut off by the
+   list's edges (a card is as wide as the list) and its forced corners left a dark band. */
+[data-tour-target] { position: relative; z-index: 1; }
+[data-tour-target]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border: 2px solid var(--primary);
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 5px color-mix(in srgb, var(--primary) 18%, transparent);
+  pointer-events: none;
 }
-@keyframes start-tour-pulse { 50% { box-shadow: 0 0 0 2px var(--primary), 0 0 0 11px color-mix(in srgb, var(--primary) 8%, transparent); } }
+/* A goal row is square; the list card around it rounds it (14px less its 1px border). */
+.goal-row[data-tour-target]::after { border-radius: 13px; }
+@media (prefers-reduced-motion: no-preference) {
+  [data-tour-target]::after { animation: start-tour-pulse 1.8s ease-in-out infinite; }
+}
+@keyframes start-tour-pulse { 50% { box-shadow: inset 0 0 0 9px color-mix(in srgb, var(--primary) 7%, transparent); } }

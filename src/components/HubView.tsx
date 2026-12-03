@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { lazy, Suspense, useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import BoardView from './BoardView';
 import type { PaceRow, PaceWindow } from '../lib/paceBoard';
@@ -6,6 +6,10 @@ import UserProfileSheet from './UserProfileSheet';
 import HubAuthGate from './HubAuthGate';
 import PrivateHubView from './PrivateHubView';
 import { requestOpenDm } from './hub/openDm';
+import { OPEN_STORIES_EVENT, requestOpenStories } from './stories/openStories';
+import { useUiPrefs } from '../hooks/useUiPrefs';
+
+const StoriesHub = lazy(() => import('./stories/StoriesHub'));
 
 export default function HubView({
   onOpenBoardSettings,
@@ -33,12 +37,21 @@ export default function HubView({
   roomsTabAttention?: boolean;
 }) {
   const { user } = useAuth();
+  const [{ legacyStyle }] = useUiPrefs();
+  const [storiesOpen, setStoriesOpen] = useState(false);
   const [profileUserId, setProfileUserId] = useState<string | null>(null);
   const [profileBoardPreview, setProfileBoardPreview] = useState<PaceRow | null>(null);
   const [profileBoardWindow, setProfileBoardWindow] = useState<PaceWindow>('week');
   const [isOnline, setIsOnline] = useState<boolean>(() => {
     return typeof navigator !== 'undefined' ? navigator.onLine : true;
   });
+
+  // The Hub header's Success stories button.
+  useEffect(() => {
+    const open = () => setStoriesOpen(true);
+    window.addEventListener(OPEN_STORIES_EVENT, open);
+    return () => window.removeEventListener(OPEN_STORIES_EVENT, open);
+  }, []);
 
   useEffect(() => {
     const handleOnline = () => setIsOnline(true);
@@ -51,9 +64,22 @@ export default function HubView({
     };
   }, []);
 
+  const storiesButton = legacyStyle ? (
+    <div className="flex justify-end mb-2">
+      <button type="button" onClick={requestOpenStories} className="h-9 px-3 rounded-full bg-surface border border-subtle text-[12.5px] font-semibold text-content-primary">
+        <span aria-hidden>🏆</span> Success stories
+      </button>
+    </div>
+  ) : null;
+  const storiesPage = storiesOpen ? (
+    <Suspense fallback={null}><StoriesHub signedIn={Boolean(user)} onClose={() => setStoriesOpen(false)} /></Suspense>
+  ) : null;
+
   if (!user) {
     return (
       <div className="w-full">
+        {storiesButton}
+        {storiesPage}
         <div key={activeTab} className="hub-screen-transition overflow-x-hidden">
           <HubAuthGate
             tab={activeTab}
@@ -70,6 +96,8 @@ export default function HubView({
 
   return (
     <div className="w-full">
+      {storiesButton}
+      {storiesPage}
       <div key={activeTab} className="hub-screen-transition overflow-x-hidden">
         {activeTab === 'social' ? (
           <BoardView

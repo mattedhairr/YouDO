@@ -37,6 +37,7 @@ import Overlay from './Overlay';
 import SkyWeather from './SkyWeather';
 import { sunAltitude, type SunDay } from '../lib/sunPath';
 import { hapticTick } from '../lib/haptics';
+import { requestOpenStories } from './stories/openStories';
 import './skyHeader.css';
 
 export type SkyHeaderView = 'tasks' | 'goals' | 'calendar' | 'board';
@@ -803,6 +804,11 @@ export default function SkyHeader({ view, name, quote, goals, focusMs, yesterday
               {!today && subtitle && <span className="sky-sub">{subtitle}</span>}
             </div>
             {countdown}
+            {view === 'board' && (
+              <button type="button" className="sky-stories" onClick={requestOpenStories}>
+                <span aria-hidden>🏆</span> Success stories
+              </button>
+            )}
           </div>
           {today && quote && (
             <div className={`sky-quote ${quoteOpen ? 'is-open' : ''}`}>
@@ -852,5 +858,63 @@ export default function SkyHeader({ view, name, quote, goals, focusMs, yesterday
         </div>
       </Overlay>
     </>
+  );
+}
+
+/**
+ * A scene's real sky at this hour, drawn exactly as the header draws it (the
+ * sky worked out from light, the sun, the light on the land and real stars),
+ * with no words: for the welcome screen and the guide. Clear weather; at night
+ * `lit` of the day's stars show, so a new phone still sees a starry sky.
+ */
+export function SceneSky({ sceneId, width, height, lit = 22, zoom = 1 }: { sceneId: SceneId; width: number; height: number; lit?: number; zoom?: number }) {
+  const now = useNow();
+  const hour = hourOf(now);
+  const dateKey = todayISO();
+  const utcOffset = -now.getTimezoneOffset() / 60;
+  const day = useMemo(() => sunDayForPlace(loadSkyPlace(), dateKey, utcOffset), [dateKey, utcOffset]);
+  const land = useMemo(() => sceneLand(sceneId, width, height, true, zoom), [sceneId, width, height, zoom]);
+  const track = useMemo(() => ({ ...land.sun, ridge: land.ridge }), [land]);
+  const place = useMemo(() => sunPlacement(width, hour, day, track), [width, hour, day, track]);
+  const frame = useMemo(
+    () => skyFrame({
+      scene: sceneId,
+      hour,
+      day,
+      weather: 'clear',
+      cols: Math.max(8, Math.round(width / 3)),
+      rows: Math.max(6, Math.round(height / 3)),
+      width,
+      height,
+      horizonY: land.y + land.h * 0.3,
+      sun: place.state.visible ? { x: place.x, y: place.y } : null,
+      valley: track.valley,
+    }),
+    [sceneId, hour, day, width, height, land, place, track],
+  );
+  const stars = useMemo(() => headerStars(dateKey, width, lit, () => false), [dateKey, width, lit]);
+  const dust = useMemo(() => dustStars(dateKey, width), [dateKey, width]);
+  return (
+    <div className="sky-art-wrap" style={{ height }}>
+      <SkyCanvas frame={frame} width={width} height={height} />
+      <SkyArt
+        frame={frame}
+        width={width}
+        height={height}
+        hour={hour}
+        day={day}
+        weather="clear"
+        stars={stars}
+        lines={[]}
+        dust={dust}
+        night={nightness(hour, day)}
+        land={{ src: SCENE_ART[sceneId], x: land.x, y: land.y, w: land.w, h: land.h }}
+        place={place}
+        sunPathD={null}
+        quoteShade={false}
+        flareLevel={lensFlare(hour, day)}
+        palettes={SCENES[sceneId].palettes}
+      />
+    </div>
   );
 }

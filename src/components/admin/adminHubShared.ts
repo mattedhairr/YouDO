@@ -1,12 +1,14 @@
 import { can } from '../../lib/adminHub';
+import { requestSegment } from '../../lib/successStories';
 import type { AdminHubData } from './useAdminHubData';
 
-export type QueueFilter = 'all' | 'reports' | 'hashtags' | 'appeals' | 'backers';
-export type CommunityPage = 'broadcast' | 'hashtags' | 'quotes' | 'log';
+export type QueueFilter = 'all' | 'reports' | 'hashtags' | 'appeals' | 'backers' | 'stories';
+export type CommunityPage = 'broadcast' | 'hashtags' | 'quotes' | 'log' | 'stories' | 'stories-live' | 'story-tags';
 export type OwnerPage = 'cleanup' | 'staff' | 'support' | 'backers' | 'growth';
 
 export const COMMUNITY_PAGE_TITLES: Record<CommunityPage, string> = {
   broadcast: 'Board broadcast', hashtags: 'Hashtag rooms', quotes: 'Header quotes', log: 'Activity log',
+  stories: 'Story requests', 'stories-live': 'Published stories', 'story-tags': 'Story tags',
 };
 
 export const OWNER_PAGE_TITLES: Record<OwnerPage, string> = {
@@ -19,5 +21,7 @@ export function queueCounts(data: AdminHubData) {
   const hashtags = data.hashtagRequests.length;
   const appeals = data.appeals.length;
   const backers = can(data.role, 'money') ? data.pendingBackers : 0;
-  return { reports, hashtags, appeals, backers, all: reports + hashtags + appeals + backers };
+  // Success stories to check or that got a reply (not those waiting on the person).
+  const stories = data.stories.filter((story) => { const s = requestSegment(story); return s === 'check' || s === 'replied'; }).length;
+  return { reports, hashtags, appeals, backers, stories, all: reports + hashtags + appeals + backers + stories };
 }

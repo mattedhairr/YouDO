@@ -1,0 +1,82 @@
+/* The journey poster page. */
+.ps-page {
+  width: 100%;
+  max-width: 28rem;
+  margin: 0 auto;
+  min-height: 100%;
+  overflow-y: auto;
+  background: var(--bg-base);
+  padding: max(0.75rem, env(safe-area-inset-top, 0px)) 14px max(1.25rem, env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ps-bar {
+  display: grid;
+  grid-template-columns: 40px 1fr 40px;
+  align-items: center;
+  height: 40px;
+}
+.ps-bar button { color: var(--primary); width: 40px; height: 40px; display: grid; place-items: center; }
+.ps-bar b { text-align: center; font-size: 16px; font-weight: 700; color: var(--text-primary); }
+.ps-preview { display: flex; justify-content: center; }
+.ps-preview canvas {
+  width: min(62vw, 240px);
+  aspect-ratio: 9 / 16;
+  height: auto;
+  border-radius: 14px;
+  box-shadow: 0 24px 50px -18px rgba(0, 0, 0, 0.75);
+}
+.ps-group {
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-card);
+}
+.ps-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 6px 14px;
+  border-bottom: 0.5px solid var(--separator);
+  font-size: 14px;
+  color: var(--text-primary);
+}
+.ps-row:last-child { border-bottom: 0; }
+.ps-row.is-sub { padding-left: 50px; }
+.ps-ic {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  background: var(--bg-fill);
+}
+.ps-t { flex: 1; min-width: 0; }
+.ps-t small { display: block; font-size: 11px; color: var(--text-muted); }
+.ps-row input {
+  width: 46%;
+  min-width: 0;
+  text-align: right;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 14px;
+  outline: none;
+}
+.ps-row input::placeholder { color: var(--text-muted); }
+.ps-status { font-size: 12px; text-align: center; color: var(--text-secondary); }
+.ps-actions { display: flex; gap: 10px; margin-top: auto; }
+.ps-btn {
+  flex: 1;
+  height: 48px;
+  border-radius: 14px;
+  font-size: 15px;
+  font-weight: 700;
+  background: var(--bg-fill);
+  color: var(--text-primary);
+}
+.ps-btn.is-primary { background: var(--primary); color: var(--on-primary); }
+.ps-btn:disabled { opacity: 0.5; }

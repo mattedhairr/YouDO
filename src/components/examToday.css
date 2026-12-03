@@ -1,0 +1,355 @@
+/* The exam card at the top of Today and its sheets. Colours follow the accent. */
+
+.exam-card {
+  position: relative;
+  padding: 14px 16px 15px;
+  border-radius: 16px;
+  background:
+    radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--primary) 14%, transparent), transparent 60%),
+    var(--bg-surface);
+  box-shadow: var(--shadow-card);
+  border: 0.5px solid color-mix(in srgb, var(--primary) 22%, transparent);
+}
+.exam-card.is-legacy {
+  border: 1px solid var(--border-subtle);
+  box-shadow: none;
+}
+.exam-card-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  color: var(--text-muted);
+}
+.exam-card-eyebrow {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--primary);
+  margin-bottom: 4px;
+}
+.exam-card-title {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+  padding-right: 26px;
+}
+.exam-card-body {
+  margin-top: 4px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+.exam-card-stats {
+  display: flex;
+  gap: 22px;
+  margin-top: 11px;
+}
+.exam-card-stats span {
+  display: flex;
+  flex-direction: column;
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+.exam-card-stats b {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+.exam-card-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.exam-card-actions .exam-btn { flex: 1; }
+
+.exam-btn {
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 700;
+  background: var(--bg-fill);
+  color: var(--text-primary);
+  transition: opacity 0.15s;
+}
+.exam-btn.is-primary {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.exam-btn.is-plain {
+  background: transparent;
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+.exam-btn.is-wide { width: 100%; height: 46px; font-size: 14px; }
+.exam-btn:disabled { opacity: 0.4; }
+.exam-btn:active { opacity: 0.75; }
+
+.exam-sheet {
+  gap: 9px;
+  overflow-y: auto;
+}
+.exam-sheet-title {
+  font-size: 19px;
+  font-weight: 700;
+  text-align: center;
+  color: var(--text-primary);
+}
+.exam-sheet-sub {
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: center;
+  color: var(--text-secondary);
+  margin-bottom: 4px;
+}
+.exam-big {
+  font-size: 40px;
+  text-align: center;
+  line-height: 1.1;
+}
+.exam-note {
+  font-size: 11px;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.exam-chips {
+  display: flex;
+  justify-content: center;
+  gap: 7px;
+  margin-bottom: 2px;
+}
+.exam-chip {
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  background: var(--bg-fill);
+  color: var(--text-primary);
+}
+.exam-chip.is-on {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.exam-field {
+  display: block;
+  padding: 9px 12px;
+  border-radius: 14px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+}
+.exam-field small {
+  display: block;
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-bottom: 2px;
+}
+.exam-field input {
+  width: 100%;
+  background: transparent;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-primary);
+  outline: none;
+}
+
+.exam-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 13px;
+  border-radius: 15px;
+  text-align: left;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+}
+.exam-option.is-on {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 12%, var(--bg-elevated));
+}
+.exam-option-icon { font-size: 19px; width: 26px; text-align: center; }
+.exam-option-text { flex: 1; min-width: 0; }
+.exam-option-text b { display: block; font-size: 14px; font-weight: 600; color: var(--text-primary); }
+.exam-option-text small { display: block; font-size: 11.5px; color: var(--text-secondary); margin-top: 1px; }
+.exam-radio {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  border: 2px solid var(--text-muted);
+  flex: none;
+}
+.exam-option.is-on .exam-radio { border: 5px solid var(--primary); }
+.exam-tick {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.exam-insight {
+  padding: 10px 13px;
+  border-radius: 14px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+}
+.exam-insight small {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 3px;
+}
+.exam-insight p { font-size: 12.5px; line-height: 1.45; color: var(--text-secondary); }
+
+@media (prefers-reduced-motion: reduce) {
+  .exam-btn { transition: none; }
+}
+
+/* The Exam journey inside an exam goal: folded (one line) or opened (a list). */
+.exam-journey {
+  margin-top: 12px;
+  border-radius: 14px;
+  padding: 10px 12px 11px;
+  background:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--primary) 14%, transparent), transparent 60%),
+    var(--bg-elevated);
+}
+.exam-journey-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.exam-journey-head em {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-style: normal;
+  letter-spacing: 0;
+  text-transform: none;
+  font-size: 11.5px;
+  color: var(--primary);
+}
+
+/* Folded: the steps on one line; the line fills as steps are done. */
+.exam-track-wrap { display: block; width: 100%; text-align: center; }
+.exam-track {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  margin-top: 10px;
+}
+.exam-track::before,
+.exam-track-fill {
+  content: '';
+  position: absolute;
+  left: 32px;
+  top: 10px;
+  height: 3px;
+  border-radius: 3px;
+}
+.exam-track::before { right: 32px; background: var(--border-subtle); }
+.exam-track-fill { background: linear-gradient(90deg, var(--primary), color-mix(in srgb, var(--primary) 60%, #ffffff)); }
+.exam-node {
+  position: relative;
+  z-index: 1;
+  width: 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.exam-node b { margin-top: 6px; font-size: 10.5px; font-weight: 600; color: var(--text-primary); white-space: nowrap; }
+.exam-node small { margin-top: 1px; font-size: 9.5px; color: var(--text-muted); white-space: nowrap; }
+.exam-node.is-later b { color: var(--text-muted); }
+.exam-track-hint {
+  display: block;
+  margin-top: 9px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--primary);
+}
+
+/* Dots, shared by both. */
+.exam-step-dot {
+  position: relative;
+  z-index: 1;
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--border);
+  background: var(--bg-elevated);
+}
+.is-done > .exam-step-dot { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.is-now > .exam-step-dot {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--primary) 20%, transparent), 0 0 14px color-mix(in srgb, var(--primary) 50%, transparent);
+}
+.is-now > .exam-step-dot::after { content: ''; width: 8px; height: 8px; border-radius: 999px; background: var(--primary); }
+.is-later > .exam-step-dot { border-style: dashed; }
+
+/* Opened: a list; only the step that can be done now has buttons. */
+.exam-steps { margin-top: 12px; }
+.exam-step {
+  position: relative;
+  display: flex;
+  gap: 11px;
+  padding-bottom: 14px;
+}
+.exam-step:last-child { padding-bottom: 0; }
+.exam-step::before {
+  content: '';
+  position: absolute;
+  left: 10px;
+  top: 22px;
+  bottom: 0;
+  width: 2px;
+  background: var(--border-subtle);
+}
+.exam-step:last-child::before { display: none; }
+.exam-step.is-done::before { background: color-mix(in srgb, var(--primary) 55%, transparent); }
+.exam-step-text { flex: 1; min-width: 0; padding-top: 1px; text-align: left; }
+.exam-step-text b { display: block; font-size: 13.5px; font-weight: 600; color: var(--text-primary); }
+.exam-step-text > span { display: block; margin-top: 1px; font-size: 11.5px; line-height: 1.35; color: var(--text-secondary); }
+.exam-step.is-later .exam-step-text b,
+.exam-step.is-later .exam-step-text > span { color: var(--text-muted); }
+.exam-step-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+.exam-btn.is-danger { color: var(--error); }
+.exam-step-error { display: block; margin-top: 5px; font-size: 11.5px; color: var(--error); }
+.exam-step-actions .exam-btn { height: 32px; padding: 0 12px; font-size: 12px; border-radius: 10px; }
+
+/* The daily bar over the goal's dates, under the Exam journey. */
+.exam-bar { margin-top: 12px; padding-top: 11px; border-top: 1px solid var(--border-subtle); }
+.exam-bar-note { margin: 6px 0 0; font-size: 11.5px; line-height: 1.4; color: var(--text-secondary); }
+.exam-bar-streak {
+  margin-top: 9px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+}
+.exam-bar-streak b { color: var(--primary); }

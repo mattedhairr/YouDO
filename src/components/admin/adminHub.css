@@ -361,6 +361,8 @@ button.ah-ro-chip { min-height: 26px; color: var(--primary); }
 .ah-strip b { display: block; overflow: hidden; color: var(--text-primary); font-size: 20px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
 .ah-strip span { display: block; margin-top: 2px; overflow: hidden; color: var(--text-muted); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
 .ah-strip b.is-live { color: var(--success); }
+/* A number's small print, right under it (Today: "0 confirmed" under New). */
+.ah-strip small { display: block; margin-top: 4px; overflow: hidden; color: var(--text-muted); font-size: 10.5px; opacity: 0.8; text-overflow: ellipsis; white-space: nowrap; }
 .ah-strip-note { margin: 7px 8px 0; color: var(--text-muted); font-size: 12px; line-height: 1.45; }
 .ah-strip-note .is-up { color: var(--success); }
 .ah-strip-note .is-down { color: var(--warning); }
@@ -492,3 +494,68 @@ html.dark .ah-seg button[aria-pressed='true'] { background: color-mix(in srgb, v
 .ah-chart-x.is-few { justify-content: space-evenly; }
 .ah-chart-x.is-few span { width: 28px; text-align: center; }
 @media (prefers-reduced-motion: reduce) { .ah-cbar-stack { transition: none; } }
+
+/* Owner → Growth (GrowthCards.tsx): theme tokens only, so the accent and light mode follow. */
+.gr-card { margin-top: 12px; padding: 14px 16px 12px; border-radius: 20px; background: var(--bg-surface); }
+.gr-card .ah-seg { margin-bottom: 12px; }
+.gr-when { margin: 2px 0 0; color: var(--text-secondary); font-size: 12px; font-weight: 650; }
+.gr-when em { color: var(--primary); font-style: normal; }
+.gr-hero { display: flex; align-items: baseline; gap: 9px; margin: 2px 0 0; }
+.gr-hero b { color: var(--text-primary); font-size: 46px; font-weight: 800; letter-spacing: -0.035em; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.gr-hero span { color: var(--text-secondary); font-size: 14px; font-weight: 600; }
+.gr-split { display: flex; gap: 3px; height: 9px; margin: 12px 0 10px; overflow: hidden; border-radius: 6px; background: var(--bg-fill); }
+.gr-split i { display: block; height: 100%; background: var(--primary); }
+.gr-split i.is-light { background: color-mix(in srgb, var(--primary) 32%, transparent); }
+.gr-trio { display: grid; grid-template-columns: repeat(3, 1fr); overflow: hidden; border-radius: 14px; background: var(--bg-fill); }
+.gr-trio > div { position: relative; min-width: 0; padding: 10px 4px 9px; text-align: center; }
+.gr-trio > div + div::before { content: ''; position: absolute; top: 24%; bottom: 24%; left: 0; width: 1px; background: var(--border-subtle); }
+.gr-trio b { display: block; color: var(--text-primary); font-size: 20px; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.gr-trio span { display: inline-flex; align-items: center; gap: 5px; margin-top: 3px; color: var(--text-secondary); font-size: 11px; font-weight: 600; white-space: nowrap; }
+.gr-trio span i { width: 8px; height: 8px; border-radius: 50%; background: var(--primary); }
+.gr-trio span i.is-light { background: color-mix(in srgb, var(--primary) 32%, transparent); }
+.gr-trio span svg { color: var(--primary); }
+.gr-label { margin: 14px 0 8px; color: var(--text-muted); font-size: 10.5px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
+.gr-funnel { display: flex; flex-direction: column; gap: 6px; }
+.gr-fun-row { display: grid; grid-template-columns: 1fr 38px; align-items: center; gap: 8px; }
+.gr-fun-bar { position: relative; height: 36px; overflow: hidden; border-radius: 11px; background: var(--bg-fill); }
+.gr-fun-bar i { position: absolute; inset: 0 auto 0 0; border-radius: 11px; background: linear-gradient(90deg, color-mix(in srgb, var(--primary) 62%, transparent), color-mix(in srgb, var(--primary) 34%, transparent)); }
+.gr-fun-row:first-child .gr-fun-bar i { background: linear-gradient(90deg, var(--primary), color-mix(in srgb, var(--primary) 72%, transparent)); }
+.gr-fun-bar span { position: absolute; top: 50%; left: 12px; transform: translateY(-50%); color: var(--text-primary); font-size: 12.5px; font-weight: 650; }
+.gr-fun-bar b { margin-right: 6px; font-size: 15px; font-weight: 800; }
+.gr-fun-row em { color: var(--text-muted); font-size: 12px; font-style: normal; text-align: right; font-variant-numeric: tabular-nums; }
+.gr-vs { margin-top: 12px; padding: 10px 12px; border-radius: 14px; background: var(--bg-fill); }
+.gr-vs-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.gr-vs-head span { color: var(--text-secondary); font-size: 12px; font-weight: 600; }
+.gr-pill { padding: 3px 9px; border-radius: 99px; color: var(--text-secondary); font-size: 12px; font-weight: 750; background: color-mix(in srgb, var(--text-primary) 8%, transparent); }
+.gr-pill.is-up { color: var(--success); background: color-mix(in srgb, var(--success) 14%, transparent); }
+.gr-pill.is-down { color: var(--warning); background: color-mix(in srgb, var(--warning) 14%, transparent); }
+.gr-vs-row { display: grid; grid-template-columns: 74px 1fr 28px; align-items: center; gap: 10px; margin-top: 5px; color: var(--text-secondary); font-size: 12px; }
+.gr-vs-row i { display: block; min-width: 4px; height: 8px; border-radius: 5px; background: var(--primary); }
+.gr-vs-row.is-before i { background: color-mix(in srgb, var(--text-primary) 18%, transparent); }
+.gr-vs-row b { color: var(--text-primary); text-align: right; font-variant-numeric: tabular-nums; }
+.gr-wait { margin: 12px 0 0; padding: 9px 12px; border: 1px dashed var(--border-subtle); border-radius: 14px; color: var(--text-secondary); font-size: 12px; }
+.gr-note { margin: 10px 0 0; color: var(--text-muted); font-size: 12px; line-height: 1.45; }
+.gr-sec { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border-subtle); }
+.gr-sec h4 { display: flex; justify-content: space-between; margin: 0; color: var(--text-muted); font-size: 10.5px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
+.gr-sec h4 em { font-style: normal; font-weight: 600; letter-spacing: 0; text-transform: none; }
+.gr-line svg { display: block; width: 100%; height: auto; overflow: visible; }
+.gr-base { stroke: var(--border-subtle); stroke-width: 1; }
+.gr-stroke { fill: none; stroke: var(--primary); stroke-width: 2.4; stroke-linecap: round; }
+.gr-stroke.is-dashed { stroke-dasharray: 3 4; stroke-width: 2; }
+.gr-dot { fill: var(--primary); }
+.gr-dot.is-open { fill: var(--bg-surface); stroke: var(--primary); stroke-width: 1.8; }
+.gr-ring { fill: none; stroke: var(--text-primary); stroke-width: 2; }
+.gr-empty { fill: color-mix(in srgb, var(--text-primary) 18%, transparent); }
+.gr-num { fill: var(--text-secondary); font-size: 11px; font-weight: 700; }
+.gr-num.is-on { fill: var(--text-primary); }
+.gr-hit { cursor: pointer; }
+.gr-days { position: relative; height: 28px; }
+/* Each letter sits right under its dot (left is set from the chart). */
+.gr-days button { position: absolute; top: 0; min-width: 30px; min-height: 28px; padding: 0 2px; transform: translateX(-50%); color: var(--text-muted); font-size: 11px; font-weight: 650; }
+.gr-days button.is-on { color: var(--primary); }
+.gr-days button:disabled { opacity: 0.7; }
+.gr-months { position: relative; height: 16px; color: var(--text-muted); font-size: 10.5px; }
+.gr-months span { position: absolute; transform: translateX(-20%); }
+.gr-months span.is-end { right: 0; transform: none; }
+.gr-pick { margin: 6px 0 0; color: var(--text-muted); font-size: 11.5px; line-height: 1.45; }
+@media (prefers-reduced-motion: reduce) { .gr-card * { transition: none !important; } }

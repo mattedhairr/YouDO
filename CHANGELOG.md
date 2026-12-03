@@ -17,6 +17,18 @@ Guidance: keep 3–6 short, user-facing bullets. Group related small fixes under
 
 ---
 
+## [v9.5.0] - 2026-12-03 - Exam Day and Beyond
+
+- **Make your goal an exam** — Turn on "This is an exam" and add the exam and result dates. YouDO is with you the evening before, on exam morning, that evening and on result day, with a card on Today and a notification.
+- **Your result, your way** — Tell YouDO I made it, Not this time or Not out yet. A finished goal moves to Finished goals and keeps its hours in every stat; its Exam journey shows what is left to do.
+- **A journey poster** — Made it? Make a gold medal poster with your rank, name, hours and a line in your words, and save it to Photos or share it.
+- **Success stories** — In the Hub, read how others made it, with ranks checked by the YouDO team, and copy the plan that worked in one tap. Share your own story when your result is in.
+- **A new start and a new guide** — New users get a short tour under their own sky that sets the exam date and a sample plan to make their own. The guide behind the YouDO logo now speaks about your own plan and takes you to the real place with Show me; after updating, What's new shows the new features once.
+- **A quieter Hub, a clearer Admin Hub** — The Hub's Community count now counts only General, your own exam room and broadcasts. For the team: Today explains each number, and Growth shows weeks from Monday to Sunday.
+- **Android APK** — versionName **9.5.0**, versionCode **109**. Installs over v9.4.0 (108).
+
+---
+
 ## [v9.4.0] - 2026-12-01 - Your Weeks and Months
 
 - **Your weeks and months** — Under the day in Calendar, pick This week, Last week, This month or Last month: your total focus, how many days you reached your daily bar, and for a finished week or month how it compares with the one before.

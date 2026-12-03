@@ -10,6 +10,7 @@ import CommunityHashtagManager from '../community/CommunityHashtagManager';
 import CommunityQuoteAdmin from '../community/CommunityQuoteAdmin';
 import AdminBroadcast from './AdminBroadcast';
 import AdminRoomMembersSheet from './AdminRoomMembersSheet';
+import AdminStories, { StoriesSection } from './AdminStories';
 import type { AdminHubData } from './useAdminHubData';
 import type { CommunityPage } from './adminHubShared';
 
@@ -75,6 +76,7 @@ export default function AdminCommunity({ data, selfId, page, onPage, onRefresh, 
   );
   if (page === 'quotes') return <div className="ah-page"><CommunityQuoteAdmin quotes={data.quotes} busy={saving} setupError={data.quoteError} onRefresh={onRefresh} /></div>;
   if (page === 'log') return <div className="ah-page"><AuditLog data={data} selfId={selfId} /></div>;
+  if (page === 'stories' || page === 'stories-live' || page === 'story-tags') return <AdminStories data={data} page={page} onRefresh={onRefresh} onOpenPerson={onOpenPerson} />;
 
   const toggle = async (key: 'roomEnabled' | 'appreciationsEnabled') => {
     if (saving) return;
@@ -125,6 +127,7 @@ export default function AdminCommunity({ data, selfId, page, onPage, onRefresh, 
           <Row icon={Quote} tone="amber" title="Header quotes" value={liveQuotes ? String(liveQuotes) : 'Built-in'} onClick={() => onPage('quotes')} />
         </div>
       </section>
+      <StoriesSection data={data} onPage={onPage} />
       <section className="yd-section">
         <h3 className="yd-heading">History</h3>
         <div className="yd-card">

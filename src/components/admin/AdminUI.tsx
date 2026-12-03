@@ -18,13 +18,14 @@ export function LargeTitle({ title, subtitle, children }: { title: string; subti
 }
 
 /** A few numbers side by side, each with a short label; `live` shows the number in green (something happening now). */
-export function NumberStrip({ items, label }: { items: { value: ReactNode; label: string; live?: boolean }[]; label?: string }) {
+export function NumberStrip({ items, label }: { items: { value: ReactNode; label: string; live?: boolean; note?: string }[]; label?: string }) {
   return (
     <div className="ah-strip" role="group" aria-label={label}>
       {items.map((item) => (
         <div key={item.label}>
           <b className={item.live ? 'is-live' : undefined}>{item.value}</b>
           <span>{item.label}</span>
+          {item.note && <small>{item.note}</small>}
         </div>
       ))}
     </div>

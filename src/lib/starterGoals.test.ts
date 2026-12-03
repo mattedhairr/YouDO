@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildStarterGoal, firstEndpoint, STARTER_CHOICES, type StarterExam } from './starterGoals';
+import { buildStarterGoal, firstEndpoint, STARTER_CHOICES, starterTitle, type StarterExam } from './starterGoals';
 import type { GoalNode } from '../types';
 
 const all = (goal: GoalNode): GoalNode[] => [goal, ...goal.children.flatMap(all)];
@@ -48,5 +48,19 @@ describe('starter goals', () => {
   it('covers each exam type', () => {
     const exams: StarterExam[] = ['JEE', 'NEET', 'UPSC', 'GATE', 'CAT', 'Boards', 'Other'];
     for (const exam of exams) expect(buildStarterGoal(exam).title.length).toBeGreaterThan(0);
+  });
+  it('makes an exam goal when the exam date is known', () => {
+    const goal = buildStarterGoal('GATE', '', 1_000, '2027-02-07');
+    expect(goal.endDate).toBe('2027-02-07');
+    expect(goal.exam).toEqual({});
+    const later = buildStarterGoal('GATE', '', 1_000);
+    expect(later.endDate).toBeUndefined();
+    expect(later.exam).toBeUndefined();
+  });
+
+  it('names the goal as the header will show it', () => {
+    expect(starterTitle('GATE')).toBe(buildStarterGoal('GATE').title);
+    expect(starterTitle('Other', '  SSC CGL 2027 ')).toBe('SSC CGL 2027');
+    expect(starterTitle('Other', '   ')).toBe('My goal');
   });
 });

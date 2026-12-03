@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BadgeCheck, ChevronRight, MoreHorizontal } from 'lucide-react';
+import { BadgeCheck, ChevronRight, MoreHorizontal, Trophy } from 'lucide-react';
 import {
   dismissCommunityReport, moderateCommunityMember, removeCommunityMessage, reviewCommunityAppeal,
   type CommunityAppeal,
@@ -14,13 +14,14 @@ import { AllCaughtUp, LargeTitle, Segmented } from './AdminUI';
 const when = (iso: string) => new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
 /** Inbox (was Queue): everything that waits for a decision, one card each with two clear choices. */
-export default function AdminQueue({ data, filter, onFilter, onRefresh, onOpenBackers, onOpenPerson }: {
+export default function AdminQueue({ data, filter, onFilter, onRefresh, onOpenBackers, onOpenPerson, onOpenStories }: {
   data: AdminHubData;
   filter: QueueFilter;
   onFilter: (next: QueueFilter) => void;
   onRefresh: () => Promise<void>;
   onOpenBackers: () => void;
   onOpenPerson: (id: string) => void;
+  onOpenStories: () => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
@@ -33,6 +34,7 @@ export default function AdminQueue({ data, filter, onFilter, onRefresh, onOpenBa
   const parts: [QueueFilter, string, number][] = [
     ['reports', 'Reports', counts.reports], ['hashtags', 'Requests', counts.hashtags], ['appeals', 'Appeals', counts.appeals],
     ...(owner ? [['backers', 'Claims', counts.backers] as [QueueFilter, string, number]] : []),
+    ['stories', 'Stories', counts.stories],
   ];
   // Only the kinds that have something waiting get a segment; a picked kind that empties falls back to All.
   const options = [{ id: 'all' as QueueFilter, label: `All ${counts.all}` }, ...parts.filter(([, , count]) => count > 0).map(([id, label, count]) => ({ id, label: `${label} ${count}` }))];
@@ -62,7 +64,7 @@ export default function AdminQueue({ data, filter, onFilter, onRefresh, onOpenBa
       <LargeTitle title="Inbox" subtitle={counts.all ? `${counts.all} waiting` : 'Nothing waiting'} />
       {counts.all > 0 && options.length > 2 && <Segmented label="Show" options={options} value={current} onChange={onFilter} />}
 
-      {counts.all === 0 && <AllCaughtUp text="Reports, hashtag requests, appeals and backer claims land here." />}
+      {counts.all === 0 && <AllCaughtUp text="Reports, hashtag requests, appeals, backer claims and success stories land here." />}
 
       {show('reports') && data.reports.map((report) => {
         if (data.reports.findIndex((item) => item.messageId === report.messageId) !== data.reports.indexOf(report)) return null;
@@ -134,6 +136,22 @@ export default function AdminQueue({ data, filter, onFilter, onRefresh, onOpenBa
               <span className="yd-row-main">
                 <span className="yd-row-title">{counts.backers} {counts.backers === 1 ? 'claim' : 'claims'} to check</span>
                 <span className="yd-row-text">Match each one against your UPI app</span>
+              </span>
+              <ChevronRight size={17} className="ah-chev" aria-hidden />
+            </button>
+          </div>
+        </section>
+      )}
+
+      {show('stories') && counts.stories > 0 && (
+        <section className="yd-section">
+          {current === 'all' && <h3 className="yd-heading">Success stories</h3>}
+          <div className="yd-card">
+            <button type="button" className="yd-row" onClick={onOpenStories}>
+              <span className="yd-tile is-amber" aria-hidden><Trophy size={16} /></span>
+              <span className="yd-row-main">
+                <span className="yd-row-title">{counts.stories} {counts.stories === 1 ? 'story' : 'stories'} to check</span>
+                <span className="yd-row-text">New ones and replies to your questions</span>
               </span>
               <ChevronRight size={17} className="ah-chev" aria-hidden />
             </button>

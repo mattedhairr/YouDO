@@ -178,8 +178,17 @@ try {
   check(after.this_week.opened === 2, 'or the opens');
   const signups = (report) => report.weeks.map((w) => w.signups).join();
   check(signups(after) === signups(opens), 'or the sign-ups of any week');
-  check(after.weeks.reduce((sum, w) => sum + w.deleted, 0) === 1 && after.weeks[10].deleted === 1, 'the account deleted 10 days after signing up counts in its own week');
-  check(after.weeks[11].week === opens.days[23].day && after.weeks[11].signups === 2, 'this week is the last 7 days (sign-ups 2 and 6 days ago)');
+  // Weeks run Monday to Sunday (India time): the last starts on this week's Monday, each 7 days after the one before.
+  const today = opens.days[29].day;
+  const dayOf = (iso) => new Date(`${iso}T12:00:00Z`).getUTCDay();
+  const shift = (iso, n) => new Date(Date.parse(`${iso}T12:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+  const monday = shift(today, -((dayOf(today) + 6) % 7));
+  check(after.weeks[11].week === monday && after.weeks.every((w, i) => i === 0 || w.week === shift(after.weeks[i - 1].week, 7)), 'weeks start on Mondays, this week last');
+  const weekOf = (iso) => after.weeks.findIndex((w) => w.week <= iso && iso <= shift(w.week, 6));
+  const sinceWeek = (i) => after.days.filter((d) => d.day >= after.weeks[i].week).reduce((sum, d) => sum + d.new_accounts, 0);
+  check(after.weeks.slice(9).reduce((sum, w) => sum + w.signups, 0) === sinceWeek(9), 'the last three weeks hold exactly the sign-ups of their days');
+  check(after.weeks.reduce((sum, w) => sum + w.deleted, 0) === 1 && after.weeks[weekOf(shift(today, -10))].deleted === 1, 'the account deleted 10 days after signing up counts in its own week');
+  check(after.this_week.opened === 2 && after.last_week.opened === 0 && after.week_before.opened === 0, 'this week, last week and the week before are each counted');
   await db.query('select public.set_community_settings(true, true, $1)', ['']);
   check(true, 'the owner still controls the room');
 

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { BadgeCheck, ChevronRight, Database, Download, Eraser, Flag, Hash, Megaphone, RotateCcw, TrendingDown, type LucideIcon } from 'lucide-react';
+import { BadgeCheck, ChevronRight, Database, Download, Eraser, Flag, Hash, Megaphone, RotateCcw, TrendingDown, Trophy, type LucideIcon } from 'lucide-react';
+import { requestSegment } from '../../lib/successStories';
 import { can } from '../../lib/adminHub';
-import { fetchReleaseDownloads, sameDayLastWeek, worthALook, type LookId, type ReleaseDownloads } from '../../lib/adminGrowth';
+import { fetchReleaseDownloads, worthALook, type LookId, type ReleaseDownloads } from '../../lib/adminGrowth';
 import { queueCounts, type OwnerPage, type QueueFilter } from './adminHubShared';
 import { AllCaughtUp, LargeTitle, NumberStrip } from './AdminUI';
 import type { AdminHubData } from './useAdminHubData';
@@ -21,14 +22,15 @@ function Row({ icon: Icon, tone, title, text, count, hot, onClick }: {
 
 const LOOK_ICONS: Record<LookId, LucideIcon> = { fewer: TrendingDown, cleanup: Eraser, database: Database, downloads: Download };
 const LOOK_TONES: Record<LookId, 'amber' | 'grey' | 'green' | undefined> = { fewer: 'amber', cleanup: 'grey', database: 'amber', downloads: 'green' };
-const weekday = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(undefined, { weekday: 'long' });
 const todayLabel = () => new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
 
 /** Today: what happened today in one strip, then only what needs you. Trends stay in Owner → Growth. */
-export default function AdminHome({ data, onQueue, onBroadcast, onOwner }: {
-  data: AdminHubData; onQueue: (filter: QueueFilter) => void; onBroadcast: () => void; onOwner: (page?: OwnerPage) => void;
+export default function AdminHome({ data, onQueue, onStories, onBroadcast, onOwner }: {
+  data: AdminHubData; onQueue: (filter: QueueFilter) => void; onStories: () => void; onBroadcast: () => void; onOwner: (page?: OwnerPage) => void;
 }) {
   const counts = queueCounts(data);
+  // The same stories the count holds: new ones and replies, not those waiting on the person.
+  const waitingStories = data.stories.filter((story) => { const s = requestSegment(story); return s === 'check' || s === 'replied'; });
   const owner = can(data.role, 'growth');
   const growth = owner ? data.growth : null;
   const [latest, setLatest] = useState<ReleaseDownloads | null>(null);
@@ -42,14 +44,7 @@ export default function AdminHome({ data, onQueue, onBroadcast, onOwner }: {
   const announcement = data.context.settings.announcement.trim();
   const today = growth?.days[growth.days.length - 1];
   const counting = Boolean(growth?.opensSince);
-  const change = growth ? sameDayLastWeek(growth, weekday) : null;
   const looks = growth ? worthALook(growth, latest) : [];
-  // The small print under the strip: what the four numbers leave out.
-  const notes = growth ? [
-    !counting ? 'Opens are counted from v9 on' : change?.label,
-    `${today?.newConfirmed ?? 0} of the new confirmed`,
-    `${today?.studied ?? 0} focused today`,
-  ].filter(Boolean) : [];
 
   return (
     <div className="ah-page">
@@ -57,16 +52,12 @@ export default function AdminHome({ data, onQueue, onBroadcast, onOwner }: {
       {growth ? (
         <>
           <NumberStrip label="Today so far" items={[
-            { value: counting ? today?.opened ?? 0 : '–', label: 'Opened' },
-            { value: growth.studyingNow, label: 'Studying now', live: growth.studyingNow > 0 },
-            { value: today?.newAccounts ?? 0, label: 'New' },
-            { value: counting ? today?.withoutAccount ?? 0 : '–', label: 'Guests' },
+            // Each number's small print sits under it; no comparison while today is still going.
+            { value: counting ? today?.opened ?? 0 : '–', label: 'Opened', note: counting ? 'so far today' : 'counted from v9' },
+            { value: growth.studyingNow, label: 'Studying now', live: growth.studyingNow > 0, note: `${today?.studied ?? 0} studied today` },
+            { value: today?.newAccounts ?? 0, label: 'New', note: `${today?.newConfirmed ?? 0} confirmed` },
+            { value: counting ? today?.withoutAccount ?? 0 : '–', label: 'Guests', note: 'no account' },
           ]} />
-          <p className="ah-strip-note">
-            {notes.map((note, index) => (
-              <span key={note} className={index === 0 && change ? `is-${change.trend}` : undefined}>{index > 0 ? ' · ' : ''}{note}</span>
-            ))}
-          </p>
         </>
       ) : (
         <>
@@ -90,6 +81,8 @@ export default function AdminHome({ data, onQueue, onBroadcast, onOwner }: {
               text={`${data.names.get(data.appeals[0]?.userId) ?? 'A member'} asks to be restored`} onClick={() => onQueue('appeals')} />}
             {counts.backers > 0 && <Row icon={BadgeCheck} title="Backer claims" count={counts.backers}
               text="Check them against your UPI app" onClick={() => onQueue('backers')} />}
+            {counts.stories > 0 && <Row icon={Trophy} tone="amber" title="Success stories" count={counts.stories}
+              text={waitingStories.slice(0, 3).map((story) => `${story.firstName} · ${story.exam}`).join(', ')} onClick={onStories} />}
           </div>
         )}
       </section>

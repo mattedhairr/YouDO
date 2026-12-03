@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { markTried } from '../lib/guideTried';
 import { Minimize2, Music, Pause, Play, Square } from 'lucide-react';
 import { KeepAwake } from '@capacitor-community/keep-awake';
 import { Capacitor } from '@capacitor/core';
@@ -109,6 +110,8 @@ export function AmbientScreen({
     setBackStep('ambient', soundsOpen ? () => setSoundsOpen(false) : null);
     return () => setBackStep('ambient', null);
   }, [soundsOpen]);
+  // The guide's Not tried yet row stops suggesting the ambient clock.
+  useEffect(() => { markTried('ambient'); }, []);
   const [drift, setDrift] = useState({ x: 0, y: 0 });
   const [clockDrift, setClockDrift] = useState({ x: 0, y: 0 });
   const [resting, setResting] = useState(false);

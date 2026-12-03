@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useUiPrefs } from '../hooks/useUiPrefs';
 import {
   CalendarDays,
@@ -43,8 +43,12 @@ import ActivityRing from './ActivityRing';
 import ClampedTitle from './ClampedTitle';
 import OriginChip from './OriginChip';
 import ExtraFocusLine from './ExtraFocusLine';
+import { examDone, examLine } from '../lib/examDays';
 import { hapticTick } from '../lib/haptics';
 import './goalCard.css';
+
+const FinishedGoals = lazy(() => import('./FinishedGoals'));
+const ExamJourney = lazy(() => import('./ExamJourney'));
 
 const STEP_CHIPS_SHOWN = 8;
 
@@ -146,6 +150,7 @@ export default function GoalView({ pathIds, setPathIds, highlightNodeId, onAddCh
   const { goals, tasks, toggleGoalStep, togglePin, reorderGoalNodes, toggleNodeCompletion } = useStore();
   // Long step lists stay tidy: the first few chips, then "+N more".
   const [expandedSteps, setExpandedSteps] = useState<Set<string>>(() => new Set());
+  const [finishedOpen, setFinishedOpen] = useState(false);
   const [{ legacyStyle }] = useUiPrefs();
   const { activeSession } = useSessionStore();
   const runningTask = tasks.find((task) => task.id === activeSession?.taskId);
@@ -360,15 +365,19 @@ export default function GoalView({ pathIds, setPathIds, highlightNodeId, onAddCh
 
   const pinned = useMemo(() => {
     const acc: { node: GoalNode; path: GoalNode[] }[] = [];
-    for (const root of goals) collectPinned(root, acc, []);
+    // A finished exam goal (and anything inside it) leaves Pinned, as it leaves Goals.
+    for (const root of goals) if (!examDone(root)) collectPinned(root, acc, []);
     return acc;
   }, [goals]);
 
-  const children = current ? current.children : goals;
+  // An exam goal with its result told is finished: it has its own page, "Finished goals".
+  const finishedGoals = current ? [] : goals.filter(examDone);
+  const children = current ? current.children : finishedGoals.length ? goals.filter((g) => !examDone(g)) : goals;
 
   const siblings = useMemo(() => {
     if (pathIds.length === 0) return [];
-    if (pathIds.length === 1) return goals;
+    // Finished goals sit beside finished goals, goals in play beside goals in play.
+    if (pathIds.length === 1) return goals.filter((g) => examDone(g) === Boolean(path[0] && examDone(path[0])));
     const parent = path[path.length - 2];
     return parent?.children ?? [];
   }, [goals, path, pathIds.length]);
@@ -766,6 +775,11 @@ export default function GoalView({ pathIds, setPathIds, highlightNodeId, onAddCh
               </span>
             )}
             {(() => {
+              // An exam that is over is never "overdue": say how it ended instead.
+              const exam = current.exam;
+              if (exam && (exam.outcome || (current.endDate && current.endDate.slice(0, 10) < todayISO()))) {
+                return <span className="text-primary font-bold">🎓 {exam.outcome === 'made' ? 'You made it' : exam.outcome === 'missed' ? 'Not this time' : 'Exam done'}</span>;
+              }
               const timing = goalTimingLabel(current.startDate, current.endDate);
               if (!timing) return null;
               const colorClass = timing.status === 'overdue'
@@ -798,6 +812,10 @@ export default function GoalView({ pathIds, setPathIds, highlightNodeId, onAddCh
           </div>
 
           {goals.some((g) => g.id === current.id) && <ExtraFocusLine goalId={current.id} />}
+
+          {current.exam && pathIds.length === 1 && (
+            <Suspense fallback={null}><ExamJourney goal={current} onNewGoal={() => onAddChild(null)} /></Suspense>
+          )}
 
           {current.description && (
             <div className="mt-3 pt-3 border-t border-subtle">
@@ -1039,7 +1057,7 @@ export default function GoalView({ pathIds, setPathIds, highlightNodeId, onAddCh
                       )}
                     </div>
                   )}
-                  {!isWorkItem && child.endDate && !isDone ? (
+                  {!isWorkItem && child.endDate && !isDone && !child.exam ? (
                     <span className="goal-row-status" data-tone={dueTone} title={`Due ${formatShortDate(child.endDate)}`}>
                       {timing?.label ?? deadlineDaysLabel(child.endDate)}
                     </span>
@@ -1049,7 +1067,12 @@ export default function GoalView({ pathIds, setPathIds, highlightNodeId, onAddCh
                   )}
                 </div>
 
-                {!isWorkItem && (
+                {child.exam && (
+                  <p className="goal-row-detail" data-tone="exam">
+                    🎓 {child.exam.outcome ? `${child.exam.outcome === 'made' ? 'You made it' : 'Not this time'} · ${examLine(child).split(' · ')[0]}` : examLine(child)}
+                  </p>
+                )}
+                {!isWorkItem && !examDone(child) && (
                   <p className="goal-row-detail">
                     {isDone ? (
                       'All done'
@@ -1184,6 +1207,7 @@ export default function GoalView({ pathIds, setPathIds, highlightNodeId, onAddCh
       </div>}
 
       <button
+        data-guide="create-goal"
         onClick={() => onAddChild(current?.id ?? null)}
         className={legacyStyle
           ? 'mt-4 w-full px-4 py-3 rounded-2xl text-sm font-medium text-content-secondary bg-surface border border-dashed border-subtle hover:border-content-muted hover:text-content-primary transition-colors flex items-center justify-center gap-1.5'
@@ -1192,6 +1216,19 @@ export default function GoalView({ pathIds, setPathIds, highlightNodeId, onAddCh
         {legacyStyle ? <Plus size={15} className="shrink-0" /> : <Plus size={20} strokeWidth={2.4} className="shrink-0" />}
         <span className="min-w-0 truncate">{current ? `Add to ${current.title}` : 'Create Goal'}</span>
       </button>
+
+      {finishedGoals.length > 0 && (
+        <button type="button" onClick={() => setFinishedOpen(true)} className={`fg-entry ${legacyStyle ? 'is-legacy' : ''}`}>
+          <span aria-hidden className="text-[18px]">🏁</span>
+          <b>Finished goals</b>
+          <span className="fg-count">{finishedGoals.length}<ChevronRight size={16} aria-hidden /></span>
+        </button>
+      )}
+      {finishedOpen && (
+        <Suspense fallback={null}>
+          <FinishedGoals onClose={() => setFinishedOpen(false)} onOpenGoal={(id) => { setFinishedOpen(false); setPathIds([id]); }} />
+        </Suspense>
+      )}
 
     </div>
   );
