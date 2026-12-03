@@ -121,6 +121,21 @@ try{
   check(!(await page(a)).some(m=>m.id===id(102)),'moderation hides room message');
   await rows("select public.manage_community_hashtag('archive',$1,null)",[a]);
   await as(3);await denied('select * from public.community_chat_page_by_hashtag(null,$1)',[a]);
+  // The Hub's count (community_chat_state): General and your own room only, never other rooms.
+  await as(1);const d=(await rows("select public.manage_community_hashtag('create',null,'ROOM-D') tag"))[0].tag.id;
+  await as(null);
+  await rows('insert into public.community_messages(id,author_id,body,room_id) values($1,$2,$3,$4),($5,$2,$6,null)',[id(120),id(1),'Only room D',d,id(121),'New in General']);
+  const mine=(await rows('select hashtag_id from public.community_hashtag_memberships where user_id=$1',[id(3)])).map(r=>r.hashtag_id);
+  await as(3);
+  const perRoom=await unread();
+  check(perRoom.some(r=>r.room_id===d&&Number(r.unread)>0),'another room has unread messages');
+  check(!mine.includes(d),'that room is not mine');
+  const expected=perRoom.filter(r=>r.room_id===null||mine.includes(r.room_id)).reduce((t,r)=>t+Number(r.unread),0);
+  const state=(await rows('select public.community_chat_state() s'))[0].s;
+  check(Number(state.chat)===expected,'Hub count is General plus my rooms');
+  check(Number(state.chat)<perRoom.reduce((t,r)=>t+Number(r.unread),0),'other rooms never add to the Hub count');
+  check(perRoom.some(r=>r.room_id===null&&Number(r.unread)>0),'General still counts');
+  check((await rows('select public.community_room_context() c'))[0].c.room_unread.some(r=>r.room_id===d),'other rooms keep their own dot');
   await as(null);
   const anon=await rows("select p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.prosecdef and has_function_privilege('anon',p.oid,'EXECUTE') order by p.proname");
   assert.deepEqual(anon.map(r=>r.proname),['active_app_quotes']);checks++;

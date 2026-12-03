@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { BadgeCheck, ChevronRight, Database, Download, Eraser, Flag, Hash, Megaphone, RotateCcw, TrendingDown, type LucideIcon } from 'lucide-react';
+import { BadgeCheck, ChevronRight, Database, Download, Eraser, Flag, Hash, Megaphone, RotateCcw, TrendingDown, Trophy, type LucideIcon } from 'lucide-react';
+import { requestSegment } from '../../lib/successStories';
 import { can } from '../../lib/adminHub';
 import { fetchReleaseDownloads, worthALook, type LookId, type ReleaseDownloads } from '../../lib/adminGrowth';
 import { queueCounts, type OwnerPage, type QueueFilter } from './adminHubShared';
@@ -24,10 +25,12 @@ const LOOK_TONES: Record<LookId, 'amber' | 'grey' | 'green' | undefined> = { few
 const todayLabel = () => new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
 
 /** Today: what happened today in one strip, then only what needs you. Trends stay in Owner → Growth. */
-export default function AdminHome({ data, onQueue, onBroadcast, onOwner }: {
-  data: AdminHubData; onQueue: (filter: QueueFilter) => void; onBroadcast: () => void; onOwner: (page?: OwnerPage) => void;
+export default function AdminHome({ data, onQueue, onStories, onBroadcast, onOwner }: {
+  data: AdminHubData; onQueue: (filter: QueueFilter) => void; onStories: () => void; onBroadcast: () => void; onOwner: (page?: OwnerPage) => void;
 }) {
   const counts = queueCounts(data);
+  // The same stories the count holds: new ones and replies, not those waiting on the person.
+  const waitingStories = data.stories.filter((story) => { const s = requestSegment(story); return s === 'check' || s === 'replied'; });
   const owner = can(data.role, 'growth');
   const growth = owner ? data.growth : null;
   const [latest, setLatest] = useState<ReleaseDownloads | null>(null);
@@ -78,6 +81,8 @@ export default function AdminHome({ data, onQueue, onBroadcast, onOwner }: {
               text={`${data.names.get(data.appeals[0]?.userId) ?? 'A member'} asks to be restored`} onClick={() => onQueue('appeals')} />}
             {counts.backers > 0 && <Row icon={BadgeCheck} title="Backer claims" count={counts.backers}
               text="Check them against your UPI app" onClick={() => onQueue('backers')} />}
+            {counts.stories > 0 && <Row icon={Trophy} tone="amber" title="Success stories" count={counts.stories}
+              text={waitingStories.slice(0, 3).map((story) => `${story.firstName} · ${story.exam}`).join(', ')} onClick={onStories} />}
           </div>
         )}
       </section>

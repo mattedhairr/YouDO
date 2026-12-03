@@ -76,6 +76,10 @@ describe('the Admin Hub', () => {
     });
     const data = { ...hub('admin'), stories: [story('1', 'waiting', []), story('2', 'waiting', [true, false]), story('3', 'asked', [true]), story('4', 'published', [])] };
     expect(queueCounts(data)).toMatchObject({ stories: 2, all: 4 });
+    // Today's Needs you lists them too (it once showed an empty card).
+    const today = renderToStaticMarkup(createElement(AdminHome, { data, onQueue: () => {}, onStories: () => {}, onBroadcast: () => {}, onOwner: () => {} }));
+    expect(today).toContain('Success stories');
+    expect(today).toContain('Rohan · UPSC, Rohan · UPSC');
   });
 
   it('shows the Inbox with two clear choices on each card, and more behind •••', () => {
@@ -142,6 +146,10 @@ describe('the Admin Hub', () => {
     expect(growth).toContain('Last week');
     expect(growth).toContain('Compared with last week once Sunday ends.');
     expect(growth).toContain('back 3+ days');
+    // The day dots can be tapped, not only the letters under them, and one ring shows at a time.
+    const dayChart = growth.slice(growth.indexOf('aria-label="People each day"'), growth.indexOf('class="gr-days"'));
+    expect(dayChart).toContain('class="gr-hit"');
+    expect(dayChart.match(/class="gr-ring"/g)).toHaveLength(1);
     expect(growth).not.toContain('Studied');
     expect(growth).toContain('From sign-up to habit');
     expect(growth).toContain('Confirmed their email');
@@ -159,7 +167,7 @@ describe('the Admin Hub', () => {
   });
 
   it('keeps Today to today and what needs you', () => {
-    const props = { onQueue: noop, onBroadcast: noop, onOwner: noop };
+    const props = { onQueue: noop, onStories: noop, onBroadcast: noop, onOwner: noop };
     const owner = renderToStaticMarkup(createElement(AdminHome, { data: hub('owner'), ...props }));
     expect(owner).toContain('>Today</h1>');
     expect(owner).toContain('aria-label="Today so far"');

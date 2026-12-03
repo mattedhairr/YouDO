@@ -186,7 +186,9 @@ returns table(room_id uuid, unread bigint) language sql stable security definer 
 $$;
 create or replace function public.community_chat_state()
 returns jsonb language sql stable security definer set search_path = '' as $$
-  select jsonb_build_object('chat',coalesce((select sum(unread) from public.community_room_unread()),0),
+  -- The Hub's count: only General and the person's own exam room(s); other rooms keep their own dot inside the community.
+  select jsonb_build_object('chat',coalesce((select sum(u.unread) from public.community_room_unread() u
+      where u.room_id is null or u.room_id in (select hm.hashtag_id from public.community_hashtag_memberships hm where hm.user_id=auth.uid())),0),
     'updates',coalesce((select case when s.announcement<>'' and r.updates_read_revision<s.announcement_revision then 1 else 0 end
       from public.community_read_state r cross join public.community_settings s where r.user_id=auth.uid() and s.id=1),0));
 $$;

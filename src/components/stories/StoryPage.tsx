@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ChevronLeft } from 'lucide-react';
 import { useStore } from '../../store';
-import { goalFromPlan, hoursLabel, planGoalTitle, rankLabel, type PlanNode, type PublicStory } from '../../lib/successStories';
+import { goalFromPlan, hoursLabel, planGoalTitle, rankLabel, storyStreak, type PlanNode, type PublicStory } from '../../lib/successStories';
 import { countPlanUse, loadStoryPlan } from '../../lib/successStoriesApi';
 import Overlay from '../Overlay';
 import { HubAvatar } from '../hub/HubParts';
@@ -69,12 +69,14 @@ export default function StoryPage({ story, back, tagLabels = [], onClose }: {
           {story.line && <PullQuote line={story.line} name={story.firstName} />}
         </header>
 
+        {(story.focusMinutes > 0 || story.days > 0 || storyStreak(story)) && <>
         <div className="sh-sec"><h2>The journey</h2></div>
         <div className="sp-grid">
           {story.focusMinutes > 0 && <div className="sp-tile"><b>{hoursLabel(story.focusMinutes)}</b><span>focused</span></div>}
           {story.days > 0 && <div className="sp-tile"><b>{story.days}</b><span>{story.days === 1 ? 'day studied' : 'days studied'}</span></div>}
           <div className="sp-wide"><StreakBox story={story} /></div>
         </div>
+        </>}
         {tagLabels.length > 0 && <div className="sp-tags">{tagLabels.map((t) => <span key={t}>{t}</span>)}</div>}
 
         <div className="sh-sec"><h2>{story.mine ? 'Your plan' : `${story.firstName}'s plan`}</h2>{plan && <span>Tap a chapter for its steps</span>}</div>

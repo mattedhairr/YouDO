@@ -38,8 +38,12 @@ export default function PosterSheet({ goal, onClose }: { goal: GoalNode; onClose
     setStatus(null);
     setPrefs((p) => ({ ...p, ...patch }));
   };
+  // The saved time comes from the goal as stored, so closing after a Save never drops it.
   const keep = (extra: Partial<ExamPoster> = {}) =>
-    updateGoalNode(goal.id, (n) => ({ ...n, exam: { ...(n.exam ?? {}), poster: { ...prefs, ...extra } } }));
+    updateGoalNode(goal.id, (n) => {
+      const savedAt = n.exam?.poster?.savedAt ?? prefs.savedAt;
+      return { ...n, exam: { ...(n.exam ?? {}), poster: { ...prefs, ...(savedAt ? { savedAt } : {}), ...extra } } };
+    });
   const close = () => {
     keep();
     onClose();

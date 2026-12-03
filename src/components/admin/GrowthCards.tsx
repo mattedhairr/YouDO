@@ -56,9 +56,11 @@ function DayLine({ days, max, ring, onPick, picked }: { days: WeekDay[]; max: nu
         {days.map((d, i) => {
           const p = shown[i];
           if (!p) return <circle key={d.day} cx={xs[i]} cy={BASE} r={2.5} className="gr-empty" />;
-          const ringed = i === ring || i === picked;
+          // One ring at a time: the tapped day, else the default one.
+          const ringed = picked === null ? i === ring : i === picked;
           return (
-            <g key={d.day}>
+            <g key={d.day} onClick={() => onPick(picked === i ? null : i)} className="gr-hit">
+              <circle cx={p[0]} cy={p[1]} r={12} fill="transparent" />
               {ringed && <circle cx={p[0]} cy={p[1]} r={8} className="gr-ring" />}
               <circle cx={p[0]} cy={p[1]} r={ringed ? 4.5 : 3.5} className="gr-dot" />
               <text x={p[0]} y={p[1] - 12} textAnchor="middle" className={ringed ? 'gr-num is-on' : 'gr-num'}>{d.value}</text>
@@ -68,7 +70,7 @@ function DayLine({ days, max, ring, onPick, picked }: { days: WeekDay[]; max: nu
       </svg>
       <div className="gr-days">
         {days.map((d, i) => (
-          <button key={d.day} type="button" disabled={d.value === null} className={i === ring ? 'is-on' : undefined} style={{ left: `${(xs[i] / W) * 100}%` }}
+          <button key={d.day} type="button" disabled={d.value === null} className={(picked === null ? i === ring : i === picked) ? 'is-on' : undefined} style={{ left: `${(xs[i] / W) * 100}%` }}
             aria-pressed={picked === i} aria-label={`${longDay(d.day)}: ${d.value ?? 'not counted'}`} onClick={() => onPick(picked === i ? null : i)}>
             {d.isToday ? 'Today' : new Date(`${d.day}T12:00:00`).toLocaleDateString(undefined, { weekday: 'narrow' })}
           </button>
@@ -101,7 +103,7 @@ function WeekLine({ growth, ring, picked, onPick }: { growth: GrowthReport; ring
         {done.length > 1 && <path d={solid} className="gr-stroke" />}
         {last > 0 && <path d={smooth([points[last - 1], points[last]])} className="gr-stroke is-dashed" />}
         {points.map(([x, y], i) => {
-          const ringed = i === ring || i === picked;
+          const ringed = picked === null ? i === ring : i === picked;
           return (
             <g key={weeks[i].week} onClick={() => onPick(picked === i ? null : i)} className="gr-hit">
               <circle cx={x} cy={y} r={12} fill="transparent" />

@@ -49,7 +49,6 @@ import { closeTopOverlay, popupIsOnTop } from './lib/overlayNavigation';
 import { FALLBACK_APP_QUOTES, fetchAppQuotes, loadCachedAppQuotes, type AppQuote } from './lib/appQuotes';
 import { taskStepStates } from './lib/goalTree';
 import { hapticSuccess } from './lib/haptics';
-import GoalDestinationSheet from './components/GoalDestinationSheet';
 import { useUiPrefs } from './hooks/useUiPrefs';
 
 // Keep Today/session controls in the initial bundle. The PWA precaches these
@@ -57,6 +56,7 @@ import { useUiPrefs } from './hooks/useUiPrefs';
 const GoalView = lazy(() => import('./components/GoalView'));
 // Loaded on first use: the first screen has a small JavaScript budget (verify:build).
 const AddTaskSheet = lazy(() => import('./components/AddTaskSheet'));
+const GoalDestinationSheet = lazy(() => import('./components/GoalDestinationSheet'));
 const RemindersGroup = lazy(() => import('./components/RemindersGroup'));
 const ExamToday = lazy(() => import('./components/ExamToday'));
 const BlueprintStudio = lazy(() => import('./components/BlueprintStudio'));
@@ -556,6 +556,9 @@ function AppInner() {
     mode: 'move' | 'copy';
     nodeIds: string[];
   } | null>(null);
+  // Loaded on first use and kept mounted, so its close animation still plays.
+  const destinationUsed = useRef(false);
+  if (destinationSheet) destinationUsed.current = true;
 
   const closeDestinationSheet = useCallback(() => {
     setDestinationSheet(null);
@@ -1925,14 +1928,14 @@ function AppInner() {
         onUpdateNode={updateGoalNode}
         onDeleteNode={(id) => { for (const root of goals) deleteGoalNode(root.id, id); }}
       />
-      <GoalDestinationSheet
+      {destinationUsed.current && <Suspense fallback={null}><GoalDestinationSheet
         open={Boolean(destinationSheet?.open)}
         onClose={closeDestinationSheet}
         mode={destinationSheet?.mode ?? 'move'}
         selectedIds={destinationSheet?.nodeIds ?? []}
         goals={goals}
         onConfirm={handleDestinationConfirm}
-      />
+      /></Suspense>}
       {blueprintStudioOpen && <Suspense fallback={
         <Overlay open onClose={closeBlueprintStudio} align="center">
           <div className="panel p-5 space-y-4">

@@ -12,7 +12,11 @@ import './stories.css';
 const LEAD = 'Aspirants who planned with YouDO: their hours, their streaks, and the plans that got them there.';
 /** "UPSC" from "UPSC CSE 2027": the label on a plan card. */
 const examWord = (exam: string) => (exam.trim().split(/\s+/)[0] ?? '').slice(0, 12).toUpperCase();
-const totalHours = (list: { focusMinutes: number }[]) => hoursLabel(list.reduce((sum, s) => sum + s.focusMinutes, 0));
+// No hours yet (only possible in a test) shows no "· 0m".
+const totalHours = (list: { focusMinutes: number }[]) => {
+  const minutes = list.reduce((sum, s) => sum + s.focusMinutes, 0);
+  return minutes > 0 ? hoursLabel(minutes) : undefined;
+};
 
 type Lite = { firstName: string; exam: string; focusMinutes: number; days: number; bestStreak: number; streakMinBar: number | null; streakMaxBar: number | null; rank?: number; avatarUrl?: string; backer?: boolean };
 
@@ -53,11 +57,11 @@ function Spotlight({ story, onOpen }: { story: PublicStory; onOpen: () => void }
           : <span className="sh-cleared">Cleared</span>}
       </div>
       {story.line && <PullQuote line={story.line} name={story.firstName} />}
-      <div className="sh-strip">
+      {(story.focusMinutes > 0 || story.days > 0 || streak) && <div className="sh-strip">
         {story.focusMinutes > 0 && <div><b>{hoursLabel(story.focusMinutes)}</b><span>focused</span></div>}
         {story.days > 0 && <div><b>{story.days}</b><span>{story.days === 1 ? 'day' : 'days'}</span></div>}
         {streak && <div><b><span aria-hidden>🔥 </span>{streak.value}</b><span>{streak.label}</span></div>}
-      </div>
+      </div>}
       <button type="button" className="sh-btn" onClick={onOpen}>
         {story.mine ? 'See your story ›' : story.plan ? `Read ${story.firstName}'s plan ›` : `Read ${story.firstName}'s story ›`}
       </button>

@@ -144,6 +144,7 @@ export default function AdminHubSheet({ userId, onClose }: { userId: string; onC
               {page?.kind === 'owner' && page.page !== 'backers' && <AdminOwner data={data} page={page.page} onPage={(next) => openPage({ kind: 'owner', page: next })} onOpenPerson={openPerson} onRefresh={reload} />}
               {!page && tab === 'home' && (
                 <AdminHome data={data} onQueue={(filter) => { setQueueFilter(filter); setTab('queue'); }}
+                  onStories={() => openPage({ kind: 'community', page: 'stories' })}
                   onBroadcast={() => (can(role, 'broadcast') ? openPage({ kind: 'community', page: 'broadcast' }) : setTab('community'))}
                   onOwner={(next) => { setTab('owner'); if (next) openPage({ kind: 'owner', page: next }); }} />
               )}
