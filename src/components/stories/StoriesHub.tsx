@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { markTried } from '../../lib/guideTried';
 import { ChevronLeft } from 'lucide-react';
 import { hoursLabel, rankLabel, storyStreakShort, storyStreakStrip, type PublicStory, type StoryTag } from '../../lib/successStories';
 import { loadStoriesPage, loadStoriesPreview, type StoriesPreview } from '../../lib/successStoriesApi';
@@ -113,6 +114,7 @@ export default function StoriesHub({ signedIn, onClose }: { signedIn: boolean; o
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<string | null>(null);
   const [open, setOpen] = useState<PublicStory | null>(null);
+  useEffect(() => { markTried('stories'); }, []);
 
   useEffect(() => {
     let live = true;

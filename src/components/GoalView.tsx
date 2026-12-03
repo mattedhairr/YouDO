@@ -1207,6 +1207,7 @@ export default function GoalView({ pathIds, setPathIds, highlightNodeId, onAddCh
       </div>}
 
       <button
+        data-guide="create-goal"
         onClick={() => onAddChild(current?.id ?? null)}
         className={legacyStyle
           ? 'mt-4 w-full px-4 py-3 rounded-2xl text-sm font-medium text-content-secondary bg-surface border border-dashed border-subtle hover:border-content-muted hover:text-content-primary transition-colors flex items-center justify-center gap-1.5'

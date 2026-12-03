@@ -1,0 +1,187 @@
+/* What's new (WhatsNew.tsx): story-style cards after an update. Theme tokens only,
+   so it follows the accent in light and dark mode and in the Classic Look. */
+
+.wn-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 1500;
+  overflow-y: auto;
+  background:
+    radial-gradient(120% 60% at 50% -10%, color-mix(in srgb, var(--primary) 26%, transparent), transparent 70%),
+    var(--bg-base);
+  color: var(--text-primary);
+  touch-action: pan-y;
+}
+.wn-frame {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 28rem;
+  min-height: 100%;
+  margin: 0 auto;
+  padding: calc(var(--safe-area-top, 0px) + 14px) 18px calc(env(safe-area-inset-bottom, 0px) + 18px);
+}
+.wn-segments { display: flex; gap: 5px; }
+.wn-segments button { flex: 1; height: 3px; padding: 0; border-radius: 2px; background: color-mix(in srgb, var(--text-primary) 18%, transparent); transition: background-color 220ms ease; }
+.wn-segments button.is-on { background: var(--text-primary); }
+.wn-head { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; }
+.wn-head span { color: var(--primary); font-size: 11px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; }
+.wn-head button { display: grid; place-items: center; width: 34px; height: 34px; margin-right: -6px; border-radius: 50%; color: var(--text-secondary); }
+
+.wn-card { display: flex; flex: 1; flex-direction: column; }
+@media (prefers-reduced-motion: no-preference) {
+  .wn-card > * { animation: wn-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .wn-card > :nth-child(2) { animation-delay: 70ms; }
+  .wn-card > :nth-child(3) { animation-delay: 120ms; }
+}
+@keyframes wn-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+.wn-art {
+  display: grid;
+  flex: 1;
+  min-height: 300px;
+  margin-top: 14px;
+  padding: 22px 16px;
+  place-items: center;
+  border: 1px solid var(--border-subtle);
+  border-radius: 26px;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--primary) 9%, var(--bg-surface)), var(--bg-surface));
+}
+.wn-title { margin-top: 20px; font-size: 27px; font-weight: 800; line-height: 1.12; letter-spacing: -0.025em; }
+.wn-title em { color: var(--primary); font-style: normal; }
+.wn-text { margin-top: 8px; color: var(--text-secondary); font-size: 14.5px; line-height: 1.5; }
+
+.wn-actions { display: flex; gap: 10px; margin-top: 22px; }
+.wn-actions button { flex: 1; height: 52px; border-radius: 17px; font-size: 16px; font-weight: 800; transition: transform 140ms ease; }
+.wn-actions button:active { transform: scale(0.985); }
+.wn-primary { background: var(--primary); color: var(--on-primary); box-shadow: 0 8px 22px color-mix(in srgb, var(--primary) 26%, transparent); }
+.wn-secondary { border: 1px solid var(--border-subtle); background: var(--bg-elevated); color: var(--text-primary); }
+
+/* The pictures: small pieces of the real screens */
+.wn-kicker { color: var(--text-muted); font-size: 10px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; }
+.wn-sheet, .wn-examcard, .wn-push, .wn-stories, .wn-more {
+  width: 100%;
+  max-width: 300px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 20px;
+  background: var(--bg-elevated);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.18);
+}
+.wn-sheet { padding: 15px 15px 6px; }
+.wn-sheet-title { margin: 3px 0 8px; font-size: 17px; font-weight: 800; }
+.wn-sheet-row { display: flex; align-items: center; gap: 8px; padding: 11px 0; border-top: 1px solid var(--border-subtle); color: var(--text-secondary); font-size: 13px; }
+.wn-sheet-row span { flex: 1; }
+.wn-sheet-row b { color: var(--primary); font-size: 13px; }
+.wn-sheet-row small { color: var(--text-muted); font-size: 12px; }
+.wn-sheet-row.is-switch { color: var(--text-primary); font-weight: 700; }
+.wn-sheet-row.is-switch svg { color: var(--primary); }
+.wn-toggle { position: relative; width: 42px; height: 25px; border-radius: 999px; background: var(--success, #8fb394); }
+.wn-toggle::after { content: ''; position: absolute; top: 3px; right: 3px; width: 19px; height: 19px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25); }
+@media (prefers-reduced-motion: no-preference) {
+  .wn-toggle::after { animation: wn-switch 700ms 300ms cubic-bezier(0.3, 1.3, 0.5, 1) both; }
+  .wn-toggle { animation: wn-switch-bg 700ms 300ms ease both; }
+}
+@keyframes wn-switch { from { right: 20px; } to { right: 3px; } }
+@keyframes wn-switch-bg { from { background: var(--bg-fill); } to { background: var(--success, #8fb394); } }
+
+.wn-stack { display: grid; gap: 12px; width: 100%; max-width: 300px; }
+.wn-push { padding: 11px 13px; }
+.wn-push-app { display: flex; align-items: center; gap: 5px; color: var(--text-muted); font-size: 11px; }
+.wn-push b { display: block; margin-top: 4px; font-size: 13.5px; }
+.wn-push span { display: block; margin-top: 1px; color: var(--text-secondary); font-size: 12.5px; }
+.wn-examcard { padding: 14px 15px; border-color: color-mix(in srgb, var(--primary) 40%, var(--border-subtle)); }
+.wn-examcard .wn-kicker { color: var(--primary); }
+.wn-examcard b { display: block; margin-top: 4px; font-size: 18px; font-weight: 800; }
+.wn-examcard span { display: block; margin-top: 4px; color: var(--text-secondary); font-size: 12.5px; line-height: 1.42; }
+@media (prefers-reduced-motion: no-preference) {
+  .wn-push { animation: wn-drop 520ms 200ms cubic-bezier(0.2, 0.9, 0.3, 1.1) both; }
+}
+@keyframes wn-drop { from { opacity: 0; transform: translateY(-16px); } to { opacity: 1; transform: none; } }
+
+/* The poster: gold whatever the accent, as the real one */
+.wn-poster {
+  width: 176px;
+  padding: 16px 12px 10px;
+  border-radius: 16px;
+  background: linear-gradient(170deg, #1d1a14, #0d0c0a);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(232, 196, 120, 0.25);
+  color: #f6ecd6;
+  text-align: center;
+}
+.wn-poster-mark { font-size: 13px; font-weight: 800; letter-spacing: -0.02em; }
+.wn-poster-mark span { color: #e3b866; }
+.wn-medal {
+  display: grid;
+  place-content: center;
+  width: 96px;
+  height: 96px;
+  margin: 12px auto 10px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fbe3a6, #d9a548 55%, #a8772a);
+  box-shadow: 0 0 0 4px rgba(227, 184, 102, 0.22), 0 0 28px rgba(227, 184, 102, 0.35);
+  color: #3a2a0c;
+}
+.wn-medal small { font-size: 7.5px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; }
+.wn-medal b { font-size: 30px; font-weight: 900; line-height: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .wn-medal { animation: wn-pop 620ms 220ms cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+}
+@keyframes wn-pop { from { opacity: 0; transform: scale(0.6) rotate(-12deg); } to { opacity: 1; transform: none; } }
+.wn-poster-name { overflow: hidden; font-size: 14px; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
+.wn-poster-exam { overflow: hidden; color: #e3b866; font-size: 10.5px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.wn-poster-stats { display: flex; justify-content: space-around; margin-top: 10px; }
+.wn-poster-stats span { display: grid; color: rgba(246, 236, 214, 0.6); font-size: 8.5px; }
+.wn-poster-stats b { display: flex; align-items: center; justify-content: center; gap: 2px; color: #f6ecd6; font-size: 13px; }
+.wn-poster-stats svg { color: #f08a3c; }
+.wn-poster-foot { margin-top: 10px; color: rgba(246, 236, 214, 0.45); font-size: 8px; }
+
+.wn-stories { padding: 15px; }
+.wn-stories .wn-kicker { color: var(--primary); }
+.wn-stories-title { margin-top: 5px; font-size: 21px; font-weight: 800; line-height: 1.12; }
+.wn-stories-title em { color: var(--primary); font-style: normal; }
+.wn-faces { display: flex; align-items: center; margin-top: 10px; }
+.wn-faces i, .wn-story > i {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--bg-elevated);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--primary) 30%, var(--bg-surface));
+  color: var(--text-primary);
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 800;
+}
+.wn-faces i + i { margin-left: -7px; }
+.wn-faces span { margin-left: 8px; color: var(--text-secondary); font-size: 11.5px; }
+.wn-story { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 10px; border-radius: 14px; background: var(--bg-surface); }
+.wn-story > i { width: 32px; height: 32px; border: 2px solid #d9a548; font-size: 12px; }
+.wn-story span { flex: 1; min-width: 0; }
+.wn-story b { display: block; font-size: 13.5px; }
+.wn-story small { display: block; color: var(--text-secondary); font-size: 11px; }
+.wn-mini-medal {
+  display: grid;
+  place-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fbe3a6, #d9a548 60%);
+  color: #3a2a0c;
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 900;
+  line-height: 1;
+  text-align: center;
+}
+.wn-mini-medal small { font-size: 6.5px; letter-spacing: 0.1em; }
+
+.wn-more { padding: 2px 0; }
+.wn-more li { display: flex; gap: 11px; padding: 12px 14px; }
+.wn-more li + li { border-top: 1px solid var(--border-subtle); }
+.wn-more li > i { display: grid; flex: none; place-items: center; width: 30px; height: 30px; border-radius: 10px; background: color-mix(in srgb, var(--primary) 15%, transparent); color: var(--primary); }
+.wn-more b { display: block; font-size: 14px; }
+.wn-more small { display: block; margin-top: 2px; color: var(--text-secondary); font-size: 12px; line-height: 1.4; }
+
+/* Show me on the exam card: the real switch, ringed for a moment. */
+[data-wn-target] { border-radius: 16px; box-shadow: 0 0 0 2px var(--primary), 0 0 0 8px color-mix(in srgb, var(--primary) 20%, transparent) !important; transition: box-shadow 300ms ease; }

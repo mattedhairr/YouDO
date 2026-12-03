@@ -12,6 +12,8 @@ import { settingsBackStep } from './lib/settingsBack';
 import { BLUEPRINT_BACK_EVENT, runBackStep } from './lib/backSteps';
 import { ambientAutoOpenEnabled, phoneIsSideways } from './lib/ambient';
 import type { GoalKind, GoalNode, Task, View, TaskSession } from './types';
+import type { GuideAction } from './components/HelpCenterSheet';
+import type { SettingsSubPage } from './components/SettingsSheet';
 import { useNavigationSync } from './hooks/useNavigationSync';
 import { formatDDMMYYYY, hasGoalExecutionState, isBacklogTask, isGoalEndpoint, isOpenBacklogTask, isTaskComplete, isToday, pathNodes, pathTitles, todayISO, useStore, useSessionStore, findGoal } from './store';
 import { ensureProfileFromAuth } from './lib/profiles';
@@ -26,6 +28,7 @@ import { remindersFor } from './lib/reminders';
 import { hideFinishedCards, openGoals } from './lib/examDays';
 import UndoToast from './components/UndoToast';
 import { STORAGE_KEYS } from './lib/storageKeys';
+import { markWhatsNewSeen, readWhatsNewSeen, whatsNewDue } from './lib/whatsNew';
 import { daysBetweenLocalISO, shiftLocalISO } from './lib/dates';
 import {
   netFocusByLocalDateOverlapping,
@@ -69,6 +72,7 @@ const AdminHubSheet = lazy(() => import('./components/AdminHubSheet'));
 // Only shown during a session; keeps its font and sound picker out of the first load.
 const HelpCenterSheet = lazy(() => import('./components/HelpCenterSheet'));
 const StartTour = lazy(() => import('./components/StartTour'));
+const WhatsNew = lazy(() => import('./components/WhatsNew'));
 const UpdateInstaller = lazy(() => import('./components/UpdateInstaller'));
 // Android home-screen widgets: none of their code is needed for the first screen.
 const HomeWidgets = lazy(() => import('./hooks/useHomeWidgets'));
@@ -188,6 +192,7 @@ function AppInner() {
   const [{ darkMode }] = useTheme();
   const [{ legacyStyle }] = useUiPrefs();
   const { user: activityUser, loading: authLoading } = useAuth();
+  const firstName = typeof activityUser?.user_metadata?.full_name === 'string' && activityUser.user_metadata.full_name.trim() ? activityUser.user_metadata.full_name.trim().split(/\s+/)[0] : null;
   const { pacePrefs: activityPrefs } = useStore();
   useCommunityActivity(activityUser?.id, activityPrefs.optedIn);
   const isCommunityAdmin = useIsCommunityAdmin(activityUser?.id);
@@ -218,6 +223,8 @@ function AppInner() {
   const [settingsFocus, setSettingsFocus] = useState<'public-board' | null>(null);
   /** Opens Settings on a given tab (e.g. About, from a Board update's "Check for updates"). */
   const [settingsTab, setSettingsTab] = useState<'about' | undefined>(undefined);
+  /** A page Settings opens on (the guide's Show me). */
+  const [settingsPage, setSettingsPage] = useState<SettingsSubPage | undefined>(undefined);
   const [goalSheetOpen, setGoalSheetOpen] = useState(false);
   const [blueprintStudioOpen, setBlueprintStudioOpen] = useState(false);
   const [blueprintUndo, setBlueprintUndo] = useState<{ token: string; title: string } | null>(null);
@@ -243,6 +250,13 @@ function AppInner() {
   const briefingPromptedRef = useRef(false);
   /** The welcome tour, in place of the guide on a fresh install. */
   const [tourOpen, setTourOpen] = useState(false);
+  /** What's new, once after an update (never on a fresh install: the tour covers it). */
+  const [whatsNewOpen, setWhatsNewOpen] = useState(false);
+  const closeWhatsNew = useCallback(() => { markWhatsNewSeen(); setWhatsNewOpen(false); }, []);
+  // While a Show me screen is open the cards wait behind it; that screen's own Back must not close them.
+  const whatsNewAwayRef = useRef(false);
+  // The same for the guide: Back on a Show me screen brings the guide back.
+  const helpAwayRef = useRef(false);
   // A day with nothing in it gets no briefing full of zeros.
   const emptyWorkspace = goals.length === 0 && tasks.length === 0;
   /** Opaque hold while a stored session waits for the recovery check (avoids Today flash). */
@@ -399,12 +413,23 @@ function AppInner() {
       setSliceNodes([]);
       return true;
     }
+    if (helpOpen && helpAwayRef.current) {
+      // A sheet the guide opened closes first; then Back returns to the guide.
+      if (!closeTopOverlay()) window.dispatchEvent(new Event('youdo-guide-return'));
+      keepHistoryEntry();
+      return true;
+    }
     if (helpOpen) {
       setHasSeenHelp(true);
       setHelpOpen(false);
+      markWhatsNewSeen();
       return true;
     }
     if (closeTopOverlay()) return true;
+    if (whatsNewOpen && !whatsNewAwayRef.current) {
+      closeWhatsNew();
+      return true;
+    }
     // Hub's Requests is a page inside the Hub tab, not a popup.
     if (view === 'board' && runBackStep('hub')) {
       // A browser's Back has already moved the address off the Hub tab.
@@ -504,6 +529,7 @@ function AppInner() {
 
   const openSettings = () => {
     setSettingsFocus(null);
+    setSettingsPage(undefined);
     pushModalState();
     setSettingsOpen(true);
   };
@@ -544,6 +570,50 @@ function AppInner() {
     setSettingsFocus('public-board');
     pushModalState();
     setSettingsOpen(true);
+  };
+
+  /** The guide's Show me: open the screen it talks about (the guide rings the spot). */
+  const openGuideAction = (action: GuideAction, goalId?: string) => {
+    if (action.startsWith('settings-')) {
+      setSettingsFocus(null);
+      setSettingsTab(undefined);
+      setSettingsPage(action.slice('settings-'.length) as SettingsSubPage);
+      pushModalState();
+      setSettingsOpen(true);
+      return;
+    }
+    if (action === 'exam') {
+      const goal = liveGoals.find((g) => g.id === goalId) ?? liveGoals[0];
+      handleNavigateTab('goals');
+      if (goal) openEditGoal(goal);
+      return;
+    }
+    if (action === 'plan-chapter') {
+      // The first chapter (or step) not planned yet: Plan shows on its row, inside its parent.
+      const roots = [...liveGoals.filter((g) => g.id === goalId), ...liveGoals.filter((g) => g.id !== goalId)];
+      const plannable = (node: GoalNode): GoalNode | null => {
+        for (const child of node.children) {
+          if (child.children.length > 0) {
+            const found = plannable(child);
+            if (found) return found;
+            continue;
+          }
+          const linked = child.todayTaskId ? tasks.find((t) => t.id === child.todayTaskId) : null;
+          if (!child.completed && !(linked && !isBacklogTask(linked) && !isTaskComplete(linked))) return child;
+        }
+        return null;
+      };
+      const leaf = roots.reduce<GoalNode | null>((found, root) => found ?? plannable(root), null);
+      if (leaf) jumpToGoalTask(leaf.id);
+      else handleNavigateTab('goals');
+      return;
+    }
+    if (action === 'today' || action === 'add-task') {
+      setTodaySubTab('today');
+      handleNavigateTab('tasks');
+      return;
+    }
+    handleNavigateTab(action === 'goals' ? 'goals' : action === 'calendar' ? 'calendar' : 'board');
   };
 
   const handlePushNode = (node: GoalNode) => {
@@ -647,8 +717,23 @@ function AppInner() {
     setSettingsOpen(false);
     setSettingsFocus(null);
     setSettingsTab(undefined);
+    setSettingsPage(undefined);
     if (window.history.state?.modal) window.history.back();
   }, []);
+
+  /** The guide's ‹ Guide: close what its Show me opened; a sheet's own Back then brings the guide back. */
+  const returnToGuide = () => {
+    const back = () => window.dispatchEvent(new Event('youdo-guide-return'));
+    if (settingsOpen || goalSheetOpen) {
+      if (settingsOpen) closeSettings();
+      else closeGoalSheet();
+      // Its Back normally brings the guide back; this covers a sheet with no history entry.
+      window.setTimeout(back, 600);
+      return;
+    }
+    closeTopOverlay();
+    back();
+  };
 
   /** Hold Settings, or Settings → Admin Hub. From Settings it takes over its back-button entry. */
   const openAdminHub = useCallback(() => {
@@ -1259,6 +1344,18 @@ function AppInner() {
     else openHelp();
   }, [hasSeenHelp, recoverySessionPrompt, helpOpen, openHelp, emptyWorkspace]);
 
+  // What's new waits for a quiet moment: nothing else open (the briefing, a session, a sheet).
+  useEffect(() => {
+    if (whatsNewOpen || tourOpen || helpOpen || !whatsNewDue(hasSeenHelp, readWhatsNewSeen())) return undefined;
+    let quiet = 0;
+    const timer = window.setInterval(() => {
+      const busy = showAmbient || briefingOpen || recoverySessionPrompt || sessionBootHold || Boolean(document.getElementById('overlay-root')?.childElementCount);
+      quiet = busy ? 0 : quiet + 1;
+      if (quiet >= 2) { window.clearInterval(timer); setWhatsNewOpen(true); }
+    }, 700);
+    return () => window.clearInterval(timer);
+  }, [whatsNewOpen, tourOpen, helpOpen, hasSeenHelp, showAmbient, briefingOpen, recoverySessionPrompt, sessionBootHold]);
+
   // Once a day, an anonymous "this phone opened YouDO" for the owner's Growth numbers (src/lib/appOpens.ts).
   useEffect(() => {
     const note = () => { if (document.visibilityState === 'visible') void import('./lib/appOpens').then((m) => m.noteAppOpen()).catch(() => undefined); };
@@ -1272,6 +1369,7 @@ function AppInner() {
     briefingPromptedRef.current = true;
     setHasSeenHelp(true);
     setTourOpen(false);
+    markWhatsNewSeen();
   }, [setHasSeenHelp]);
 
   useEffect(() => {
@@ -1406,7 +1504,7 @@ function AppInner() {
         <Suspense fallback={<div aria-hidden style={{ marginTop: '0.5rem', height: `calc(max(0.875rem, calc(env(safe-area-inset-top, 0px) + 0.5rem)) + ${view === 'tasks' ? 178 : 114}px)` }} />}>
           <SkyHeader
             view={view === 'goals' || view === 'calendar' || view === 'board' ? view : 'tasks'}
-            name={typeof activityUser?.user_metadata?.full_name === 'string' && activityUser.user_metadata.full_name.trim() ? activityUser.user_metadata.full_name.trim().split(/\s+/)[0] : null}
+            name={firstName}
             quote={randomQuote}
             goals={liveGoals}
             focusMs={streakByDate.get(todayISO()) ?? 0}
@@ -1970,6 +2068,7 @@ function AppInner() {
             onClose={closeSettings}
             focusSection={settingsFocus ?? undefined}
             initialTab={settingsTab}
+            initialPage={settingsPage}
             streakBarHours={streakMeta.barHours}
             onStreakBarHoursChange={setStreakBarHours}
             briefingStreak={{ current: streakStatus.current, best: streakStatus.best }}
@@ -2158,6 +2257,7 @@ function AppInner() {
       )}
 
       {tourOpen && <Suspense fallback={null}><StartTour
+        name={firstName}
         tasks={tasks}
         sessionTaskId={activeSession?.taskId}
         onAddGoal={addGoalRoot}
@@ -2166,13 +2266,33 @@ function AppInner() {
         onStartSession={startSession}
         onFinish={finishTour}
       /></Suspense>}
+      {whatsNewOpen && <Suspense fallback={null}><WhatsNew
+        name={firstName}
+        goals={liveGoals}
+        onNavigate={handleNavigateTab}
+        onEditGoal={openEditGoal}
+        onClose={closeWhatsNew}
+        onAway={(away) => { whatsNewAwayRef.current = away; }}
+      /></Suspense>}
       {/* ── Help Center Sheet ── */}
       {helpMounted && <Suspense fallback={null}><HelpCenterSheet
         open={helpOpen}
         onClose={() => {
           setHasSeenHelp(true);
           setHelpOpen(false);
+          markWhatsNewSeen();
         }}
+        name={firstName}
+        goals={liveGoals}
+        byDate={streakByDate}
+        streak={streakStatus.current}
+        barHours={streakMeta.barHours}
+        backlog={openBacklogCount}
+        reminders={reminders.length}
+        sittings={Object.values(sessionHistory).reduce((sum, list) => sum + list.length, 0)}
+        onAction={openGuideAction}
+        onAway={(away) => { helpAwayRef.current = away; }}
+        onReturn={returnToGuide}
       /></Suspense>}
       <TodayBriefingSheet
         open={briefingOpen}

@@ -1,5 +1,6 @@
 import './periodStats.css';
 import { useMemo, useState } from 'react';
+import { markTried } from '../lib/guideTried';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import Overlay from './Overlay';
 import type { GoalNode, Task, TaskSession } from '../types';
@@ -80,7 +81,7 @@ export function PeriodStatsCard(props: Data & { onOpenDay: (date: string) => voi
         You studied <b>{barLabel(props.barHours)} or more</b> (your daily bar) on <b>{now.daysAtBar} of {now.daysCounted} {now.daysCounted === 1 ? 'day' : 'days'}</b>{range.running ? ' so far' : ''}.
       </p>
       <div className="ps-foot">
-        <button type="button" onClick={() => setReview(true)}>See the {week ? 'week' : 'month'} <ChevronRight size={14} /></button>
+        <button type="button" onClick={() => { markTried('week'); setReview(true); }}>See the {week ? 'week' : 'month'} <ChevronRight size={14} /></button>
       </div>
       {review && <PeriodReview {...props} start={range} onClose={() => setReview(false)} />}
     </section>

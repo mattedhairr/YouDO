@@ -64,10 +64,24 @@ function node(title: string, createdAt: number, extra: Partial<GoalNode> = {}): 
   return { id: uid('n'), kind: 'node', title, children: [], createdAt, ...extra };
 }
 
-export function buildStarterGoal(exam: StarterExam, customTitle = '', now = Date.now()): GoalNode {
+/**
+ * The starter goal. With an exam date (YYYY-MM-DD) it is an exam goal at once:
+ * the header counts down to it and YouDO stays with it through exam day.
+ */
+export function buildStarterGoal(exam: StarterExam, customTitle = '', now = Date.now(), examDate?: string): GoalNode {
+  const goal = starterPlan(exam, customTitle, now);
+  return examDate ? { ...goal, endDate: examDate, exam: {} } : goal;
+}
+
+/** The starter goal's title, as the header will show it. */
+export function starterTitle(exam: StarterExam, customTitle = ''): string {
+  return exam === 'Other' ? customTitle.trim().slice(0, 80) || 'My goal' : PLANS[exam].title;
+}
+
+function starterPlan(exam: StarterExam, customTitle: string, now: number): GoalNode {
   const leaf = (title: string) => node(title, now, { steps: [...STUDY_STEPS], stepDone: STUDY_STEPS.map(() => false) });
   if (exam === 'Other') {
-    const title = customTitle.trim().slice(0, 80) || 'My goal';
+    const title = starterTitle(exam, customTitle);
     const steps = ['List the topics', 'Pick the first one', 'Do the first hour'];
     return {
       id: uid('g'), kind: 'goal', title, children: [node('Getting started', now, { steps, stepDone: steps.map(() => false) })], createdAt: now,

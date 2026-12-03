@@ -21,7 +21,7 @@ export default function ExamFields({ exam, onChange, examDate }: Props) {
   const unknown = on && !result;
   const resultTooEarly = Boolean(result && examDate && result < examDate);
   return (
-    <div className="bg-surface border border-subtle rounded-2xl overflow-hidden shadow-sm">
+    <div data-tour="exam-switch" className="bg-surface border border-subtle rounded-2xl overflow-hidden shadow-sm">
       <div className="flex items-center gap-3 px-3.5 py-2.5">
         <span className="w-7 h-7 rounded-lg grid place-items-center bg-primary-soft text-primary shrink-0">
           <GraduationCap size={16} />

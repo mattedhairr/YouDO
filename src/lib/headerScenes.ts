@@ -104,10 +104,11 @@ export interface SceneLand {
  * taller): bottom-aligned, zoomed in on its best part, and the sun's track,
  * which starts just behind the land so it rises and sets behind the ridges.
  */
-export function sceneLand(id: SceneId, width: number, height: number, today: boolean): SceneLand {
+export function sceneLand(id: SceneId, width: number, height: number, today: boolean, zoom = 1): SceneLand {
   const art = SCENES[id].art;
   const frame = today ? art.today : art.tab;
-  const w = width * frame.zoom;
+  // `zoom` > 1 brings the land closer in a box taller than the header (the welcome screen).
+  const w = width * frame.zoom * Math.max(1, zoom);
   const h = (w * art.height) / art.width;
   const x = -(w - width) * frame.focus;
   const y = height - h + frame.drop;

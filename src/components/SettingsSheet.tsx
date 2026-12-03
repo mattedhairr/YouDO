@@ -110,7 +110,7 @@ export type SettingsTab = 'account' | 'preferences' | 'notifications' | 'board' 
 
 /** New look: Settings opens on a list of rows (Signal-style); each row is one page. Classic Look keeps the tabs. */
 type SettingsPage = 'home' | 'account' | 'appearance' | 'notifications' | 'focus' | 'board' | 'data' | 'about';
-type SettingsSubPage = Exclude<SettingsPage, 'home'>;
+export type SettingsSubPage = Exclude<SettingsPage, 'home'>;
 const PAGE_TAB: Record<SettingsSubPage, SettingsTab> = {
   account: 'account', appearance: 'preferences', data: 'preferences', notifications: 'notifications',
   focus: 'board', board: 'board', about: 'about',
@@ -144,6 +144,8 @@ interface Props {
   onClose: () => void;
   focusSection?: 'public-board';
   initialTab?: SettingsTab;
+  /** Open straight on one page (the guide's Show me). */
+  initialPage?: SettingsSubPage;
   streakBarHours: number;
   onStreakBarHoursChange: (hours: number) => void;
   /** The current and best streak, so the briefing preview matches the real one. */
@@ -188,6 +190,7 @@ export default function SettingsSheet({
   onClose,
   focusSection,
   initialTab,
+  initialPage: startPage,
   streakBarHours,
   onStreakBarHoursChange,
   briefingStreak,
@@ -236,8 +239,8 @@ export default function SettingsSheet({
   const [reducedEffects, setReducedEffects] = useReducedEffects();
   const [{ legacyStyle, liquidGlass }, setUiPref] = useUiPrefs();
   const publicBoardRef = useRef<HTMLElement>(null);
-  const [activeTab, setActiveTab] = useState<SettingsTab>(focusSection === 'public-board' ? 'board' : (initialTab ?? 'account'));
-  const [page, setPage] = useState<SettingsPage>(() => initialPage(focusSection, initialTab));
+  const [activeTab, setActiveTab] = useState<SettingsTab>(focusSection === 'public-board' ? 'board' : startPage ? PAGE_TAB[startPage] : (initialTab ?? 'account'));
+  const [page, setPage] = useState<SettingsPage>(() => startPage ?? initialPage(focusSection, initialTab));
   const [ambientAutoOpen, setAmbientAutoOpenState] = useState(ambientAutoOpenEnabled);
   const [ambientSky, setAmbientSkyState] = useState(ambientSkyEnabled);
   const [ambientPlanet, setAmbientPlanetState] = useState(ambientPlanetEnabled);
@@ -392,10 +395,10 @@ export default function SettingsSheet({
       setTrashRestoreError(null);
       setStreakBarHelpOpen(false);
       setHighlightBoard(false);
-      setActiveTab(initialTab ?? 'account');
-      setPage(initialPage(undefined, initialTab));
+      setActiveTab(startPage ? PAGE_TAB[startPage] : (initialTab ?? 'account'));
+      setPage(startPage ?? initialPage(undefined, initialTab));
     }
-  }, [open, initialTab]);
+  }, [open, initialTab, startPage]);
 
   useEffect(() => {
     if (!open || !user || !restoreOpen) return;
