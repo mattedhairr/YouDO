@@ -121,7 +121,7 @@ Whenever `docs/screenshots/` changes, after the release is merged:
 
 Orion has no limit on the number (some listings carry dozens), but its home page shows only the first one or two, so put the most striking first.
 
-Last set (2026-11-28, RookieEnough/Orion-Data#3561, replacing #3499): the captioned store set, eleven, pinned to ce2cba0 (the `store-screenshots` commit, pushed ahead of a release and merged into `fixes`, so it reaches `main` with the next release; keep that branch until then), in this order: `store/00-banner.jpg`, then `store/01` to `store/10`. Before it (#3499): eight plain screens pinned to 25a3fb2.
+Last set (2026-12-04, sent from the Orion app; its issue on RookieEnough/Orion-Data had not appeared yet): fourteen, pinned to 92333de1ec46d4ef346bc3bdb7271b59d58c8ce0 (the v9.5.0 merge), in this order: `store/00-banner.jpg`, `store/11` to `store/13` (Make it), then `store/01` to `store/10`. Before it (2026-11-28, #3561, replacing #3499): the captioned store set, eleven, pinned to ce2cba0 (the `store-screenshots` commit, pushed ahead of a release and merged into `fixes`, so it reaches `main` with the next release; keep that branch until then), in this order: `store/00-banner.jpg`, then `store/01` to `store/10`. Before it (#3499): eight plain screens pinned to 25a3fb2.
 
 ### CHANGELOG entry template
 
