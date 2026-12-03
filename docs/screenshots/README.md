@@ -4,7 +4,7 @@ All of them use made-up people and data.
 
 | Folder | What | Used by |
 |---|---|---|
-| `store/` | The store set: a banner (`00-banner.jpg`, 1600 × 1280) and ten captioned pictures (1080 × 1920) in four chapters: Plan (01–03), Focus (04–05), Together (06–09), Yours (10). | README, Orion Store (addresses pinned to a commit) |
+| `store/` | The store set: a banner (`00-banner.jpg`, 1600 × 1280) and thirteen captioned pictures (1080 × 1920) in five chapters: Plan (01–03), Focus (04–05), Together (06–09), Yours (10), Make it (11–13: exam day, the journey poster, success stories). | README, Orion Store (addresses pinned to a commit) |
 | `app/` | Plain screens of the app in a phone frame (720 px wide), the material the store set is made from. | Reference, and any store that wants plain screenshots |
 | `v7-classic/` | The Classic Look from v7. | README (Classic Look link) |
 

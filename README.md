@@ -37,6 +37,10 @@ UPSC, JEE, NEET, GATE, CAT, government exams, university entrances, and every se
 <img src="docs/screenshots/store/08-together-share.jpg" width="160" alt="Together: share a goal tree with a friend" />
 <img src="docs/screenshots/store/09-together-exam-room.jpg" width="160" alt="Together: your exam’s community room and the public Board" />
 <img src="docs/screenshots/store/10-yours-place.jpg" width="160" alt="Yours: three scenes and their colours" />
+<br />
+<img src="docs/screenshots/store/11-make-exam-day.jpg" width="160" alt="Make it: exam day, covered, with cards the evening before, that morning and after" />
+<img src="docs/screenshots/store/12-make-poster.jpg" width="160" alt="Make it: a gold journey poster with your rank and hours" />
+<img src="docs/screenshots/store/13-make-stories.jpg" width="160" alt="Make it: success stories with plans you can copy" />
 
 </div>
 
@@ -194,6 +198,19 @@ Signed-in users get a private space next to the public Board:
 
 Set your own **profile photo** (moved and zoomed to fit, kept small), and Founding Backers wear a gold ring wherever their picture shows. Chats read like a messenger: one person's messages group together with their picture and name, the time sits inside the bubble, and in your exam hashtag room the people button shows who's in it, so you can add them as friends. Type @ there to mention someone: a list of the room's people opens, recent writers first, the name shows in your accent colour and they get a notification (in General an @name is just text).
 
+### Exam day, your result, and stories that help the next aspirant
+
+Turn on **This is an exam** on a goal and give it the exam date (and the result date, or "Not known yet"). The goal shows "Exam 23 May · Result 14 Jun", and YouDO stays with you through it:
+
+- **The evening before**: your hours, the days you studied and your best streak for that goal, and a reminder to sleep early.
+- **Exam morning**: "All the best". That evening and the next day: **How did it go?**
+- **Result day**: tell YouDO **I made it**, **Not this time** or **Not out yet** (with no result date, YouDO asks again every 2 weeks). Each moment is a small card on Today and a notification, even with YouDO closed.
+- **Finished goals**: once the result is in, the goal leaves Goals, Today, the countdown and the widgets, and moves to **🏁 Finished goals**; its hours stay in every stat. Inside it, the **Exam journey** shows each step and what is left to do.
+- **The journey poster**: made it? Make a gold medal poster with your rank (or "I made it"), your name, your hours and a line in your words. Save it to Photos or share it.
+- **Success stories** (Hub → 🏆 Success stories): share your story, your rank and, if you like, your plan as a template (titles and steps only, never dates, hours or notes). The YouDO team checks the result screenshot before anything is shown (the screenshot is deleted after checking) and marks the rank **✓ Rank checked**. Read how others did it, their hours and streaks, open their plan as a tree, and tap **Use this plan** to copy it to your Goals.
+
+If it was not this time, YouDO shows what your hours say (your best time of day, the part you studied least) and helps you start a new plan.
+
 ### Make it yours
 
 <p>
@@ -226,7 +243,7 @@ Use YouDO without an account (**Continue offline**), or sign in for cloud backup
 
 ## Get YouDO
 
-New here? A four-step tour picks your exam, builds a starter plan with subjects and chapters, puts the first chapter on today and starts your first focus session. Skip it any time; the full guide stays in Settings.
+New here? A short tour under your own sky picks your exam and its date, builds a sample plan with the usual subjects and chapters (yours to change), puts the first chapter on today, starts your first focus session and shows the road to exam day. Skip it any time. The full guide sits behind the **YouDO logo**: it speaks about your own plan and numbers, and each **Show me** takes you to the real place. After an update, **What's new** shows the new features once.
 
 ### Install the Android APK
 

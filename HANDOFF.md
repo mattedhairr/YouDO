@@ -4,7 +4,9 @@ Last updated **2026-12-01**, just after releasing **v9.4.0** (versionCode 108, "
 
 ---
 
-## The next release (on `fixes`, not committed yet)
+## v9.5.0 (versionCode 109, "Exam Day and Beyond"): what it contains
+
+Released from `fixes` without a full phone test, by the owner's choice (parts were tried on the phone from test APK #358); the phone checks below come next. Store pictures 11–13 (Make it) added to `docs/screenshots/store/` and the README.
 
 **Admin Hub: clearer Today and a new Growth** (asked for by the owner, mocked through several rounds and chosen: `docs/mocks/growth-full.png`, `growth-tiles.png`, local).
 - **Today:** the long line under the four numbers is gone; each number has its own small print (so far today · N studied today · N confirmed · no account). Nothing is compared while today is still going.
