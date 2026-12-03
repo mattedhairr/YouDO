@@ -7,10 +7,12 @@ import { useUiPrefs } from '../hooks/useUiPrefs';
 import { cardKey, clockNow, examStats, hoursLabel, hoursSay, notOutYet, pickExamCard, type ExamMoment, type ExamStats } from '../lib/exam';
 import Overlay from './Overlay';
 import { useGoalStreak } from '../hooks/useGoalStreak';
+import { useMyStory } from './stories/useMyStory';
 import './examToday.css';
 
 const SupportSheet = lazy(() => import('./SupportSheet'));
 const PosterSheet = lazy(() => import('./PosterSheet'));
+const ShareStorySheet = lazy(() => import('./stories/ShareStorySheet'));
 
 const CLOSED_KEY = 'youdo-exam-cards-closed-v1';
 
@@ -322,6 +324,9 @@ function MadeSheet({ goal, name, stats, onDone }: { goal: GoalNode; name: string
   const { streak } = useGoalStreak(goal, clockNow().today);
   const [supportOpen, setSupportOpen] = useState(false);
   const [posterOpen, setPosterOpen] = useState(false);
+  const [storyOpen, setStoryOpen] = useState(false);
+  const { user } = useAuth();
+  const { story } = useMyStory(goal.id, user?.id);
   const posterSaved = Boolean(goal.exam?.poster?.savedAt);
   const [thanked, setThanked] = useState(false);
   const facts = [
@@ -339,16 +344,28 @@ function MadeSheet({ goal, name, stats, onDone }: { goal: GoalNode; name: string
         <span className="exam-option-text"><b>Journey poster</b><small>Your hours on one picture, to save or share</small></span>
         {posterSaved ? <span className="exam-tick" aria-label="Done"><Check size={13} /></span> : <ChevronRight size={16} className="text-content-muted" />}
       </button>
+      {story !== undefined && (
+        <button type="button" className="exam-option" onClick={() => setStoryOpen(true)} disabled={Boolean(story && story.status !== 'expired')}>
+          <span className="exam-option-icon" aria-hidden>🏆</span>
+          <span className="exam-option-text"><b>Share your story</b><small>{story && story.status !== 'expired' ? 'Sent to YouDO. See it in the Exam journey.' : 'It could help someone just starting'}</small></span>
+          {story && story.status !== 'expired' ? <span className="exam-tick" aria-label="Done"><Check size={13} /></span> : <ChevronRight size={16} className="text-content-muted" />}
+        </button>
+      )}
       <button type="button" className="exam-option" onClick={() => setSupportOpen(true)}>
         <span className="exam-option-icon" aria-hidden>🧡</span>
         <span className="exam-option-text"><b>Thank YouDO</b><small>Become a Founding Backer, if YouDO helped</small></span>
         {thanked ? <span className="exam-tick" aria-label="Done"><Check size={13} /></span> : <ChevronRight size={16} className="text-content-muted" />}
       </button>
       <button type="button" className="exam-btn is-primary is-wide" onClick={onDone}>Done</button>
-      <p className="exam-note">It stays under Goals, in Finished goals. The poster waits in its Exam journey too.</p>
+      <p className="exam-note">It stays under Goals, in Finished goals. The poster and your story wait in its Exam journey too.</p>
       {posterOpen && (
         <Suspense fallback={null}>
           <PosterSheet goal={goal} onClose={() => setPosterOpen(false)} />
+        </Suspense>
+      )}
+      {storyOpen && story !== undefined && (
+        <Suspense fallback={null}>
+          <ShareStorySheet goal={goal} story={story} onClose={() => setStoryOpen(false)} />
         </Suspense>
       )}
       {supportOpen && (

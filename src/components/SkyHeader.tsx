@@ -37,6 +37,7 @@ import Overlay from './Overlay';
 import SkyWeather from './SkyWeather';
 import { sunAltitude, type SunDay } from '../lib/sunPath';
 import { hapticTick } from '../lib/haptics';
+import { requestOpenStories } from './stories/openStories';
 import './skyHeader.css';
 
 export type SkyHeaderView = 'tasks' | 'goals' | 'calendar' | 'board';
@@ -803,6 +804,11 @@ export default function SkyHeader({ view, name, quote, goals, focusMs, yesterday
               {!today && subtitle && <span className="sky-sub">{subtitle}</span>}
             </div>
             {countdown}
+            {view === 'board' && (
+              <button type="button" className="sky-stories" onClick={requestOpenStories}>
+                <span aria-hidden>🏆</span> Success stories
+              </button>
+            )}
           </div>
           {today && quote && (
             <div className={`sky-quote ${quoteOpen ? 'is-open' : ''}`}>

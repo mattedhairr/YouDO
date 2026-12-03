@@ -365,7 +365,8 @@ export default function GoalView({ pathIds, setPathIds, highlightNodeId, onAddCh
 
   const pinned = useMemo(() => {
     const acc: { node: GoalNode; path: GoalNode[] }[] = [];
-    for (const root of goals) collectPinned(root, acc, []);
+    // A finished exam goal (and anything inside it) leaves Pinned, as it leaves Goals.
+    for (const root of goals) if (!examDone(root)) collectPinned(root, acc, []);
     return acc;
   }, [goals]);
 

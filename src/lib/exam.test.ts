@@ -199,4 +199,20 @@ describe('examJourney', () => {
     expect(states(examJourney(upsc({ outcome: 'missed', felt: 'tough', doneAt }), '2027-07-01'))).toEqual(['exam:done', 'felt:done', 'result:done', 'plan:now!']);
     expect(states(examJourney(upsc({ outcome: 'missed', doneAt }), '2027-07-01', true))).toEqual(['exam:done', 'felt:done', 'result:done', 'plan:done']);
   });
+
+  it('after I made it, the poster and the success story can each be done in any order', () => {
+    const doneAt = new Date(2027, 5, 30, 10).getTime();
+    const share = { done: false, detail: 'Share how you did it', short: 'waiting', actionable: true };
+    const both = examJourney(upsc({ outcome: 'made', felt: 'okay', doneAt }), '2027-07-01', false, share);
+    expect(states(both)).toEqual(['exam:done', 'felt:done', 'result:done', 'poster:now!', 'story:later!']);
+    expect(journeyWaiting(both!)).toBe(2);
+    const checking = { done: false, detail: 'Sent · YouDO is checking it', short: 'sent', actionable: false };
+    expect(states(examJourney(upsc({ outcome: 'made', felt: 'okay', doneAt }), '2027-07-01', false, checking))).toEqual(['exam:done', 'felt:done', 'result:done', 'poster:now!', 'story:later']);
+    const live = { done: true, detail: 'Published', short: 'live', actionable: false };
+    const posterSaved = { outcome: 'made' as const, felt: 'okay' as const, doneAt, poster: { savedAt: doneAt } };
+    expect(states(examJourney(upsc(posterSaved), '2027-07-02', false, live))).toEqual(['exam:done', 'felt:done', 'result:done', 'poster:done', 'story:done']);
+    // Signed out (no story step) and after "Not this time": no story step.
+    expect(states(examJourney(upsc(posterSaved), '2027-07-02', false, null))).toEqual(['exam:done', 'felt:done', 'result:done', 'poster:done']);
+    expect(examJourney(upsc({ outcome: 'missed', doneAt }), '2027-07-01', false, share)?.some((s) => s.id === 'story')).toBe(false);
+  });
 });

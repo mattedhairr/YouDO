@@ -13,6 +13,7 @@ import AdminEmail from './AdminEmail';
 import { queueCounts } from './adminHubShared';
 import type { AdminHubData } from './useAdminHubData';
 import type { AdminRole } from '../../lib/adminHub';
+import type { AdminStory } from '../../lib/successStories';
 
 // Made-up people and messages.
 function hub(role: AdminRole): AdminHubData {
@@ -39,6 +40,9 @@ function hub(role: AdminRole): AdminHubData {
     update: null,
     updateReplies: [],
     pendingBackers: 2,
+    stories: [],
+    storyTags: [],
+    storyError: '',
     growth: role === 'owner' ? {
       accounts: 222, confirmed: 191, started: 40, cameBack: 10, active7d: 9, active30d: 21, new7d: 14, new7dConfirmed: 9, studyingNow: 3,
       weeks: [{ week: '2026-11-17', signups: 14, confirmed: 9, started: 4, cameBack: 1, deleted: 0, active7d: 3 }],
@@ -60,13 +64,23 @@ const refresh = async () => {};
 
 describe('the Admin Hub', () => {
   it('counts a message reported twice once, and backer claims only for the owner', () => {
-    expect(queueCounts(hub('owner'))).toEqual({ reports: 1, hashtags: 0, appeals: 1, backers: 2, all: 4 });
-    expect(queueCounts(hub('admin'))).toEqual({ reports: 1, hashtags: 0, appeals: 1, backers: 0, all: 2 });
+    expect(queueCounts(hub('owner'))).toEqual({ reports: 1, hashtags: 0, appeals: 1, backers: 2, stories: 0, all: 4 });
+    expect(queueCounts(hub('admin'))).toEqual({ reports: 1, hashtags: 0, appeals: 1, backers: 0, stories: 0, all: 2 });
+  });
+
+  it('counts success stories to check and replies, never those waiting on the person', () => {
+    const story = (id: string, status: AdminStory['status'], fromStaff: boolean[]) => ({
+      id, userId: 'u' + id, firstName: 'Rohan', exam: 'UPSC', backer: false, focusMinutes: 0, days: 0, bestStreak: 0, streakMinBar: null, streakMaxBar: null, line: '',
+      rankChecked: false, planUses: 0, tags: [], publishedAt: '', mine: false, proofs: [], status, hidden: false, updatedAt: '',
+      messages: fromStaff.map((staff, i) => ({ id: i, fromStaff: staff, kind: staff ? 'ask' as const : 'reply' as const, body: '', reasons: [], at: '' })),
+    });
+    const data = { ...hub('admin'), stories: [story('1', 'waiting', []), story('2', 'waiting', [true, false]), story('3', 'asked', [true]), story('4', 'published', [])] };
+    expect(queueCounts(data)).toMatchObject({ stories: 2, all: 4 });
   });
 
   it('shows the Inbox with two clear choices on each card, and more behind •••', () => {
     const html = renderToStaticMarkup(createElement(AdminQueue, {
-      data: hub('admin'), filter: 'all', onFilter: noop, onRefresh: refresh, onOpenBackers: noop, onOpenPerson: noop,
+      data: hub('admin'), filter: 'all', onFilter: noop, onRefresh: refresh, onOpenBackers: noop, onOpenPerson: noop, onOpenStories: noop,
     }));
     expect(html).toContain('Free PYQ pdfs here');
     expect(html).toContain('quickmarks');
@@ -83,7 +97,7 @@ describe('the Admin Hub', () => {
 
   it('gives the owner the backer claims in the queue', () => {
     const html = renderToStaticMarkup(createElement(AdminQueue, {
-      data: hub('owner'), filter: 'all', onFilter: noop, onRefresh: refresh, onOpenBackers: noop, onOpenPerson: noop,
+      data: hub('owner'), filter: 'all', onFilter: noop, onRefresh: refresh, onOpenBackers: noop, onOpenPerson: noop, onOpenStories: noop,
     }));
     expect(html).toContain('Claims 2');
     expect(html).toContain('Backer claims');

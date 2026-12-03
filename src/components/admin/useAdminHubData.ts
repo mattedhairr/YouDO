@@ -10,6 +10,8 @@ import { fetchUpdateReplies, fetchUpdateState, type UpdateReply, type UpdateStat
 import { fetchPendingHubBackers } from '../../lib/backers';
 import { dismissAdminNotification } from '../../lib/notifications';
 import { can, fetchAdminRole, fetchGrowth, fetchNames, type AdminRole, type GrowthReport } from '../../lib/adminHub';
+import { loadAdminStories } from '../../lib/successStoriesApi';
+import type { AdminStory, StoryTag } from '../../lib/successStories';
 
 export interface AdminHubData {
   context: CommunityContext;
@@ -30,6 +32,10 @@ export interface AdminHubData {
   pendingBackers: number;
   growth: GrowthReport | null;
   growthError: string;
+  /** Success stories: requests, published ones and the tags. */
+  stories: AdminStory[];
+  storyTags: StoryTag[];
+  storyError: string;
   names: Map<string, string>;
 }
 
@@ -61,7 +67,7 @@ export function useAdminHubData(userId: string) {
         return;
       }
       const owner = can(effectiveRole, 'growth');
-      const [admin, activity, hashtagRequests, hashtags, quotes, update, updateReplies, backers, growth] = await Promise.all([
+      const [admin, activity, hashtagRequests, hashtags, quotes, update, updateReplies, backers, growth, stories] = await Promise.all([
         fetchAdminCommunity(context.dayKey),
         fetchCommunityActivity(),
         fetchAdminHashtagRequests(),
@@ -71,6 +77,7 @@ export function useAdminHubData(userId: string) {
         owner ? fetchUpdateReplies() : Promise.resolve([] as UpdateReply[]),
         owner ? fetchPendingHubBackers() : Promise.resolve([]),
         owner ? attempt(fetchGrowth(), null as GrowthReport | null) : Promise.resolve({ value: null, error: '' }),
+        attempt(loadAdminStories(), { stories: [] as AdminStory[], tags: [] as StoryTag[] }),
       ]);
       const reportMessages = await fetchReportedMessages(admin.reports.map((report) => report.messageId));
       const names = await fetchNames([
@@ -89,6 +96,7 @@ export function useAdminHubData(userId: string) {
         quotes: quotes.value, quoteError: quotes.error,
         update, updateReplies, pendingBackers: backers.length,
         growth: growth.value, growthError: growth.error,
+        stories: stories.value.stories, storyTags: stories.value.tags, storyError: stories.error,
         names,
       });
       setError('');
@@ -119,6 +127,6 @@ function emptyData(context: CommunityContext): AdminHubData {
   return {
     context, role: null, activity: null, reports: [], reportMessages: [], appeals: [], members: [], audit: [],
     hashtagRequests: [], hashtags: [], hashtagError: '', quotes: [], quoteError: '', update: null, updateReplies: [],
-    pendingBackers: 0, growth: null, growthError: '', names: new Map(),
+    pendingBackers: 0, growth: null, growthError: '', stories: [], storyTags: [], storyError: '', names: new Map(),
   };
 }

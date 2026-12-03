@@ -200,7 +200,7 @@ export function clockNow(now = new Date()): { today: string; hour: number } {
 
 /* ─── Exam journey (the timeline inside an exam goal) ───────────────────── */
 
-export type JourneyStepId = 'exam' | 'felt' | 'result' | 'poster' | 'plan';
+export type JourneyStepId = 'exam' | 'felt' | 'result' | 'poster' | 'story' | 'plan';
 
 export interface JourneyStep {
   id: JourneyStepId;
@@ -223,13 +223,17 @@ const long = (iso: string) => `${short(iso)} ${iso.slice(0, 4)}`;
  * The steps of an exam goal from its exam day on: the exam, how it went (told
  * or skipped), the result, and after "Not this time" a new plan (ticked once
  * a newer goal exists). Only the first step waiting can be acted on, and the
- * result only once it is out. Null before the exam day or for a non-exam goal.
+ * result only once it is out; after I made it, the poster and the success
+ * story can each be done in any order. `story` is that story's step (null when
+ * it can't be shared: signed out or not loaded). Null before the exam day or
+ * for a non-exam goal.
  */
-export function examJourney(goal: Pick<GoalNode, 'endDate' | 'exam'>, today: string, newerGoal = false): JourneyStep[] | null {
+export function examJourney(goal: Pick<GoalNode, 'endDate' | 'exam'>, today: string, newerGoal = false,
+  story: { done: boolean; detail: string; short: string; actionable: boolean } | null = null): JourneyStep[] | null {
   const examDay = isoOf(goal.endDate);
   const exam = goal.exam;
   if (!exam || !examDay || (today < examDay && !exam.outcome)) return null;
-  type Raw = { id: JourneyStepId; done: boolean; detail: string; short: string; ready?: boolean };
+  type Raw = { id: JourneyStepId; done: boolean; detail: string; short: string; ready?: boolean; free?: boolean };
   const raw: Raw[] = [{ id: 'exam', done: true, detail: long(examDay), short: short(examDay) }];
   const felt = exam.felt ? FELT_LABEL[exam.felt] : exam.outcome ? 'Not told' : null;
   raw.push({ id: 'felt', done: Boolean(felt), detail: felt ?? 'Just for you. It helps YouDO on result day.', short: felt ?? 'waiting', ready: true });
@@ -240,7 +244,8 @@ export function examJourney(goal: Pick<GoalNode, 'endDate' | 'exam'>, today: str
     if (made) {
       const saved = exam.poster?.savedAt;
       const on = saved ? short(localISODate(new Date(saved))) : '';
-      raw.push({ id: 'poster', done: Boolean(saved), detail: saved ? `Saved · ${on}` : 'Your hours on one picture, to save or share', short: saved ? 'saved' : 'waiting', ready: true });
+      raw.push({ id: 'poster', done: Boolean(saved), detail: saved ? `Saved · ${on}` : 'Your hours on one picture, to save or share', short: saved ? 'saved' : 'waiting', ready: true, free: true });
+      if (story) raw.push({ id: 'story', done: story.done, detail: story.detail, short: story.short, ready: story.actionable, free: true });
     }
     if (!made) raw.push({ id: 'plan', done: newerGoal, detail: newerGoal ? 'Started' : 'A fresh goal, when you\'re ready', short: newerGoal ? 'started' : 'waiting', ready: true });
   } else {
@@ -254,8 +259,13 @@ export function examJourney(goal: Pick<GoalNode, 'endDate' | 'exam'>, today: str
     raw.push({ id: 'result', done: false, detail, short: isDue ? 'waiting' : short(due), ready: isDue });
   }
   let seenNow = false;
-  return raw.map(({ id, done, detail, short: line, ready }): JourneyStep => {
+  return raw.map(({ id, done, detail, short: line, ready, free }): JourneyStep => {
     if (done) return { id, state: 'done', detail, short: line, actionable: false };
+    if (free) {
+      const state = seenNow ? 'later' : 'now';
+      seenNow = true;
+      return { id, state, detail, short: line, actionable: Boolean(ready) };
+    }
     const state = seenNow ? 'later' : 'now';
     const actionable = !seenNow && Boolean(ready);
     seenNow = true;
@@ -263,5 +273,5 @@ export function examJourney(goal: Pick<GoalNode, 'endDate' | 'exam'>, today: str
   });
 }
 
-/** How many steps can be done now (0 or 1): the folded line's "1 step waiting". */
+/** How many steps can be done now: the folded line's "1 step waiting". */
 export const journeyWaiting = (steps: JourneyStep[]) => steps.filter((s) => s.actionable).length;

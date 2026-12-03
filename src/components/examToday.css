@@ -336,7 +336,9 @@
 .exam-step-text > span { display: block; margin-top: 1px; font-size: 11.5px; line-height: 1.35; color: var(--text-secondary); }
 .exam-step.is-later .exam-step-text b,
 .exam-step.is-later .exam-step-text > span { color: var(--text-muted); }
-.exam-step-actions { display: flex; gap: 6px; margin-top: 7px; }
+.exam-step-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+.exam-btn.is-danger { color: var(--error); }
+.exam-step-error { display: block; margin-top: 5px; font-size: 11.5px; color: var(--error); }
 .exam-step-actions .exam-btn { height: 32px; padding: 0 12px; font-size: 12px; border-radius: 10px; }
 
 /* The daily bar over the goal's dates, under the Exam journey. */
