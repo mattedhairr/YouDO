@@ -199,10 +199,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       resetVisitSnapshotFreeze();
       // Stop this account's pushes reaching the device while the session can still delete its row.
       await releasePushToken(accountId);
+      // The same for the widgets' key, which lets a widget session light this account's room dot.
+      const widgets = await import('../lib/homeWidgets').catch(() => null);
+      await widgets?.forgetWidgetKey().catch(() => undefined);
       const { error } = await supabase.auth.signOut({ scope: 'local' });
-      if (error) throw error;
+      if (error) {
+        // Still signed in: the widgets keep their key.
+        void widgets?.syncWidgetKey(accountId).catch(() => undefined);
+        throw error;
+      }
       if (accountSwitchVersion.current !== switchVersion) throw new Error('Account changed during sign-out. The device workspace was kept for safety.');
       setUser(null);
+      // The home-screen widgets stop showing this account's plan, focus and rooms.
+      void widgets?.clearWidgets().catch(() => undefined);
       if (before) {
         try {
           finishAccountSignOut(before);
@@ -292,6 +301,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       finishAccountSignOut(before);
       void clearSyncBases();
       setUser(null);
+      // The widgets forget the deleted account's key (the server's copy went with it) and its plan.
+      void import('../lib/homeWidgets').then((widgets) => widgets.forgetWidgetKey().finally(() => widgets.clearWidgets())).catch(() => undefined);
       return { ok: true };
     } catch (err) {
       return {

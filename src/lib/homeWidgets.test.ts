@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GoalNode, Task } from '../types';
-import { avatarColor, parseWidgetActions, widgetAccent, widgetBacklogTasks, widgetFocus, widgetGoals, widgetRooms, widgetStreak, widgetTodayTasks, widgetUpcomingTasks } from './homeWidgets';
+import { avatarColor, parseWidgetActions, signedOutWidgetSnapshot, widgetAccent, widgetBacklogTasks, widgetFocus, widgetGoals, widgetRooms, widgetStreak, widgetTodayTasks, widgetUpcomingTasks } from './homeWidgets';
 
 const task = (id: string, order: number, extra: Partial<Task> = {}): Task => ({
   id, title: `Task ${id}`, description: '', priority: 'medium', targetDate: '2026-10-28', deadline: null,
@@ -171,5 +171,16 @@ describe('parseWidgetActions', () => {
       { type: 'open', kind: 'room', id: 'r1' }, { type: 'open', kind: 'board', id: 'x' }, { type: 'open', kind: 'goal' },
     ])).toEqual([{ type: 'stop', taskId: 'b' }, { type: 'open', kind: 'room', id: 'r1' }]);
     expect(parseWidgetActions(undefined)).toEqual([]);
+  });
+});
+
+describe('signedOutWidgetSnapshot', () => {
+  it('shows nothing of the account, and clears its rooms rather than keeping them', () => {
+    const snapshot = signedOutWidgetSnapshot({ light: '#111111', dark: '#eeeeee' }, '2026-12-05');
+    expect(snapshot).toMatchObject({ date: '2026-12-05', today: [], upcoming: [], backlog: [], todayDone: 0, goals: [], rooms: [] });
+    expect(snapshot.rooms).not.toBeNull();
+    expect(snapshot.focus).toEqual({ todayMs: 0, avgMs: 0, bestMs: 0, bestDate: null, barMs: 0 });
+    expect(snapshot.streak).toEqual({ days: 0, save: null });
+    expect(snapshot.accent).toEqual({ light: '#111111', dark: '#eeeeee' });
   });
 });

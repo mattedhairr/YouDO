@@ -4,6 +4,10 @@ Last updated **2026-12-04**, just after releasing **v9.5.0** (versionCode 109, "
 
 ---
 
+## The next release (on `fixes`, not committed yet)
+
+**Widgets forget the account on sign-out** (reported by the owner on the phone: after signing out, Dashboard and Room still showed the plan, focus and room with Anjali; there since the widgets were built). Sign-out now removes this phone's widget key from the account while the session can still do it (so a widget session no longer lights that account's room dot; put back if the sign-out fails), then sends the widgets an empty snapshot: no tasks, focus, streak, goals, and an empty room list (null would keep the old rooms). Deleting the account does the same. `signedOutWidgetSnapshot`, `forgetWidgetKey`, `clearWidgets` in `src/lib/homeWidgets.ts` (tested), called from `signOut` and `deleteAccount` in `src/contexts/AuthContext.tsx` (loaded only then, so the first screen is unchanged). No Java or server change. **Phone check:** sign out: Dashboard shows Nothing scheduled with 0m and no streak, Room says No rooms yet; sign in again: both fill back.
+
 ## v9.5.0 (versionCode 109, "Exam Day and Beyond"): what it contains
 
 Released from `fixes` without a full phone test, by the owner's choice (parts were tried on the phone from test APK #358); the phone checks below come next. Store pictures 11–13 (Make it) added to `docs/screenshots/store/` and the README.
