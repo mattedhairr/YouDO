@@ -8,8 +8,10 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
+import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.Icon;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -22,6 +24,7 @@ import android.widget.RemoteViews;
 import androidx.annotation.ColorRes;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.ColorUtils;
+import java.io.ByteArrayOutputStream;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.HashMap;
@@ -202,6 +205,42 @@ final class HomeWidgets {
         return (ctx.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
     }
 
+    /**
+     * The Dashboard's dials for both looks, {light, dark}. Both pictures go to
+     * the widget and its layout shows the one for the phone's mode
+     * (layout-night/widget_dial_pair.xml), so switching dark and light needs
+     * no redraw: a picture drawn for one mode stayed in it until YouDO opened.
+     */
+    private static ArcPainter.Palette[] dialPalettes(Context ctx, int[] accent) {
+        return new ArcPainter.Palette[] { palette(inMode(ctx, false), accent), palette(inMode(ctx, true), accent) };
+    }
+
+    private static Context inMode(Context ctx, boolean night) {
+        Configuration config = new Configuration(ctx.getResources().getConfiguration());
+        config.uiMode = (config.uiMode & ~Configuration.UI_MODE_NIGHT_MASK)
+            | (night ? Configuration.UI_MODE_NIGHT_YES : Configuration.UI_MODE_NIGHT_NO);
+        return ctx.createConfigurationContext(config);
+    }
+
+    /** A dial drawn with one look's colours. */
+    private interface Dial {
+        Bitmap draw(ArcPainter.Palette palette);
+    }
+
+    /** Both looks of a dial, sent as PNGs so the pair stays small enough for the widget. */
+    private static void setDial(RemoteViews views, Dial dial, ArcPainter.Palette[] palettes) {
+        views.setImageViewIcon(R.id.day_arc, png(dial.draw(palettes[0])));
+        views.setImageViewIcon(R.id.day_arc_night, png(dial.draw(palettes[1])));
+    }
+
+    private static Icon png(Bitmap bitmap) {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        bitmap.compress(Bitmap.CompressFormat.PNG, 100, out);
+        bitmap.recycle();
+        byte[] data = out.toByteArray();
+        return Icon.createWithData(data, 0, data.length);
+    }
+
     /** The drawn parts (arc, gauge, lines) in the phone's current mode; they redraw with the widget. */
     private static ArcPainter.Palette palette(Context ctx, int[] accent) {
         return new ArcPainter.Palette(
@@ -259,7 +298,7 @@ final class HomeWidgets {
         JSONArray goals = list(snapshot, "goals");
         int done = snapshot == null ? 0 : snapshot.optInt("todayDone");
         int[] accent = accent(snapshot);
-        ArcPainter.Palette palette = palette(ctx, accent);
+        ArcPainter.Palette[] palette = dialPalettes(ctx, accent);
         // The dials get what the header, card and chips leave of the widget, less a
         // margin (drawn too tall they are shrunk to fit, under a caption that is
         // not), and only the height they need at this width; the card takes the
@@ -335,13 +374,13 @@ final class HomeWidgets {
 
     /** Scheduled or Backlog: a segment per task, the card in front in the strip. */
     private static JSONObject taskView(Context ctx, RemoteViews views, int widgetId, JSONObject snapshot, JSONArray cards,
-                                       int done, boolean backlog, int[] accent, ArcPainter.Palette palette, int[] arc) {
+                                       int done, boolean backlog, int[] accent, ArcPainter.Palette[] palette, int[] arc) {
         int n = cards.length();
         int index = clamp(HomeWidgetStore.index(ctx, widgetId), n);
         int[] segments = segments(backlog, backlog ? 0 : done, n, index);
         long[] focusToday = focusToday(snapshot, 0);
-        views.setImageViewBitmap(R.id.day_arc, ArcPainter.dayArc(arc[0], arc[1], segments, -1, share(focusToday), dayLeftShare(),
-            readings(focusToday, false), palette));
+        setDial(views, p -> ArcPainter.dayArc(arc[0], arc[1], segments, -1, share(focusToday), dayLeftShare(),
+            readings(focusToday, false), p), palette);
         String where = n > 0 ? " · " + (index + 1) + " OF " + n : "";
         views.setTextViewText(R.id.day_title, (backlog ? "TODAY · BACKLOG" : "TODAY") + where);
         color(ctx, views, R.id.day_title, "setTextColor", R.color.widget_text2);
@@ -475,7 +514,7 @@ final class HomeWidgets {
 
     /** Goal: the gauge, days left, and your focus today, over the last 30 days and on the best of them. */
     private static JSONObject goalView(Context ctx, RemoteViews views, int widgetId, JSONObject snapshot, JSONArray goals,
-                                       ArcPainter.Palette palette, int[] arc) {
+                                       ArcPainter.Palette[] palette, int[] arc) {
         int n = goals.length();
         int index = clamp(HomeWidgetStore.index(ctx, widgetId), n);
         JSONObject goal = goals.optJSONObject(index);
@@ -483,8 +522,8 @@ final class HomeWidgets {
         int pct = Math.max(0, Math.min(100, goal.optInt("pct")));
         String title = goal.optString("title");
         long[] focusToday = focusToday(snapshot, 0);
-        views.setImageViewBitmap(R.id.day_arc, ArcPainter.gauge(arc[0], arc[1], pct / 100f, share(focusToday), dayLeftShare(),
-            readings(focusToday, false), palette));
+        setDial(views, p -> ArcPainter.gauge(arc[0], arc[1], pct / 100f, share(focusToday), dayLeftShare(),
+            readings(focusToday, false), p), palette);
         views.setTextViewText(R.id.day_title, "GOAL · " + (index + 1) + " OF " + n);
         color(ctx, views, R.id.day_title, "setTextColor", R.color.widget_text2);
 
@@ -529,7 +568,7 @@ final class HomeWidgets {
 
     /** Focusing: the timer in the arc's middle, its segment filling green with the task's steps. */
     private static JSONObject focusView(Context ctx, RemoteViews views, JSONObject snapshot, JSONObject session, JSONArray scheduled,
-                                        JSONArray overdue, int done, int[] accent, ArcPainter.Palette palette, int[] arc) {
+                                        JSONArray overdue, int done, int[] accent, ArcPainter.Palette[] palette, int[] arc) {
         boolean paused = session.optBoolean("isPaused", false);
         String taskId = session.optString("taskId");
         int inBacklog = indexOf(overdue, taskId);
@@ -542,9 +581,9 @@ final class HomeWidgets {
         int[] segments = segments(backlog, backlog ? 0 : done, cards.length(), index);
         long focused = SessionNotificationStore.elapsedFocusMs(session, paused);
         long[] focusToday = focusToday(snapshot, focused);
-        views.setImageViewBitmap(R.id.day_arc, ArcPainter.dayArc(arc[0], arc[1], segments,
+        setDial(views, p -> ArcPainter.dayArc(arc[0], arc[1], segments,
             // Redrawn each minute while running (scheduleTick), so the readings can be exact.
-            steps > 0 ? stepsDone / (float) steps : 0f, share(focusToday), dayLeftShare(), readings(focusToday, !paused), palette));
+            steps > 0 ? stepsDone / (float) steps : 0f, share(focusToday), dayLeftShare(), readings(focusToday, !paused), p), palette);
 
         views.setTextViewText(R.id.day_title, paused ? "❚❚ PAUSED" : "● FOCUSING");
         if (paused) tint(ctx, views, R.id.day_title, "setTextColor", accent);
