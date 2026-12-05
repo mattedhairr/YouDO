@@ -84,14 +84,28 @@ public class YouDoActivity extends BridgeActivity {
         ViewCompat.requestApplyInsets(decor);
     }
 
+    /**
+     * Pads the window so the page ends exactly where the keyboard starts. Some
+     * phones also make room for the keyboard inside the window (the system's
+     * own content view pads itself), and not every time: the page then got
+     * the keyboard taken off twice, a strip at the top with black below it.
+     * So once laid out, the page's real bottom is measured and only what is
+     * still missing is padded; this settles in one more layout.
+     */
     private void padForKeyboard(View view) {
         int bottom = 0;
         if (keyboardShown) {
             Rect visible = new Rect();
             view.getWindowVisibleDisplayFrame(visible);
             int[] at = new int[2];
-            view.getLocationOnScreen(at);
-            bottom = Math.max(0, at[1] + view.getHeight() - visible.bottom);
+            View page = getBridge() == null ? null : getBridge().getWebView();
+            if (page != null && page.isLaidOut() && page.getHeight() > 0) {
+                page.getLocationOnScreen(at);
+                bottom = Math.max(0, view.getPaddingBottom() + at[1] + page.getHeight() - visible.bottom);
+            } else {
+                view.getLocationOnScreen(at);
+                bottom = Math.max(0, at[1] + view.getHeight() - visible.bottom);
+            }
         }
         if (view.getPaddingLeft() != 0 || view.getPaddingTop() != 0 || view.getPaddingRight() != 0 || view.getPaddingBottom() != bottom) {
             view.setPadding(0, 0, 0, bottom);
