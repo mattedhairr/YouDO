@@ -212,12 +212,39 @@ final class HomeWidgets {
             ContextCompat.getColor(ctx, R.color.widget_text2));
     }
 
-    /** The widget's size in dp, {width, height}, as the launcher reports it (portrait). */
+    /**
+     * The widget's size in dp, {width, height}, as the launcher reports it. Android 12+
+     * launchers list the exact size for each orientation; older ones (and launchers that
+     * list none) give a range, read as portrait. Some launchers' range is taller than the
+     * real space, which shrank the drawn arc under its number and line.
+     */
     private static int[] size(Context ctx, int widgetId, int fallbackW, int fallbackH) {
         Bundle options = AppWidgetManager.getInstance(ctx).getAppWidgetOptions(widgetId);
+        int[] exact = exactSize(ctx, options);
+        if (exact != null) return exact;
         int w = options == null ? 0 : options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH);
         int h = options == null ? 0 : options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT);
         return new int[] { w > 0 ? w : fallbackW, h > 0 ? h : fallbackH };
+    }
+
+    /** The launcher's exact size for the current orientation (the narrowest upright, the widest sideways), or null. */
+    @SuppressWarnings("deprecation")
+    private static int[] exactSize(Context ctx, Bundle options) {
+        if (options == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return null;
+        java.util.ArrayList<android.util.SizeF> sizes;
+        try {
+            sizes = options.getParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES);
+        } catch (RuntimeException e) {
+            return null;
+        }
+        if (sizes == null || sizes.isEmpty()) return null;
+        boolean landscape = ctx.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
+        android.util.SizeF pick = null;
+        for (android.util.SizeF s : sizes) {
+            if (s == null || s.getWidth() <= 0 || s.getHeight() <= 0) continue;
+            if (pick == null || (landscape ? s.getWidth() > pick.getWidth() : s.getWidth() < pick.getWidth())) pick = s;
+        }
+        return pick == null ? null : new int[] { Math.round(pick.getWidth()), Math.round(pick.getHeight()) };
     }
 
     /* ---------- Day Arc ---------- */

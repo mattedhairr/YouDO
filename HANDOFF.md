@@ -4,9 +4,11 @@ Last updated **2026-12-04**, just after releasing **v9.5.0** (versionCode 109, "
 
 ---
 
-## The next release (on `fixes`, not committed yet)
+## The next release (on `fixes`)
 
 **Widgets forget the account on sign-out** (reported by the owner on the phone: after signing out, Dashboard and Room still showed the plan, focus and room with Anjali; there since the widgets were built). Sign-out now removes this phone's widget key from the account while the session can still do it (so a widget session no longer lights that account's room dot; put back if the sign-out fails), then sends the widgets an empty snapshot: no tasks, focus, streak, goals, and an empty room list (null would keep the old rooms). Deleting the account does the same. `signedOutWidgetSnapshot`, `forgetWidgetKey`, `clearWidgets` in `src/lib/homeWidgets.ts` (tested), called from `signOut` and `deleteAccount` in `src/contexts/AuthContext.tsx` (loaded only then, so the first screen is unchanged). No Java or server change. **Phone check:** sign out: Dashboard shows Nothing scheduled with 0m and no streak, Room says No rooms yet; sign in again: both fill back.
+
+**Dashboard arc drawn for the real widget size** (reported by the owner after moving from a ColorOS port to another ROM: the arc shrank behind the 7 on a short widget and its lower dots ran into the line on a tall one). The arc is a picture drawn for the size the launcher reports; widgets read the old range (`MIN_WIDTH`, `MAX_HEIGHT`), which this launcher reports taller than the real space, so Android shrank the picture under the full-size number. On Android 12+ the widgets now read the launcher's exact size for the current orientation (`OPTION_APPWIDGET_SIZES`: the narrowest upright, the widest sideways; `exactSize` in `HomeWidgets.java`), else the old range as before; the Room widget uses the same. Java only: CI is its first compile. **Phone check (test APK):** Dashboard short and tall on the new ROM: the arc around the 7, the line under it clear of the dots; resize it; the Room widget unchanged.
 
 ## v9.5.0 (versionCode 109, "Exam Day and Beyond"): what it contains
 
