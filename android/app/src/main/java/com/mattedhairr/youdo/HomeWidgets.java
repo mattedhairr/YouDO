@@ -16,6 +16,7 @@ import android.os.Bundle;
 import android.os.SystemClock;
 import android.text.SpannableStringBuilder;
 import android.text.style.StyleSpan;
+import android.util.TypedValue;
 import android.view.View;
 import android.widget.RemoteViews;
 import androidx.annotation.ColorRes;
@@ -259,11 +260,29 @@ final class HomeWidgets {
         int done = snapshot == null ? 0 : snapshot.optInt("todayDone");
         int[] accent = accent(snapshot);
         ArcPainter.Palette palette = palette(ctx, accent);
-        // The arc gets what the header, card and chips leave of the widget, less a
-        // margin: drawn too tall it is shrunk to fit, under a caption that is not.
+        // The dials get what the header, card and chips leave of the widget, less a
+        // margin (drawn too tall they are shrunk to fit, under a caption that is
+        // not), and only the height they need at this width; the card takes the
+        // rest. Too short for both (4 x 2), the card steps aside for the dials.
         int[] size = size(ctx, widgetId, 330, 260);
-        int[] arc = { size[0] - 30, Math.max(60, size[1] - 26 - 16 - 2 - 84 - 38 - 12) };
         String tab = HomeWidgetStore.tab(ctx, widgetId);
+        boolean goalTab = session == null && TAB_GOAL.equals(tab) && goals.length() > 0;
+        int room = size[1] - 26 - 16 - 2 - 38 - 12;
+        int cardHeight = goalTab ? 72 : 84;
+        boolean compact = room - cardHeight < COMPACT_ARC_DP;
+        int space = Math.max(60, compact ? room : room - cardHeight);
+        int[] arc = { size[0] - 30, ArcPainter.fitHeightDp(size[0] - 30, space) };
+        int spare = space - arc[1];
+        String upNext = compact || session != null || goalTab || spare < 24 ? null
+            : upNext(ctx, widgetId, TAB_BACKLOG.equals(tab) ? overdue : scheduled);
+        if (upNext != null) spare -= 20;
+        // The card grows into what is left; otherwise the dials sit in its middle.
+        int toCard = compact || goalTab ? 0 : spare;
+        stripExtraDp = toCard / 2;
+        float dp = ctx.getResources().getDisplayMetrics().density;
+        views.setViewPadding(R.id.day_arc_text, 0, 0, 0, Math.round((spare - toCard) / 2f * dp));
+        views.setViewVisibility(R.id.day_upnext, upNext == null ? View.GONE : View.VISIBLE);
+        if (upNext != null) views.setTextViewText(R.id.day_upnext, upNext);
 
         streakBadge(ctx, views, snapshot);
         fitSub(ctx, views, arc);
@@ -278,7 +297,25 @@ final class HomeWidgets {
                 TAB_BACKLOG.equals(tab), accent, palette, arc);
         }
         chips(ctx, views, widgetId, session != null ? "" : tab, done, scheduled, overdue, goals, front);
+        if (compact) {
+            views.setViewVisibility(R.id.day_strip, View.GONE);
+            views.setViewVisibility(R.id.day_stats, View.GONE);
+        }
         return views;
+    }
+
+    /** The dials' height under which the card steps aside (a 4 x 2 widget). */
+    private static final int COMPACT_ARC_DP = 110;
+
+    /** Extra padding above and below the card, from the room the dials leave (set by dayArc). */
+    private static int stripExtraDp;
+
+    /** The card after the one in front, for the card's third line when there is room. */
+    private static String upNext(Context ctx, int widgetId, JSONArray cards) {
+        int n = cards.length();
+        int index = clamp(HomeWidgetStore.index(ctx, widgetId), n);
+        JSONObject next = index + 1 < n ? cards.optJSONObject(index + 1) : null;
+        return next == null ? null : "Up next · " + next.optString("title");
     }
 
     /** The streak in the header, or the amber countdown while a broken one can still be restored. */
@@ -318,7 +355,7 @@ final class HomeWidgets {
             JSONObject save = streak == null ? null : streak.optJSONObject("save");
             boolean saving = save != null && save.optLong("endsAt") > System.currentTimeMillis();
             views.setTextViewText(R.id.day_sub, n == 0 ? "nothing overdue"
-                : saving ? save.optString("hint") + "\nto restore your " + save.optInt("days") + "-day streak"
+                : saving ? save.optString("hint") + "\nsaves your " + save.optInt("days") + "-day streak"
                 : "overdue · oldest first");
         } else {
             SpannableStringBuilder big = bold(String.valueOf(done));
@@ -363,12 +400,28 @@ final class HomeWidgets {
     }
 
     /**
-     * The line under the count or timer stays inside the middle dial,
-     * clear of its ring and its two ends, wrapping if it must.
+     * The words inside the middle dial follow its size, so long ones never
+     * reach the ring at any widget size: the count or timer is sized from the
+     * radius and kept to one line ("…" past it); the line under it is as wide
+     * as the opening between the dial's two ends, less their stroke and a
+     * margin, three lines at most ("…" after), fewer on a small dial. Each
+     * caption puts what matters first and a name last, so only a name is cut.
+     * The words are sized in dp, so a large system font cannot push them out.
      */
     private static void fitSub(Context ctx, RemoteViews views, int[] arc) {
-        float widthDp = Math.max(90, 2 * (ArcPainter.dayArcRadiusDp(arc[0], arc[1]) - 22));
-        views.setInt(R.id.day_sub, "setMaxWidth", Math.round(widthDp * ctx.getResources().getDisplayMetrics().density));
+        float radius = ArcPainter.dayArcRadiusDp(arc[0], arc[1]);
+        float density = ctx.getResources().getDisplayMetrics().density;
+        float bigDp = Math.max(20, Math.min(34, radius * 0.46f));
+        views.setTextViewTextSize(R.id.day_big, TypedValue.COMPLEX_UNIT_DIP, bigDp);
+        views.setInt(R.id.day_big, "setMaxWidth", Math.round(1.5f * radius * density));
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            // The timer shrinks itself to fit its box (autoSize), so the box follows the dial.
+            views.setViewLayoutWidth(R.id.day_timer, 1.5f * radius, TypedValue.COMPLEX_UNIT_DIP);
+            views.setViewLayoutHeight(R.id.day_timer, bigDp + 6, TypedValue.COMPLEX_UNIT_DIP);
+        }
+        views.setTextViewTextSize(R.id.day_sub, TypedValue.COMPLEX_UNIT_DIP, 11);
+        views.setInt(R.id.day_sub, "setMaxWidth", Math.round(Math.max(56, 1.73f * radius - 14) * density));
+        views.setInt(R.id.day_sub, "setMaxLines", radius < 56 ? 1 : radius < 64 ? 2 : 3);
     }
 
     /** The strip's card: due day, goal path as on Today's cards, title, and the next step to do. */
@@ -403,7 +456,8 @@ final class HomeWidgets {
         views.setViewVisibility(R.id.day_prev, show ? View.VISIBLE : View.GONE);
         views.setViewVisibility(R.id.day_next_btn, show ? View.VISIBLE : View.GONE);
         float dp = ctx.getResources().getDisplayMetrics().density;
-        views.setViewPadding(R.id.day_strip, Math.round((show ? 2 : 14) * dp), Math.round(9 * dp), Math.round(9 * dp), Math.round(9 * dp));
+        int vertical = Math.round((9 + stripExtraDp) * dp);
+        views.setViewPadding(R.id.day_strip, Math.round((show ? 2 : 14) * dp), vertical, Math.round(9 * dp), vertical);
     }
 
     private static void emptyCard(Context ctx, RemoteViews views, String text) {
@@ -441,10 +495,10 @@ final class HomeWidgets {
         if (deadline != null) {
             long days = daysFromToday(deadline);
             views.setTextViewText(R.id.day_big, bold(String.valueOf(Math.abs(days))));
-            views.setTextViewText(R.id.day_sub, (days < 0 ? (days == -1 ? "day overdue" : "days overdue") : days == 1 ? "day left" : "days left") + " · " + title);
+            views.setTextViewText(R.id.day_sub, (days < 0 ? (days == -1 ? "day overdue" : "days overdue") : days == 1 ? "day left" : "days left") + "\n" + title);
         } else {
             views.setTextViewText(R.id.day_big, bold(pct + "%"));
-            views.setTextViewText(R.id.day_sub, title + " · no deadline");
+            views.setTextViewText(R.id.day_sub, "no deadline\n" + title);
         }
 
         // Only your focus here: a pace for the goal needs a fully planned goal to be honest.
@@ -505,7 +559,7 @@ final class HomeWidgets {
         views.setViewVisibility(R.id.day_timer, View.VISIBLE);
         views.setChronometer(R.id.day_timer, SystemClock.elapsedRealtime() - focused, null, !paused);
         String title = SessionNotificationStore.title(ctx);
-        views.setTextViewText(R.id.day_sub, ArcPainter.hasDials(arc[0], arc[1]) ? title : title + "\n" + focusLine(focusToday));
+        views.setTextViewText(R.id.day_sub, ArcPainter.hasDials(arc[0], arc[1]) ? title : focusLine(focusToday) + "\n" + title);
 
         // The strip: the step being worked on, with pause or resume and stop.
         String next = card == null || card.isNull("next") ? "" : card.optString("next");

@@ -271,8 +271,8 @@ export function widgetStreak(
   // As focusTrends.ts restores it: a focus challenge, or every saved task done plus a day at the focus bar.
   const left = (revive.remainingTasks ?? 0) + (revive.remainingScheduled ?? 0);
   const hint = revive.mode === 'challenge' && revive.challengeBarHours
-    ? `focus ${revive.challengeBarHours}h in a day`
-    : left > 0 ? `finish ${left} task${left === 1 ? '' : 's'} and hit your focus bar` : 'hit your focus bar';
+    ? `focus ${revive.challengeBarHours}h in one day`
+    : left > 0 ? `finish ${left} task${left === 1 ? '' : 's'} + bar` : 'hit your focus bar';
   return {
     days: streak.current,
     save: { days: revive.previousStreak, endsAt: now + msUntilEndOfLocalISODate(revive.windowEnds, now), hint },

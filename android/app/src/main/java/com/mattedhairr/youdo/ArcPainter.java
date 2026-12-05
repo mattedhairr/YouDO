@@ -32,11 +32,11 @@ final class ArcPainter {
     /** Narrower or lower than this, the dials step aside and the arc takes the room. */
     private static final int DIALS_MIN_WIDTH_DP = 290;
     private static final int DIALS_MIN_HEIGHT_DP = 92;
-    private static final float DIAL_R = 29;
+    private static final float DIAL_R = 30;
     /** From each side to a dial's centre. */
-    private static final float DIAL_X = 36;
+    private static final float DIAL_X = 40;
     /** The room each side keeps for its dial, from the edge to the arc. */
-    private static final float DIAL_SIDE = 86;
+    private static final float DIAL_SIDE = 98;
 
     private ArcPainter() {}
 
@@ -68,6 +68,8 @@ final class ArcPainter {
     /** The middle dial's sweep, as the two small dials': from lower left, over the top, to lower right. */
     private static final float ARC_START = 150;
     private static final float ARC_SWEEP = 240;
+    /** The room above the middle dial, under the header. */
+    private static final float TOP = 14;
 
     /**
      * The middle dial, as {centre x, centre y, radius} in px: its two ends
@@ -78,7 +80,7 @@ final class ArcPainter {
     private static float[] frame(int w, int h, boolean dials) {
         float feet = h - 9 * SCALE;
         float side = (dials ? DIAL_SIDE : 16) * SCALE;
-        float r = Math.max(10 * SCALE, Math.min(w / 2f - side, (feet - 8 * SCALE) / 1.5f));
+        float r = Math.max(10 * SCALE, Math.min(w / 2f - side, (feet - TOP * SCALE) / 1.5f));
         return new float[] { w / 2f, feet - r / 2, r };
     }
 
@@ -91,6 +93,16 @@ final class ArcPainter {
     private static void end(Canvas canvas, float[] f, float degrees, int color) {
         float[] at = point(f, f[2], degrees);
         canvas.drawCircle(at[0], at[1], 3.5f * SCALE, fill(color));
+    }
+
+    /**
+     * The height the dials need at this width, at most maxHeightDp: the middle
+     * dial as wide as the side dials allow, so nothing is left empty above it.
+     */
+    static int fitHeightDp(int widthDp, int maxHeightDp) {
+        float side = hasDials(widthDp, maxHeightDp) ? DIAL_SIDE : 16;
+        int need = (int) Math.ceil(1.5f * (widthDp / 2f - side) + 9 + TOP);
+        return Math.min(maxHeightDp, Math.max(DIALS_MIN_HEIGHT_DP, need));
     }
 
     /** The arc's radius in dp at this size, as dayArc and gauge draw it. */
@@ -185,7 +197,7 @@ final class ArcPainter {
      */
     private static void dials(Canvas canvas, float[] f, int w, int h, float focus, float dayLeft, String[] readings, Palette palette) {
         float r = DIAL_R * SCALE;
-        float cy = Math.max((DIAL_R + 4) * SCALE, Math.min(f[1] - f[2] + 14 * SCALE, h - 58 * SCALE));
+        float cy = Math.max((DIAL_R + 4) * SCALE, Math.min(f[1] - f[2] + (DIAL_R + 1) * SCALE, h - (DIAL_R / 2 + 43) * SCALE));
         int tick = ColorUtils.blendARGB(palette.dim, palette.knob, 0.35f);
         float start = 150;
         float sweep = 240;
@@ -232,7 +244,7 @@ final class ArcPainter {
         Paint under = label(palette.text2, 10);
         float half = Math.max(top.measureText(value), under.measureText(key)) / 2 + SCALE;
         float x = Math.max(half, Math.min(w - half, cx));
-        float baseline = cy + (DIAL_R + 12) * SCALE;
+        float baseline = cy + (DIAL_R / 2 + 26) * SCALE;
         canvas.drawText(value, x, baseline, top);
         canvas.drawText(key, x, baseline + 14 * SCALE, under);
     }

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Day Arc (4x2): the day as one arc (ArcPainter), with Scheduled, Backlog and
+<!-- Day Arc (4x3 by default with the card; 4x2 shows only the dials and chips): the day as one arc (ArcPainter), with Scheduled, Backlog and
      Goal views picked by the chips at the bottom (HomeWidgets.dayArc). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
@@ -29,12 +29,13 @@
         android:layout_weight="1">
         <ImageView android:id="@+id/day_arc" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" />
         <LinearLayout
+            android:id="@+id/day_arc_text"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_gravity="bottom|center_horizontal"
             android:gravity="center_horizontal"
             android:orientation="vertical">
-            <TextView android:id="@+id/day_big" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-light" android:includeFontPadding="false" android:singleLine="true" android:textColor="@color/widget_text" android:textSize="34sp" />
+            <TextView android:id="@+id/day_big" android:layout_width="wrap_content" android:layout_height="wrap_content" android:ellipsize="end" android:fontFamily="sans-serif-light" android:includeFontPadding="false" android:singleLine="true" android:textColor="@color/widget_text" android:textSize="34sp" />
             <Chronometer
                 android:id="@+id/day_timer"
                 android:layout_width="150dp"
@@ -91,6 +92,8 @@
                 <ImageView android:id="@+id/day_next_dot" android:layout_width="11dp" android:layout_height="11dp" android:layout_marginEnd="6dp" android:src="@drawable/widget_step_circle" />
                 <TextView android:id="@+id/day_next" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:ellipsize="end" android:singleLine="true" android:textColor="@color/widget_text2" android:textSize="11.5sp" />
             </LinearLayout>
+            <!-- The card after this one, when the widget is tall enough. -->
+            <TextView android:id="@+id/day_upnext" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:ellipsize="end" android:singleLine="true" android:textColor="@color/widget_text3" android:textSize="11.5sp" android:visibility="gone" />
         </LinearLayout>
         <ImageView android:id="@+id/day_next_btn" android:layout_width="30dp" android:layout_height="match_parent" android:layout_marginStart="2dp" android:contentDescription="Next task" android:scaleType="center" android:src="@drawable/ic_widget_chevron_right" />
         <FrameLayout

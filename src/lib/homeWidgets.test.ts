@@ -147,8 +147,8 @@ describe('widgetStreak', () => {
     expect(widgetStreak({ current: 0, revive }, now)).toEqual({ days: 0, save: { days: 12, endsAt: new Date(2026, 9, 29).getTime(), hint: 'hit your focus bar' } });
   });
   it('says what restoring still takes', () => {
-    expect(widgetStreak({ current: 0, revive: { ...revive, mode: 'backlog', remainingTasks: 2, remainingScheduled: 1 } }).save?.hint).toBe('finish 3 tasks and hit your focus bar');
-    expect(widgetStreak({ current: 0, revive: { ...revive, mode: 'challenge', challengeBarHours: 8 } }).save?.hint).toBe('focus 8h in a day');
+    expect(widgetStreak({ current: 0, revive: { ...revive, mode: 'backlog', remainingTasks: 2, remainingScheduled: 1 } }).save?.hint).toBe('finish 3 tasks + bar');
+    expect(widgetStreak({ current: 0, revive: { ...revive, mode: 'challenge', challengeBarHours: 8 } }).save?.hint).toBe('focus 8h in one day');
   });
   it('has nothing to save once the window is gone or there was no streak', () => {
     expect(widgetStreak({ current: 3, revive: null }).save).toBeNull();
