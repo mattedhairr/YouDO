@@ -259,21 +259,21 @@ final class HomeWidgets {
         int done = snapshot == null ? 0 : snapshot.optInt("todayDone");
         int[] accent = accent(snapshot);
         ArcPainter.Palette palette = palette(ctx, accent);
-        // The arc gets what the header, card and chips leave of the widget.
+        // The arc gets what the header, card and chips leave of the widget, less a
+        // margin: drawn too tall it is shrunk to fit, under a caption that is not.
         int[] size = size(ctx, widgetId, 330, 260);
-        int[] arc = { size[0] - 30, Math.max(60, size[1] - 26 - 16 - 2 - 84 - 38) };
+        int[] arc = { size[0] - 30, Math.max(60, size[1] - 26 - 16 - 2 - 84 - 38 - 12) };
         String tab = HomeWidgetStore.tab(ctx, widgetId);
 
         streakBadge(ctx, views, snapshot);
+        fitSub(ctx, views, arc);
         JSONObject front;
         if (session != null) {
             front = focusView(ctx, views, snapshot, session, scheduled, overdue, done, accent, palette, arc);
-            fitSub(ctx, views, arc);
         } else if (TAB_GOAL.equals(tab) && goals.length() > 0) {
             front = goalView(ctx, views, widgetId, snapshot, goals, palette, arc);
         } else {
             if (TAB_GOAL.equals(tab)) tab = TAB_SCHEDULED;
-            fitSub(ctx, views, arc);
             front = taskView(ctx, views, widgetId, snapshot, TAB_BACKLOG.equals(tab) ? overdue : scheduled, done,
                 TAB_BACKLOG.equals(tab), accent, palette, arc);
         }
@@ -363,11 +363,11 @@ final class HomeWidgets {
     }
 
     /**
-     * The line under the count or timer stays between the ends of the arc,
-     * clear of the knob that can sit at its start, wrapping if it must.
+     * The line under the count or timer stays inside the middle dial,
+     * clear of its ring and its two ends, wrapping if it must.
      */
     private static void fitSub(Context ctx, RemoteViews views, int[] arc) {
-        float widthDp = Math.max(90, 2 * (ArcPainter.dayArcRadiusDp(arc[0], arc[1]) - 8 - 6));
+        float widthDp = Math.max(90, 2 * (ArcPainter.dayArcRadiusDp(arc[0], arc[1]) - 22));
         views.setInt(R.id.day_sub, "setMaxWidth", Math.round(widthDp * ctx.getResources().getDisplayMetrics().density));
     }
 

@@ -65,15 +65,32 @@ final class ArcPainter {
         return widthDp >= DIALS_MIN_WIDTH_DP && heightDp >= DIALS_MIN_HEIGHT_DP;
     }
 
+    /** The middle dial's sweep, as the two small dials': from lower left, over the top, to lower right. */
+    private static final float ARC_START = 150;
+    private static final float ARC_SWEEP = 240;
+
     /**
-     * The task arc's upper half circle, as {centre x, centre y, radius} in px:
-     * as large as the height allows, less the dials' room at the sides.
+     * The middle dial, as {centre x, centre y, radius} in px: its two ends
+     * (half a radius under the centre) just above the bottom, as large as the
+     * height allows, less the dials' room at the sides. The count and its
+     * caption sit inside it, between the ends.
      */
     private static float[] frame(int w, int h, boolean dials) {
-        float cy = h - 9 * SCALE;
+        float feet = h - 9 * SCALE;
         float side = (dials ? DIAL_SIDE : 16) * SCALE;
-        float r = Math.min(w / 2f - side, cy - 8 * SCALE);
-        return new float[] { w / 2f, cy, Math.max(r, 10 * SCALE) };
+        float r = Math.max(10 * SCALE, Math.min(w / 2f - side, (feet - 8 * SCALE) / 1.5f));
+        return new float[] { w / 2f, feet - r / 2, r };
+    }
+
+    /** The faint track the whole dial runs on, with round ends. */
+    private static void track(Canvas canvas, RectF box, Palette palette) {
+        canvas.drawArc(box, ARC_START, ARC_SWEEP, false, stroke(ColorUtils.setAlphaComponent(palette.dim, (palette.dim >>> 24) / 2), 12));
+    }
+
+    /** A round end on the dial, in the colour of the part that meets it. */
+    private static void end(Canvas canvas, float[] f, float degrees, int color) {
+        float[] at = point(f, f[2], degrees);
+        canvas.drawCircle(at[0], at[1], 3.5f * SCALE, fill(color));
     }
 
     /** The arc's radius in dp at this size, as dayArc and gauge draw it. */
@@ -118,8 +135,8 @@ final class ArcPainter {
 
     /** The knob that marks where you are: a disc with a hole the arc shows through. */
     private static void knob(Canvas canvas, float[] at, int color, int centre) {
-        canvas.drawCircle(at[0], at[1], 8 * SCALE, fill(color));
-        canvas.drawCircle(at[0], at[1], 3.5f * SCALE, fill(centre));
+        canvas.drawCircle(at[0], at[1], 6 * SCALE, fill(color));
+        canvas.drawCircle(at[0], at[1], 2.6f * SCALE, fill(centre));
     }
 
     private static RectF circle(float cx, float cy, float r) {
@@ -221,11 +238,11 @@ final class ArcPainter {
     }
 
     /**
-     * Dashboard: one pill per task (OPEN, DONE, NOW, LATE or LATE_NOW) between
-     * the two dials (focus and dayLeft, see dials). While focusing, nowFill
-     * (0..1) fills the current pill in green as its steps are done; it is below
-     * 0 otherwise. The gaps allow for the pills' round ends so they never
-     * touch; with too many to fit, the pills turn square.
+     * Dashboard: the middle dial, one part per task (OPEN, DONE, NOW, LATE or
+     * LATE_NOW), between the two small dials (focus and dayLeft, see dials).
+     * The parts lie on a faint track with thin gaps; done and overdue ones
+     * glow. While focusing, nowFill (0..1) fills the current part in green as
+     * its steps are done; it is below 0 otherwise.
      */
     static Bitmap dayArc(int widthDp, int heightDp, int[] segments, float nowFill, float focus, float dayLeft,
                          String[] readings, Palette palette) {
@@ -235,51 +252,52 @@ final class ArcPainter {
         float[] f = frame(bitmap.getWidth(), bitmap.getHeight(), withDials);
         if (withDials) dials(canvas, f, bitmap.getWidth(), bitmap.getHeight(), focus, dayLeft, readings, palette);
         RectF box = new RectF(f[0] - f[2], f[1] - f[2], f[0] + f[2], f[1] + f[2]);
+        track(canvas, box, palette);
         int n = segments.length;
-        if (n == 0) {
-            canvas.drawArc(box, 180, 180, false, stroke(palette.dim, 9));
-            return bitmap;
-        }
-        // Half the thickest pill's width, as an angle: the room its round end takes.
-        float cap = (float) Math.toDegrees(6.5f * SCALE / f[2]);
-        boolean round = n == 1 || (n - 1) * (2 * cap + 5) <= 110;
-        float gap = n == 1 ? 0 : round ? 2 * cap + 5 : Math.min(4.5f, 60f / n);
-        float inset = round ? cap : 0;
-        float per = (180f - (n - 1) * gap) / n;
+        if (n == 0) return bitmap;
+        float gap = n == 1 ? 0 : Math.min(2.4f, 60f / n);
+        float per = (ARC_SWEEP - (n - 1) * gap) / n;
         float[] marker = null;
         int markerColor = palette.accent;
+        int firstColor = 0;
+        int lastColor = 0;
         for (int i = 0; i < n; i++) {
-            float start = 180 + i * (per + gap) + inset;
-            float length = Math.max(0.5f, per - 2 * inset);
+            float start = ARC_START + i * (per + gap);
+            float length = Math.max(0.5f, per);
             int state = segments[i];
             boolean late = state == LATE || state == LATE_NOW;
             boolean now = state == NOW || state == LATE_NOW;
             int color = state == OPEN ? palette.dim : late ? palette.late : palette.accent;
-            Paint.Cap ends = round ? Paint.Cap.ROUND : Paint.Cap.BUTT;
-            if (state == DONE) {
-                Paint halo = glow(stroke(color, 14), 4, 110);
-                halo.setStrokeCap(ends);
+            if (state == DONE || late) {
+                Paint halo = glow(stroke(color, 11), 4, 90);
+                halo.setStrokeCap(Paint.Cap.BUTT);
                 canvas.drawArc(box, start, length, false, halo);
             }
-            Paint segment = stroke(now ? ColorUtils.setAlphaComponent(color, 90) : late ? ColorUtils.setAlphaComponent(color, 120) : color, now ? 13 : 9);
-            segment.setStrokeCap(ends);
+            int shade = now ? ColorUtils.setAlphaComponent(color, 90) : late ? ColorUtils.setAlphaComponent(color, 215) : color;
+            Paint segment = stroke(shade, 7);
+            segment.setStrokeCap(Paint.Cap.BUTT);
             canvas.drawArc(box, start, length, false, segment);
+            if (i == 0) firstColor = shade;
+            if (i == n - 1) lastColor = shade;
             if (now) {
                 float done = nowFill >= 0 ? length * Math.min(1f, nowFill) : 0;
                 if (nowFill >= 0 && done > 0) {
-                    Paint progress = stroke(palette.live, 13);
-                    progress.setStrokeCap(ends);
+                    Paint progress = stroke(palette.live, 7);
+                    progress.setStrokeCap(Paint.Cap.BUTT);
                     canvas.drawArc(box, start, done, false, progress);
+                    if (i == 0) firstColor = palette.live;
                 }
                 marker = point(f, f[2], start + done);
                 markerColor = nowFill >= 0 ? palette.live : color;
             }
         }
+        end(canvas, f, ARC_START, firstColor);
+        end(canvas, f, ARC_START + ARC_SWEEP, lastColor);
         if (marker != null) knob(canvas, marker, palette.knob, markerColor);
         return bitmap;
     }
 
-    /** The goal gauge: the share of the goal done, along the arc, glowing; the dials beside it. */
+    /** The goal gauge: the share of the goal done, along the middle dial, glowing; the dials beside it. */
     static Bitmap gauge(int widthDp, int heightDp, float pct, float focus, float dayLeft, String[] readings, Palette palette) {
         Bitmap bitmap = bitmap(widthDp, heightDp);
         Canvas canvas = new Canvas(bitmap);
@@ -287,16 +305,21 @@ final class ArcPainter {
         float[] f = frame(bitmap.getWidth(), bitmap.getHeight(), withDials);
         if (withDials) dials(canvas, f, bitmap.getWidth(), bitmap.getHeight(), focus, dayLeft, readings, palette);
         RectF box = new RectF(f[0] - f[2], f[1] - f[2], f[0] + f[2], f[1] + f[2]);
-        canvas.drawArc(box, 180, 180, false, stroke(palette.dim, 9));
-        float sweep = 180 * Math.max(0f, Math.min(1f, pct));
+        track(canvas, box, palette);
+        float sweep = ARC_SWEEP * Math.max(0f, Math.min(1f, pct));
+        int faded = ColorUtils.setAlphaComponent(palette.accent, 130);
         if (sweep > 0) {
-            canvas.drawArc(box, 180, sweep, false, glow(stroke(palette.accent, 15), 5, 100));
-            Paint fill = stroke(palette.accent, 9);
-            fill.setShader(new LinearGradient(f[0] - f[2], 0, f[0] + f[2], 0,
-                ColorUtils.setAlphaComponent(palette.accent, 130), palette.accent, Shader.TileMode.CLAMP));
-            canvas.drawArc(box, 180, sweep, false, fill);
+            Paint halo = glow(stroke(palette.accent, 11), 4, 90);
+            halo.setStrokeCap(Paint.Cap.BUTT);
+            canvas.drawArc(box, ARC_START, sweep, false, halo);
+            Paint fill = stroke(palette.accent, 7);
+            fill.setStrokeCap(Paint.Cap.BUTT);
+            fill.setShader(new LinearGradient(f[0] - f[2], 0, f[0] + f[2], 0, faded, palette.accent, Shader.TileMode.CLAMP));
+            canvas.drawArc(box, ARC_START, sweep, false, fill);
         }
-        knob(canvas, point(f, f[2], 180 + sweep), palette.knob, palette.accent);
+        end(canvas, f, ARC_START, sweep > 0 ? faded : palette.dim);
+        end(canvas, f, ARC_START + ARC_SWEEP, sweep >= ARC_SWEEP ? palette.accent : palette.dim);
+        knob(canvas, point(f, f[2], ARC_START + sweep), palette.knob, palette.accent);
         return bitmap;
     }
 
