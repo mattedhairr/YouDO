@@ -271,8 +271,8 @@ export function widgetStreak(
   // As focusTrends.ts restores it: a focus challenge, or every saved task done plus a day at the focus bar.
   const left = (revive.remainingTasks ?? 0) + (revive.remainingScheduled ?? 0);
   const hint = revive.mode === 'challenge' && revive.challengeBarHours
-    ? `focus ${revive.challengeBarHours}h in a day`
-    : left > 0 ? `finish ${left} task${left === 1 ? '' : 's'} and hit your focus bar` : 'hit your focus bar';
+    ? `focus ${revive.challengeBarHours}h in one day`
+    : left > 0 ? `finish ${left} task${left === 1 ? '' : 's'} + bar` : 'hit your focus bar';
   return {
     days: streak.current,
     save: { days: revive.previousStreak, endsAt: now + msUntilEndOfLocalISODate(revive.windowEnds, now), hint },
@@ -415,6 +415,41 @@ export async function syncWidgets(src: WidgetSources): Promise<void> {
   if (json === lastPublished) return;
   lastPublished = json;
   await publishWidgetSnapshot(snapshot);
+}
+
+/** What the widgets show once nobody is signed in: no tasks, focus, streak, goals or rooms. */
+export function signedOutWidgetSnapshot(accent: WidgetSnapshot['accent'], today = todayISO()): WidgetSnapshot {
+  return {
+    v: 1,
+    date: today,
+    today: [],
+    upcoming: [],
+    backlog: [],
+    todayDone: 0,
+    focus: { todayMs: 0, avgMs: 0, bestMs: 0, bestDate: null, barMs: 0 },
+    streak: { days: 0, save: null },
+    accent,
+    goals: [],
+    // An empty list, not null: null would keep the account's rooms on the Room widget.
+    rooms: [],
+  };
+}
+
+/**
+ * Signing out: this phone's widget key leaves the account while the session can
+ * still remove it (call before signing out), so a widget session no longer lights
+ * that account's room dot.
+ */
+export async function forgetWidgetKey(): Promise<void> {
+  if (!widgetsSupported()) return;
+  await syncWidgetKey(null);
+}
+
+/** Signed out: the widgets stop showing the account's plan, focus and rooms. */
+export async function clearWidgets(): Promise<void> {
+  if (!widgetsSupported()) return;
+  lastPublished = '';
+  await publishWidgetSnapshot(signedOutWidgetSnapshot(widgetAccent('custom')));
 }
 
 /** The last Stop and the last place to open, tapped on the widgets since the app last looked. */

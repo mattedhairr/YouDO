@@ -54,28 +54,39 @@ public class YouDoActivity extends BridgeActivity {
     private boolean keyboardShown;
 
     /**
+     * The window's padding for the bars (left, top, right, bottom), on WebViews
+     * older than 140 only: they cannot draw under the bars, so the window keeps
+     * clear of them, as SystemBars does there. Zero on newer ones.
+     */
+    private Insets barsPadding = Insets.NONE;
+
+    /**
      * BridgeActivity has now loaded Capacitor 8's SystemBars plugin. On WebView
      * 140+ it lets the page draw under the bars and pads the window by the
      * keyboard, but still hands the keyboard on to the page, which then counts
      * it as a bottom safe area too: sheets lifted themselves by a keyboard's
      * height and left a black band above it. Where Android also shrinks the
-     * window for the keyboard, it was reserved yet again.
+     * window for the keyboard, it was reserved yet again. On older WebViews
+     * (some phones ship 134) it pads the window by the bars and the keyboard
+     * but hands the keyboard on to the views inside, which pad for it again:
+     * the page became a strip at the top with black down to the keyboard.
      *
-     * The same handling, except that the page never sees the keyboard, and the
+     * The same handling, except that nothing inside sees the keyboard, and the
      * window is padded only by what the keyboard really covers on screen
-     * (nothing where Android has resized the window already). Older WebViews
-     * keep SystemBars' own padding, which never passed the keyboard on.
+     * (nothing where Android has resized the window already). On older
+     * WebViews the window also keeps clear of the bars, as SystemBars did.
      */
     private void keepWebViewClearOfBarsAndKeyboard() {
-        if (webViewMajorVersion() < 140) return;
+        boolean underBars = webViewMajorVersion() >= 140;
         View decor = getWindow().getDecorView();
         ViewCompat.setOnApplyWindowInsetsListener(decor, (view, insets) -> {
             Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
             keyboardShown = insets.isVisible(WindowInsetsCompat.Type.ime());
+            barsPadding = underBars ? Insets.NONE : bars;
             padForKeyboard(view);
             return new WindowInsetsCompat.Builder(insets)
                 .setInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout(),
-                    Insets.of(bars.left, bars.top, bars.right, keyboardShown ? 0 : bars.bottom))
+                    underBars ? Insets.of(bars.left, bars.top, bars.right, keyboardShown ? 0 : bars.bottom) : Insets.NONE)
                 .setInsets(WindowInsetsCompat.Type.ime(), Insets.NONE)
                 .build();
         });
@@ -84,17 +95,31 @@ public class YouDoActivity extends BridgeActivity {
         ViewCompat.requestApplyInsets(decor);
     }
 
+    /**
+     * Pads the window so the page ends exactly where the keyboard starts. Some
+     * phones also make room for the keyboard inside the window, and not every
+     * time, so once laid out, the page's real bottom is measured and only what
+     * is still missing is padded; this settles in one more layout. Without the
+     * keyboard the window keeps only its padding for the bars (see barsPadding).
+     */
     private void padForKeyboard(View view) {
-        int bottom = 0;
+        int bottom = barsPadding.bottom;
         if (keyboardShown) {
             Rect visible = new Rect();
             view.getWindowVisibleDisplayFrame(visible);
             int[] at = new int[2];
-            view.getLocationOnScreen(at);
-            bottom = Math.max(0, at[1] + view.getHeight() - visible.bottom);
+            View page = getBridge() == null ? null : getBridge().getWebView();
+            if (page != null && page.isLaidOut() && page.getHeight() > 0) {
+                page.getLocationOnScreen(at);
+                bottom = Math.max(0, view.getPaddingBottom() + at[1] + page.getHeight() - visible.bottom);
+            } else {
+                view.getLocationOnScreen(at);
+                bottom = Math.max(0, at[1] + view.getHeight() - visible.bottom);
+            }
         }
-        if (view.getPaddingLeft() != 0 || view.getPaddingTop() != 0 || view.getPaddingRight() != 0 || view.getPaddingBottom() != bottom) {
-            view.setPadding(0, 0, 0, bottom);
+        if (view.getPaddingLeft() != barsPadding.left || view.getPaddingTop() != barsPadding.top
+            || view.getPaddingRight() != barsPadding.right || view.getPaddingBottom() != bottom) {
+            view.setPadding(barsPadding.left, barsPadding.top, barsPadding.right, bottom);
         }
     }
 

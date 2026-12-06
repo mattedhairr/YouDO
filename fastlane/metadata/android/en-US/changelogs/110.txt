@@ -1,0 +1,1 @@
+The Dashboard widget now has three dials drawn for its real size, with clear words inside and what is up next; a new one opens at 4 x 3. Widgets follow dark and light mode at once and forget your plan when you sign out. Fixed a black screen above the keyboard on some phones.
