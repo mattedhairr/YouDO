@@ -17,6 +17,17 @@ Guidance: keep 3–6 short, user-facing bullets. Group related small fixes under
 
 ---
 
+## [v9.5.1] - 2026-12-06 - Widgets That Fit
+
+- **Three dials on the Dashboard** — The middle of the Dashboard widget is now a dial like the two beside it, drawn for your widget's real size, so nothing shrinks or overlaps. A new Dashboard opens at 4 × 3 with what is up next; at 4 × 2 the dials and chips fill it.
+- **Clear words inside the dial** — Long task and goal names are cut neatly and never touch the ring; the important part always shows first.
+- **Widgets follow dark and light mode** — Switching the phone's mode now updates the dials at once, without opening YouDO.
+- **Widgets forget you on sign-out** — After signing out, the Dashboard and Room widgets no longer show your plan, focus or room.
+- **No black screen with the keyboard** — On some phones the page shrank to a strip with black down to the keyboard; it now reaches the keyboard every time.
+- **Android APK** — versionName **9.5.1**, versionCode **110**. Installs over v9.5.0 (109).
+
+---
+
 ## [v9.5.0] - 2026-12-03 - Exam Day and Beyond
 
 - **Make your goal an exam** — Turn on "This is an exam" and add the exam and result dates. YouDO is with you the evening before, on exam morning, that evening and on result day, with a card on Today and a notification.
