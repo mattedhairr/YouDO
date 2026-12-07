@@ -14,6 +14,8 @@ import { useHubBack } from './hubBack';
 import { Avatar } from './AdminPeople';
 import { useAvatarFacts } from './useAvatarFacts';
 import { PICK_LIMIT, chosenLine, matchParts } from '../../lib/peoplePick';
+import { fetchLandingSummary, landingLine, type LandingSummary } from '../../lib/emailLanding';
+import EmailLandingSection from './EmailLandingSection';
 
 /** How the Email page opens: from People (blank), a person's card, or Backers. */
 export interface EmailStart {
@@ -88,11 +90,15 @@ export default function AdminEmail({ role, selfId, start }: { role: AdminRole; s
   const [openSend, setOpenSend] = useState<string | null>(null);
   const [backers, setBackers] = useState<Backer[] | null>(null);
   const [allSends, setAllSends] = useState(false);
+  const [landing, setLanding] = useState<LandingSummary | null>(null);
   const stop = useRef(false);
   const alive = useRef(true);
   const text = useRef<HTMLTextAreaElement>(null);
 
-  const reload = () => fetchEmailOverview().then(setOverview).catch((error) => setStatus(error instanceof Error ? error.message : 'Could not open Email.'));
+  const reload = () => {
+    void fetchLandingSummary().then((next) => { if (alive.current) setLanding(next); });
+    return fetchEmailOverview().then(setOverview).catch((error) => setStatus(error instanceof Error ? error.message : 'Could not open Email.'));
+  };
   const reloadTemplates = () => fetchTemplates().then((list) => { if (alive.current) setTemplates(list); });
   useEffect(() => {
     // Set on every mount: React may mount, unmount and mount again (Strict Mode), and a stale "gone" would drop results.
@@ -264,6 +270,7 @@ export default function AdminEmail({ role, selfId, start }: { role: AdminRole; s
       <span className="yd-row-main">
         <span className="yd-row-title truncate">{item.subject}</span>
         <span className="yd-row-text truncate">{audienceLabel(item)} · {when(item.createdAt)}{item.sentBy !== selfId && item.sentByName ? ` · ${item.sentByName}` : ''}</span>
+        {landingLine(landing?.sends[item.id]) && <span className="yd-row-text truncate">{landingLine(landing?.sends[item.id])}</span>}
       </span>
       <span className={`ah-mail-state ${item.waiting ? 'is-waiting' : item.failed ? 'is-failed' : 'is-sent'}`}>
         {item.waiting ? `${item.sent} of ${item.total}` : item.failed ? `${item.failed} didn’t arrive` : item.total > 1 ? `✓ ${item.sent}` : '✓ Sent'}
@@ -292,6 +299,8 @@ export default function AdminEmail({ role, selfId, start }: { role: AdminRole; s
         <p className="ah-note mt-2 px-2">Draft: “{draft.subject || 'no subject yet'}” · <button type="button" className="font-semibold text-primary" onClick={() => setDraft(fresh('note', 'everyone'))}>Start over</button></p>
       )}
       {status && !composing && <p role="status" className="ah-status">{status}</p>}
+
+      <EmailLandingSection summary={landing} owner={owner} onChange={setLanding} />
 
       {waiting.length > 0 && (
         <section className="yd-section mt-5">
