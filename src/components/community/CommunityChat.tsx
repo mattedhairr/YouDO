@@ -447,7 +447,7 @@ export default function CommunityChat({ userId, context, names, onProfile, onOpe
   return <section className="yd-chat c-chat no-swipe" aria-label="Chat">
     {membersOpen && selectedHashtag && openRoomLabel && (
       <Suspense fallback={null}>
-        <RoomMembersSheet open roomId={selectedHashtag} roomLabel={openRoomLabel} userId={userId} onClose={() => setMembersOpen(false)}
+        <RoomMembersSheet open roomId={selectedHashtag} roomLabel={openRoomLabel} founderId={currentHashtagObj?.founderId} userId={userId} onClose={() => setMembersOpen(false)}
           onProfile={onProfile ? (id) => { setMembersOpen(false); onProfile(id); } : undefined}
           onMessage={onMessage ? (id) => { setMembersOpen(false); onMessage(id); } : undefined} />
       </Suspense>
@@ -544,14 +544,15 @@ export default function CommunityChat({ userId, context, names, onProfile, onOpe
         if(message.kind==='kudos')return [dayChip,<li key={message.id} data-message={message.id} className="yd-chat-kudos"><Heart size={13}/>{message.body}</li>];
         const authorName=mine?'You':names.get(message.authorId)??'Board member';
         const staff=context.staffIds.includes(message.authorId);
+        const founder=!!selectedHashtag&&!!currentHashtagObj?.founderId&&message.authorId===currentHashtagObj.founderId;
         const face=faces.get(message.authorId);
         const run=runs[index];
-        const profileLabel=`View ${authorName}'s profile${face?.backer ? ', Founding Backer' : ''}`;
+        const profileLabel=`View ${authorName}'s profile${founder ? ', founder of this room' : ''}${face?.backer ? ', Founding Backer' : ''}`;
         return [dayChip,<li key={message.id} data-message={message.id} className={`yd-chat-row ${mine?'is-mine':'has-face'} ${run.first?'is-first':''} ${run.last?'is-last':''} ${message.delivery==='failed'?'is-failed':''}`}>
           {!mine && (run.last
-            ? <button type="button" className={`yd-chat-face ${avatarKind(face?.avatarUrl)==='emoji'?'is-emoji':''} ${face?.backer?'yd-backer-ring':''}`} onClick={() => onProfile?.(message.authorId)} disabled={!onProfile} title={profileLabel} aria-label={profileLabel}>
+            ? <span className={founder?'yd-founder':'contents'}><button type="button" className={`yd-chat-face ${avatarKind(face?.avatarUrl)==='emoji'?'is-emoji':''} ${face?.backer?'yd-backer-ring':''}`} onClick={() => onProfile?.(message.authorId)} disabled={!onProfile} title={profileLabel} aria-label={profileLabel}>
                 <ProfileAvatarVisual avatarUrl={face?.avatarUrl} displayName={authorName} imgClassName="" />
-              </button>
+              </button>{founder && <span className="yd-founder-mark" aria-hidden>#</span>}</span>
             : <span className="yd-chat-face is-spacer" aria-hidden="true" />)}
           <div className="yd-chat-bubble-wrap">
           <div className="yd-chat-clip" data-yd-chat-anchor={message.id}>
@@ -564,6 +565,7 @@ export default function CommunityChat({ userId, context, names, onProfile, onOpe
             {!mine && run.first && (
               <div className={`yd-chat-name yd-tone-${nameTone(message.authorId)}`}>
                 <button type="button" className="yd-chat-name-btn" onClick={() => onProfile?.(message.authorId)} disabled={!onProfile} title={profileLabel}>{authorName}</button>
+                {founder && <em className="yd-founder-word">· Founder</em>}
                 {staff && <span className="yd-chat-admin">Admin</span>}
               </div>
             )}

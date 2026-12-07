@@ -62,7 +62,10 @@ returns jsonb language sql stable security definer set search_path = '' as $$
   select pg_catalog.jsonb_build_object(
     'hashtags', coalesce((
       select pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object(
-        'id', h.id, 'label', h.label, 'member_count', coalesce(c.member_count,0)
+        'id', h.id, 'label', h.label, 'member_count', coalesce(c.member_count,0),
+        -- The founder: whoever asked for this room first (the earliest approved request).
+        'founder_id', (select r.requester_id from public.community_hashtag_requests r
+          where r.resolved_hashtag_id=h.id and r.status='approved' order by r.created_at, r.id limit 1)
       ) order by h.label)
       from public.community_hashtags h
       left join (

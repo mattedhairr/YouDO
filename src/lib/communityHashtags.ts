@@ -1,6 +1,7 @@
 import { supabase } from './supabase';
 
-export interface CommunityHashtag { id: string; label: string; memberCount: number }
+/** founderId: whoever asked for the room first (the earliest approved request); none for a room the team made unasked. */
+export interface CommunityHashtag { id: string; label: string; memberCount: number; founderId?: string }
 export interface AdminCommunityHashtag extends CommunityHashtag { active: boolean }
 export interface CommunityHashtagRequest {
   id: string; requesterId?: string; examName: string; normalizedExam?: string; details: string;
@@ -22,7 +23,8 @@ export function parseHashtagContext(value: unknown): CommunityHashtagContext {
   const row=record(value);
   const hashtags=Array.isArray(row?.hashtags) ? row!.hashtags.flatMap(value=>{
     const item=record(value); const id=text(item?.id), label=text(item?.label);
-    return id && label ? [{id,label,memberCount:Math.max(0,Number(item?.member_count)||0)}] : [];
+    const founderId=text(item?.founder_id);
+    return id && label ? [{id,label,memberCount:Math.max(0,Number(item?.member_count)||0),...(founderId?{founderId}:{})}] : [];
   }) : [];
   const mineRow=record(row?.mine); const mineId=text(mineRow?.id), mineLabel=text(mineRow?.label);
   const parseRequest=(value:unknown):CommunityHashtagRequest|undefined=>{

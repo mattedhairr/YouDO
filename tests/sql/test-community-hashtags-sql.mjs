@@ -67,6 +67,8 @@ try{
   check((await rows('select count(*)::int n from public.community_hashtag_memberships'))[0].n===3,'matching requesters are assigned automatically');
   await as(3);context=(await rows('select public.community_hashtag_context() c'))[0].c;
   const gateId=context.mine.id;check(context.mine.label==='GATE','approved requester receives the hashtag');
+  check(context.hashtags.find(tag=>tag.id===gateId).founder_id===id(3),'the first requester is the room founder, not a later one');
+  check(context.hashtags.find(tag=>tag.label==='NEET-PG').founder_id===id(5),'each room names its own founder');
   await rows('select public.send_community_message($1,$2)',[id(101),'GATE message']);
   await as(5);await rows('select public.send_community_message($1,$2)',[id(102),'NEET message']);
   await as(2);await rows('select public.send_community_message($1,$2)',[id(103),'General message']);
@@ -93,6 +95,8 @@ try{
   await denied("select public.manage_community_hashtag('create',null,'GATE')");
   await rows("select public.manage_community_hashtag('create',null,'UPSC CSE')");
   check((await rows("select count(*)::int n from public.admin_community_hashtags() where label='UPSC-CSE' and active"))[0].n===1,'admin can add a hashtag directly');
+  await rows("select public.manage_community_hashtag('create',null,'CAT')");
+  check((await rows('select public.community_hashtag_context() c'))[0].c.hashtags.find(tag=>tag.label==='CAT').founder_id===null,'a room no one asked for has no founder');
   await system();
   check((await rows("select count(*)::int n from public.community_hashtag_requests where requester_id=$1 and status='approved' and normalized_exam='upsccse'",[id(6)]))[0].n===1,'direct addition resolves matching pending requests');
   await as(1);

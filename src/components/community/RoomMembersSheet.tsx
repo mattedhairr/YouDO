@@ -11,10 +11,12 @@ import { hapticSuccess } from '../../lib/haptics';
  * friend, accept their request, or message a friend; tap anyone for their
  * profile card. Only Board members are listed (the server decides).
  */
-export default function RoomMembersSheet({ open, roomId, roomLabel, userId, onClose, onProfile, onMessage }: {
+export default function RoomMembersSheet({ open, roomId, roomLabel, founderId, userId, onClose, onProfile, onMessage }: {
   open: boolean;
   roomId: string;
   roomLabel: string;
+  /** Who started the room: a # on their picture and "· Founder" after the name. */
+  founderId?: string;
   userId: string;
   onClose: () => void;
   onProfile?: (id: string) => void;
@@ -103,11 +105,13 @@ export default function RoomMembersSheet({ open, roomId, roomLabel, userId, onCl
                   <ul className="room-members-list">
                     {shown.map((member) => (
                       <li key={member.id}>
-                        <button type="button" className="room-members-person" onClick={() => onProfile?.(member.id)} disabled={!onProfile || member.relation === 'self'} aria-label={`${member.name}, open profile`}>
-                          <HubAvatar url={member.avatarUrl} name={member.name} backer={member.backer} />
+                        <button type="button" className="room-members-person" onClick={() => onProfile?.(member.id)} disabled={!onProfile || member.relation === 'self'} aria-label={`${member.name}${member.id === founderId ? ', founder of this room' : ''}, open profile`}>
+                          {member.id === founderId
+                            ? <span className="yd-founder"><HubAvatar url={member.avatarUrl} name={member.name} backer={member.backer} /><span className="yd-founder-mark" aria-hidden>#</span></span>
+                            : <HubAvatar url={member.avatarUrl} name={member.name} backer={member.backer} />}
                           <span className="room-members-text">
-                            <strong>{member.name}</strong>
-                            <span>{subtitle(member)}</span>
+                            <strong>{member.name}{member.id === founderId && <em className="yd-founder-word">· Founder</em>}</strong>
+                            <span>{member.id === founderId ? `${subtitle(member)} · started this room` : subtitle(member)}</span>
                           </span>
                         </button>
                         {action(member)}
