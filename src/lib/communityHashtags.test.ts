@@ -11,6 +11,11 @@ describe('community hashtag contracts',()=>{
       .toMatchObject({roomsEnabled:true,postingUnlockAt:'2026-09-28T10:00:00Z',roomUnread:{general:3,gate:2}});
     expect(parseHashtagContext({}).roomsEnabled).toBe(false);
   });
+  it('reads each room founder, and none for a room the team made unasked',()=>{
+    const {hashtags}=parseHashtagContext({hashtags:[{id:'gate',label:'GATE',member_count:4,founder_id:'u3'},{id:'cat',label:'CAT',member_count:1,founder_id:null}]});
+    expect(hashtags[0].founderId).toBe('u3');
+    expect(hashtags[1]).not.toHaveProperty('founderId');
+  });
   it('parses compact member context without trusting malformed rows',()=>{
     expect(parseHashtagContext({
       hashtags:[{id:'gate',label:'GATE',member_count:4},{id:null,label:'Bad'}],

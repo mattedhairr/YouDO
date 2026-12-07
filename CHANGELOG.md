@@ -17,6 +17,15 @@ Guidance: keep 3–6 short, user-facing bullets. Group related small fixes under
 
 ---
 
+## [v9.6.0] - 2026-12-07 - Founders and the Inbox
+
+- **A founder in each exam room** — The person who first asked for an exam room now has a small # on their picture and "Founder" beside their name in that room's chat and Members list.
+- **Where did our email land?** — If YouDO emailed you lately, a card on Today asks whether it reached your Inbox or Spam. If it was Spam, one tap opens Gmail so you can mark it Not spam, which helps our emails reach everyone.
+- **Smaller fixes** — A plain Approve button on exam-room requests, and the team's Send question now sits in the middle of the screen.
+- **Android APK** — versionName **9.6.0**, versionCode **111**. Installs over v9.5.1 (110).
+
+---
+
 ## [v9.5.1] - 2026-12-06 - Widgets That Fit
 
 - **Three dials on the Dashboard** — The middle of the Dashboard widget is now a dial like the two beside it, drawn for your widget's real size, so nothing shrinks or overlaps. A new Dashboard opens at 4 × 3 with what is up next; at 4 × 2 the dials and chips fill it.

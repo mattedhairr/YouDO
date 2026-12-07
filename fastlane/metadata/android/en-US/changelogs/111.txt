@@ -1,0 +1,1 @@
+The person who started each exam room now shows as its founder in the room's chat and Members list. If YouDO emailed you lately, a card on Today asks whether it reached your Inbox or Spam, and helps you mark it Not spam. Smaller fixes for the team's tools.

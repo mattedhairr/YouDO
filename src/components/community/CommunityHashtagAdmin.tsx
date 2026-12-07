@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import {
-  Check,
   ChevronDown,
   ChevronRight,
   Clock,
@@ -280,10 +279,7 @@ export default function CommunityHashtagAdmin({
                         onClick={() => void act(first, 'create')}
                         className="flex-1 min-h-10 rounded-xl bg-primary text-on-primary text-xs font-semibold flex items-center justify-center gap-1.5 disabled:opacity-40 transition active:scale-95"
                       >
-                        <Check size={13} />
-                        <span>
-                          Approve #{(label.trim() || first.examName).replace(/\s+/g, '-')}
-                        </span>
+                        <span>Approve</span>
                       </button>
 
                       <button
@@ -489,11 +485,7 @@ export default function CommunityHashtagAdmin({
                   }}
                   className="min-h-10 px-3.5 rounded-xl bg-primary text-on-primary text-xs font-semibold flex items-center justify-center gap-1.5 disabled:opacity-40 transition active:scale-95"
                 >
-                  <Check size={13} />
-                  <span>
-                    Approve #
-                    {(chatLabel || chatRequest.examName).replace(/\s+/g, '-')}
-                  </span>
+                  <span>Approve</span>
                 </button>
               </div>
 

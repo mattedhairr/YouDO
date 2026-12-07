@@ -62,6 +62,7 @@ const AddTaskSheet = lazy(() => import('./components/AddTaskSheet'));
 const GoalDestinationSheet = lazy(() => import('./components/GoalDestinationSheet'));
 const RemindersGroup = lazy(() => import('./components/RemindersGroup'));
 const ExamToday = lazy(() => import('./components/ExamToday'));
+const EmailLandingCard = lazy(() => import('./components/EmailLandingCard'));
 const BlueprintStudio = lazy(() => import('./components/BlueprintStudio'));
 const StepSliceSheet = lazy(() => import('./components/StepSliceSheet'));
 const CalendarView = lazy(() => import('./components/CalendarView'));
@@ -1555,6 +1556,7 @@ function AppInner() {
                   <p className="text-[12px] text-content-secondary px-1">{cloudHint}</p>
                 )}
                 {goals.some((g) => g.exam && !g.exam.outcome) && <Suspense fallback={null}><ExamToday onNewGoal={() => openAddGoal(null)} /></Suspense>}
+                {activityUser && <Suspense fallback={null}><EmailLandingCard /></Suspense>}
 
                 {legacyStyle ? (
                 <div className="flex items-center gap-1 p-1 rounded-[16px] bg-surface border border-subtle w-full">
