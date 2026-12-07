@@ -459,7 +459,7 @@ html.dark .ah-seg button[aria-pressed='true'] { background: color-mix(in srgb, v
 .ah-gmail.is-dark iframe { filter: invert(1) hue-rotate(180deg); }
 
 /* Send asks once, like an iOS alert. */
-.ah-alert { width: min(300px, calc(100vw - 48px)); overflow: hidden; border-radius: 16px; background: var(--bg-elevated); text-align: center; }
+.ah-alert { width: min(300px, calc(100vw - 48px)); margin-inline: auto; overflow: hidden; border-radius: 16px; background: var(--bg-elevated); text-align: center; }
 .ah-alert h4 { padding: 18px 16px 4px; color: var(--text-primary); font-size: 16px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
 .ah-alert p { padding: 0 16px 16px; color: var(--text-secondary); font-size: 13px; line-height: 1.45; }
 .ah-alert-buttons { display: flex; border-top: 0.5px solid var(--separator, var(--border-subtle)); }
