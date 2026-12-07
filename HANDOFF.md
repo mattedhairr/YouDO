@@ -4,6 +4,10 @@ Last updated **2026-12-06**, just after releasing **v9.5.1** (versionCode 110, "
 
 ---
 
+## The next release (on `fixes`)
+
+**A plain Approve on hashtag requests** (reported by the owner on the phone: the tick on "✓ Approve #OSN-2027" sat on the button's edge, as the label filled a button with no side padding). Both Approve buttons, on the Inbox card and on the Support Chat & Notes page, now say just "Approve" (the owner: the tick and the name aren't needed; mocked and chosen: `docs/mocks/approve-button.png`, local). `CommunityHashtagAdmin.tsx`. **Phone check:** an Inbox hashtag request and its Support Chat page.
+
 ## v9.5.1 (versionCode 110, "Widgets That Fit"): what it contains
 
 Released 2026-12-06 from pull request #107 (merge commit a52e49d, tag v9.5.1; published as Latest with `YouDO.apk`, SHA-256 c0eabe7b…139713643753, and the website on 9.5.1). No server change. Tested from test APKs #361–#365 on the phone; still to check: sign in again after sign-out (both widgets fill back), the keyboard in a chat and Goals' editor.
