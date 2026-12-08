@@ -5,7 +5,7 @@ import SquadSettingsSheet from './SquadSettingsSheet';
 import { roomMemberLimit, deleteSquad, getSquadDetails, leaveSquad, type Squad, type SquadMember } from '../lib/squads';
 import { useAuth } from '../contexts/AuthContext';
 import { hapticSuccess } from '../lib/haptics';
-import { fetchSquadMessages, markSquadChatRead, sendSquadMessage, deleteSquadMessage } from '../lib/messages';
+import { fetchSquadMessages, loadSquadChatReadMap, markSquadChatRead, roomUnreadCount, sendSquadMessage, deleteSquadMessage } from '../lib/messages';
 import { dismissRoomNotification } from '../lib/notifications';
 import { supabase } from '../lib/supabase';
 import { dispatchPrivateHubSync } from '../lib/privateHubSync';
@@ -165,6 +165,8 @@ export default function SquadRoomSheet({ open, onClose, squadId, personalPace }:
   }, [open, acceptedKey]);
 
   const [messages, setMessages] = useState<Message[]>([WELCOME]);
+  /** When this room's chat was last read, for the Chat tab's count. */
+  const [readAtIso, setReadAtIso] = useState<string | undefined>(undefined);
 
   useEffect(() => {
     if (!open || !squadId) return;
@@ -182,9 +184,12 @@ export default function SquadRoomSheet({ open, onClose, squadId, personalPace }:
           replyToId: d.reply_to_id || undefined,
         })),
       ]);
+      if (user && !markRead) setReadAtIso(loadSquadChatReadMap(user.id)[squadId]);
       if (markRead && user) {
         const latest = data[data.length - 1];
-        markSquadChatRead(user.id, squadId, latest?.created_at ?? new Date().toISOString());
+        const readAt = latest?.created_at ?? new Date().toISOString();
+        markSquadChatRead(user.id, squadId, readAt);
+        setReadAtIso(readAt);
         void dismissRoomNotification(squadId);
         dispatchPrivateHubSync('squads');
       }
@@ -203,6 +208,8 @@ export default function SquadRoomSheet({ open, onClose, squadId, personalPace }:
       void supabase.removeChannel(channel);
     };
   }, [open, squadId, activeTab, user]);
+
+  const chatUnread = activeTab === 'chat' ? 0 : roomUnreadCount(messages, user?.id, readAtIso);
 
   const openActions = useCallback((msg: Message) => {
     if (msg.system) return;
@@ -318,7 +325,10 @@ export default function SquadRoomSheet({ open, onClose, squadId, personalPace }:
             <div className="hub-page-tabs">
               <div className="hub-segmented" role="tablist" aria-label="Room">
                 <button type="button" role="tab" aria-selected={activeTab === 'board'} onClick={() => setActiveTab('board')}>Progress</button>
-                <button type="button" role="tab" aria-selected={activeTab === 'chat'} onClick={() => setActiveTab('chat')}>Chat</button>
+                <button type="button" role="tab" aria-selected={activeTab === 'chat'} onClick={() => setActiveTab('chat')}>
+                  Chat
+                  {chatUnread > 0 && <span className="hub-segmented-count" aria-label={`${chatUnread} new ${chatUnread === 1 ? 'message' : 'messages'}`}>{chatUnread > 99 ? '99+' : chatUnread}</span>}
+                </button>
               </div>
             </div>
 
