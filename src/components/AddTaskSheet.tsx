@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { TITLE_MAX, isTitleTooLong } from '../lib/titleLimit';
 import TitleCounter from './TitleCounter';
-import { BookOpen, Calendar, Clock, Repeat } from 'lucide-react';
+import type { ReactNode, MouseEvent } from 'react';
+import { BookOpen, Calendar, ChevronRight, Clock, Flag, Repeat, X } from 'lucide-react';
 import type { GoalNode, Priority, ReminderRepeat, Task } from '../types';
 import { todayISO, tomorrowISO } from '../store';
-import { repeatLabel } from '../lib/reminders';
+import { formatRemindAt, nextOccurrence } from '../lib/reminders';
+import { whenSummary } from '../lib/repeatTasks';
 import { requestNotificationPermission } from '../lib/notifications';
 import Overlay from './Overlay';
 import StepListEditor, { MAX_STEPS } from './StepListEditor';
@@ -24,9 +26,22 @@ const priorities: { value: Priority; label: string; active: string }[] = [
   { value: 'low', label: 'Low', active: 'bg-secondary text-on-accent border-secondary' },
 ];
 
-type RepeatMode = 'once' | 'daily' | 'days' | 'weekly';
-const DAY_LETTERS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+type RepeatMode = 'once' | 'daily' | 'days';
+const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** "28 Nov" from "2026-11-28". */
+const shortDate = (iso: string) => {
+  const d = new Date(iso + 'T12:00:00');
+  return `${d.getDate()} ${MONTHS[d.getMonth()]}`;
+};
+/** "28 Nov, 6:30 pm" from a datetime-local value. */
+const shortDateTime = (local: string) => `${shortDate(local.slice(0, 10))}, ${formatRemindAt(local.slice(11, 16))}`;
+/** Desktop browsers open a date or time picker only from its icon; open it from anywhere on the row. */
+const openPicker = (e: MouseEvent<HTMLInputElement>) => {
+  try { e.currentTarget.showPicker?.(); } catch { /* not allowed here: the native tap still works */ }
+};
 
 function uid() {
   return Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
@@ -80,13 +95,16 @@ export default function AddTaskSheet({ open, onClose, onAdd, initialDate, goals 
   if (!open) return null;
 
   const general = kind === 'general';
-  const repeat: ReminderRepeat | undefined = !general || repeatMode === 'once'
+  const repeat: ReminderRepeat | undefined = repeatMode === 'once' || (repeatMode === 'days' && days.length === 0)
     ? undefined
     : repeatMode === 'daily'
       ? { every: 'daily' }
-      : { every: 'days', days: repeatMode === 'weekly' ? [weekdayOf(targetDate)] : days };
+      : { every: 'days', days: [...days].sort() };
+  const customDate = targetDate !== todayISO() && targetDate !== tomorrowISO();
+  // A repeating task or a reminder always has a first day.
+  const start = targetDate || todayISO();
   const canAdd = Boolean(title.trim()) && !isTitleTooLong(title)
-    && (general ? repeatMode !== 'days' || days.length > 0 : Boolean(goalId));
+    && (repeatMode !== 'days' || days.length > 0) && (general || Boolean(goalId));
 
   const submit = () => {
     if (!canAdd) return;
@@ -96,14 +114,15 @@ export default function AddTaskSheet({ open, onClose, onAdd, initialDate, goals 
       title: title.trim(),
       description: description.trim(),
       priority: general ? 'medium' : priority,
-      targetDate: targetDate || (general ? todayISO() : null),
-      deadline: !general && deadline ? new Date(deadline).toISOString() : null,
+      targetDate: repeat ? nextOccurrence(repeat, start) : targetDate || (general ? todayISO() : null),
+      deadline: !general && !repeat && deadline ? new Date(deadline).toISOString() : null,
       steps: cleanSteps,
       progress: 0,
       createdAt: Date.now(),
       order: Date.now(),
+      ...(repeat ? { repeat } : {}),
       ...(general
-        ? { kind: 'general' as const, ...(repeat ? { repeat } : {}), ...(remindAt ? { remindAt } : {}) }
+        ? { kind: 'general' as const, ...(remindAt ? { remindAt } : {}) }
         : { goalId }),
     });
     // A reminder time needs notifications; Android asks once.
@@ -112,6 +131,24 @@ export default function AddTaskSheet({ open, onClose, onAdd, initialDate, goals 
   };
 
   const toggleDay = (d: number) => setDays((prev) => (prev.includes(d) ? prev.filter((x) => x !== d) : [...prev, d]));
+  /** A row whose value opens a native picker (the invisible input covers it); ✕ clears a set value. */
+  const pickerRow = (icon: ReactNode, name: string, value: string, input: ReactNode, clear: () => void) => (
+    <div className="flex items-center gap-2.5 px-1 pt-1">
+      {icon}
+      <span className="text-[13px] font-semibold text-content-primary">{name}</span>
+      <label className="relative ml-auto flex items-center gap-1 py-2 pl-3 text-[13px] font-semibold text-content-secondary cursor-pointer">
+        {value || <span className="text-content-muted">None</span>}
+        {!value && <ChevronRight size={14} className="text-content-muted" />}
+        {input}
+      </label>
+      {value && (
+        <button type="button" onClick={clear} aria-label={`Clear ${name.toLowerCase()}`}
+          className="-mr-1 w-8 h-8 grid place-items-center rounded-full text-content-muted hover:text-content-primary">
+          <X size={14} />
+        </button>
+      )}
+    </div>
+  );
   const kindCard = (value: 'study' | 'general', name: string, line: string, disabled = false) => (
     <button
       type="button"
@@ -198,36 +235,6 @@ export default function AddTaskSheet({ open, onClose, onAdd, initialDate, goals 
             </div>
           )}
 
-          {general && (
-            <div className="bg-surface border border-subtle rounded-2xl p-3 shadow-sm flex flex-col gap-2">
-              <label className="px-1 text-[10px] font-bold uppercase tracking-wider text-content-muted">Repeat</label>
-              <div className="bg-elevated p-1 rounded-xl border border-subtle grid grid-cols-4 gap-1">
-                {(['once', 'daily', 'days', 'weekly'] as RepeatMode[]).map((m) => (
-                  <button key={m} type="button" onClick={() => setRepeatMode(m)}
-                    className={`py-1.5 rounded-lg text-[12px] font-bold transition-all ${repeatMode === m ? 'bg-primary text-on-primary shadow-sm' : 'text-content-secondary hover:text-content-primary'}`}>
-                    {m === 'once' ? 'Once' : m === 'daily' ? 'Daily' : m === 'days' ? 'Days' : 'Weekly'}
-                  </button>
-                ))}
-              </div>
-              {repeatMode === 'days' && (
-                <div className="flex flex-wrap gap-1.5" role="group" aria-label="Days">
-                  {WEEK_ORDER.map((d) => (
-                    <button key={d} type="button" aria-pressed={days.includes(d)} onClick={() => toggleDay(d)}
-                      className={`px-2.5 py-1.5 rounded-full text-[12px] font-semibold transition-colors ${days.includes(d) ? 'bg-primary text-on-primary' : 'bg-elevated text-content-secondary border border-subtle'}`}>
-                      {DAY_LETTERS[d]}
-                    </button>
-                  ))}
-                </div>
-              )}
-              <p className="px-1 flex gap-1.5 text-[11.5px] leading-snug text-content-secondary">
-                <Repeat size={13} className="shrink-0 mt-px text-primary" />
-                <span>
-                  {repeat ? `${repeatLabel(repeat)}. ` : ''}Shows under <b className="text-primary font-semibold">Reminders</b> on Today. Tick it when done. Never counts as study.
-                </span>
-              </p>
-            </div>
-          )}
-
           {/* Priority Card */}
           {!general && (
           <div className="bg-surface border border-subtle rounded-2xl p-3 shadow-sm flex flex-col gap-2">
@@ -251,69 +258,84 @@ export default function AddTaskSheet({ open, onClose, onAdd, initialDate, goals 
           </div>
           )}
 
-          {/* Dates Card */}
-          <div className="bg-surface border border-subtle rounded-2xl overflow-hidden shadow-sm">
-            <div className="px-3.5 pt-3 pb-1">
-              <label className="text-[10px] font-bold uppercase tracking-wider text-content-muted">{general ? 'Starts' : 'Target Date'}</label>
+          {/* When: the day, whether it repeats, and a time or deadline, said in words at the top. */}
+          <div className="bg-surface border border-subtle rounded-2xl p-3 shadow-sm">
+            <div className="flex items-baseline justify-between gap-3 px-1 pb-2">
+              <label className="text-[10px] font-bold uppercase tracking-wider text-content-muted">When</label>
+              <span className="min-w-0 truncate text-[11.5px] font-semibold text-primary" aria-live="polite">
+                {whenSummary(start, todayISO(), repeat, general ? remindAt : undefined)}
+              </span>
             </div>
-            <div className="p-2 pt-0 grid grid-cols-3 gap-2 border-b border-subtle">
+            <div className="grid grid-cols-3 gap-2">
               <button type="button" onClick={() => setTargetDate(todayISO())} className={segClass(targetDate === todayISO())}>
                 Today
               </button>
               <button type="button" onClick={() => setTargetDate(tomorrowISO())} className={segClass(targetDate === tomorrowISO())}>
                 Tomorrow
               </button>
-              <button
-                type="button"
-                onClick={() => setTargetDate('')}
-                className={`${segClass(targetDate !== todayISO() && targetDate !== tomorrowISO())} flex items-center justify-center`}
-                aria-label="Custom Date"
-              >
-                <Calendar size={14} />
-              </button>
-            </div>
-            {targetDate !== todayISO() && targetDate !== tomorrowISO() && (
-              <div className="p-2 border-b border-subtle bg-elevated/30">
-                 <input
+              <label className={`${segClass(customDate)} relative flex items-center justify-center gap-1.5 cursor-pointer`}>
+                <Calendar size={13} />
+                {customDate && targetDate ? shortDate(targetDate) : 'Date'}
+                <input
                   type="date"
-                  value={targetDate}
-                  onChange={(e) => setTargetDate(e.target.value)}
-                  className="w-full h-10 px-3 bg-surface border border-subtle rounded-xl text-[13px] font-medium text-content-primary outline-none focus:border-primary transition-colors"
+                  value={customDate ? targetDate : ''}
+                  min={todayISO()}
+                  onChange={(e) => e.target.value && setTargetDate(e.target.value)}
+                  onClick={openPicker}
+                  aria-label="Pick a date"
+                  className="absolute inset-0 opacity-0 cursor-pointer"
                 />
+              </label>
+            </div>
+
+            <div className="mt-3 border-t border-subtle" />
+            <div className="flex items-center gap-2.5 px-1 pt-2.5">
+              <Repeat size={15} className="shrink-0 text-primary" />
+              <span className="text-[13px] font-semibold text-content-primary">Repeat</span>
+              <div className="ml-auto bg-elevated p-1 rounded-xl border border-subtle flex gap-0.5" role="radiogroup" aria-label="Repeat">
+                {(['once', 'daily', 'days'] as RepeatMode[]).map((m) => (
+                  <button key={m} type="button" role="radio" aria-checked={repeatMode === m} onClick={() => setRepeatMode(m)}
+                    className={`px-3 py-1.5 rounded-lg text-[12px] font-bold transition-all ${repeatMode === m ? 'bg-primary text-on-primary shadow-sm' : 'text-content-secondary hover:text-content-primary'}`}>
+                    {m === 'once' ? 'Off' : m === 'daily' ? 'Daily' : 'Days'}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {repeatMode === 'days' && (
+              <div className="flex justify-between gap-1 px-1 pt-2.5" role="group" aria-label="Days">
+                {WEEK_ORDER.map((d) => (
+                  <button key={d} type="button" aria-pressed={days.includes(d)} aria-label={DAY_NAMES[d]} onClick={() => toggleDay(d)}
+                    className={`w-9 h-9 rounded-full text-[12px] font-bold transition-colors ${days.includes(d) ? 'bg-primary text-on-primary' : 'bg-elevated text-content-secondary border border-subtle'}`}>
+                    {DAY_NAMES[d][0]}
+                  </button>
+                ))}
               </div>
             )}
 
             {general ? (
-              <div className="px-3.5 py-3">
-                <label className="text-[10px] font-bold uppercase tracking-wider text-content-muted flex justify-between mb-2">
-                  Remind me <span className="normal-case tracking-normal font-semibold">optional</span>
-                </label>
-                <div className="flex items-center gap-2">
-                  <Clock size={15} className="text-content-muted shrink-0" />
-                  <input
-                    type="time"
-                    value={remindAt}
-                    onChange={(e) => setRemindAt(e.target.value)}
-                    aria-label="Reminder time"
-                    className="flex-1 h-10 px-3 bg-elevated border border-subtle rounded-xl text-[13px] font-medium text-content-primary outline-none focus:border-primary transition-colors"
-                  />
-                  {remindAt && (
-                    <button type="button" onClick={() => setRemindAt('')} className="px-2.5 h-10 rounded-xl text-[12px] font-semibold text-content-secondary bg-elevated border border-subtle">
-                      No time
-                    </button>
-                  )}
-                </div>
-              </div>
-            ) : (
-            <div className="px-3.5 py-3">
-              <label className="text-[10px] font-bold uppercase tracking-wider text-content-muted block mb-2">Hard deadline</label>
-              <input
-                type="datetime-local"
-                value={deadline}
-                onChange={(e) => setDeadline(e.target.value)}
-                className="w-full h-10 px-3 bg-elevated border border-subtle rounded-xl text-[13px] font-medium text-content-primary outline-none focus:border-primary transition-colors"
-              />
-            </div>
+              <>
+                <div className="mt-2.5 border-t border-subtle" />
+                {pickerRow(<Clock size={15} className="shrink-0 text-primary" />, 'Remind me', formatRemindAt(remindAt),
+                  <input type="time" value={remindAt} onChange={(e) => setRemindAt(e.target.value)} onClick={openPicker}
+                    aria-label="Reminder time" className="absolute inset-0 opacity-0 cursor-pointer" />,
+                  () => setRemindAt(''))}
+              </>
+            ) : !repeat && (
+              <>
+                <div className="mt-2.5 border-t border-subtle" />
+                {pickerRow(<Flag size={15} className="shrink-0 text-primary" />, 'Hard deadline', deadline ? shortDateTime(deadline) : '',
+                  <input type="datetime-local" value={deadline} onChange={(e) => setDeadline(e.target.value)} onClick={openPicker}
+                    aria-label="Hard deadline" className="absolute inset-0 opacity-0 cursor-pointer" />,
+                  () => setDeadline(''))}
+              </>
+            )}
+
+            {(general || repeat) && (
+              <p className="px-1 pt-2 text-[11.5px] leading-snug text-content-secondary">
+                {general
+                  ? <>Shows under <b className="text-primary font-semibold">Reminders</b> on Today. Tick it when done. Never counts as study.</>
+                  : <>A <b className="text-primary font-semibold">fresh card</b> each day, with its own focus and tick. A missed day stays missed.</>}
+              </p>
             )}
           </div>
 

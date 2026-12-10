@@ -3,7 +3,8 @@
  * The redesign lives in components/TaskCard.tsx, which hands over to this one.
  */
 import { useState, useEffect, useRef } from 'react';
-import { Calendar, Clock, FileText, GripVertical, Link2, Play, Pause, Square, StickyNote, Trash2, CheckCircle2, Check, MoonStar } from 'lucide-react';
+import { Calendar, Clock, FileText, GripVertical, Link2, Play, Pause, Square, StickyNote, Trash2, CheckCircle2, Check, MoonStar, Repeat } from 'lucide-react';
+import { repeatLabel } from '../lib/reminders';
 import type { Priority, Task, ActiveSession, TaskSession } from '../types';
 import { isBacklogTask, isTaskComplete } from '../store';
 import { hapticSessionStart, hapticSessionPause, hapticAmbient } from '../lib/haptics';
@@ -203,7 +204,7 @@ export default function LegacyTaskCard({
                 const badgeNodes = task.goalNodeId ? originBadgeNodes : [{ title: '⚡ Quick', kind: 'quick' }, ...originBadgeNodes];
                 if (badgeNodes.length === 0) return null;
                 return (
-                  <div className="mb-1.5">
+                  <div className="mb-1.5 flex flex-wrap gap-1.5">
                     <div
                       onClick={(e) => {
                         if (onJumpToGoal) {
@@ -228,6 +229,12 @@ export default function LegacyTaskCard({
                         </span>
                       ))}
                     </div>
+                    {task.repeat && (
+                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-base border border-subtle rounded-lg px-2 py-0.5 text-content-secondary">
+                        <Repeat size={10} className="shrink-0 text-primary" />
+                        {repeatLabel(task.repeat)}
+                      </span>
+                    )}
                   </div>
                 );
               })()

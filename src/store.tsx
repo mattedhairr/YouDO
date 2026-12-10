@@ -434,18 +434,24 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return list.length === tasks.length ? tasks : list;
   }, [tasks]);
   const reminders = useMemo(() => tasks.filter(isGeneralTask), [tasks]);
-  // A new day: ticked one-off reminders go, repeating ones come back on their day.
+  // A new day: ticked one-off reminders go, repeating ones come back on their day;
+  // a repeating study card closes on its day and a fresh one takes its place.
   useEffect(() => {
+    // The study part loads after the first screen (its budget is tight).
+    let repeats: typeof import('./lib/repeatTasks') | null = null;
     const roll = () => {
-      const next = rollReminders(tasksRef.current, todayISO());
+      const today = todayISO();
+      let next = rollReminders(tasksRef.current, today);
+      if (repeats) next = repeats.rollStudyRepeats(next, today, Date.now(), activeSessionRef.current?.taskId);
       if (next !== tasksRef.current) setTasks(next);
     };
     roll();
+    void import('./lib/repeatTasks').then((mod) => { repeats = mod; roll(); });
     const timer = window.setInterval(roll, 60_000);
     const onVisible = () => { if (document.visibilityState === 'visible') roll(); };
     document.addEventListener('visibilitychange', onVisible);
     return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', onVisible); };
-  }, [setTasks]);
+  }, [setTasks, activeSessionRef]);
   const goalsRef = useRef(goals);
   goalsRef.current = goals;
   const sessionHistoryRef = useRef(sessionHistory);

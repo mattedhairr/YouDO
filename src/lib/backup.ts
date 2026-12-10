@@ -76,7 +76,7 @@ export function normalizeImportedTask(raw: unknown): Task | null {
     resumeNote: asString(t.resumeNote).trim() || undefined,
     kind: t.kind === 'general' ? 'general' : undefined,
     goalId: t.goalId ? String(t.goalId) : undefined,
-    repeat: t.kind === 'general' ? sanitizeRepeat(t.repeat) : undefined,
+    repeat: sanitizeRepeat(t.repeat),
     remindAt: t.kind === 'general' ? sanitizeRemindAt(t.remindAt) : undefined,
   };
 }
