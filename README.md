@@ -118,8 +118,10 @@ Starting a session does not silently move overdue work to Today, and completing 
 
 Not everything fits the goal tree. Tap **+** on Today and choose what the quick task is:
 
-- **Study**: extra work for a goal, such as "Polity · 30 PYQs" or revising a subject you already finished. Pick the goal it belongs to. Its focus counts like any other study, and the goal shows it as one quiet line, **Extra focus · 3h 20m this week**, without changing the goal's progress.
-- **General**: daily life, such as paying fees, the gym, chores or a call home. Tick it when done; there is no timer, and it never counts as study, in your stats or on the Board. It can **repeat** (daily, on the days you choose, or weekly) with an optional **reminder time** that notifies you.
+- **Study**: extra work for a goal, such as "Polity · 30 PYQs" or revising a subject you already finished. Pick the goal it belongs to. Its focus counts like any other study, and the goal shows it as one quiet line, **Extra focus · 3h 20m this week**, without changing the goal's progress. It can **repeat** daily or on the days you choose: each day brings a fresh card, one you finished stays done on its day, and a missed one shows as missed in Calendar instead of going to Backlog. A one-off Study task can have a **hard deadline**.
+- **General**: daily life, such as paying fees, the gym, chores or a call home. Tick it when done; there is no timer, and it never counts as study, in your stats or on the Board. It can **repeat** (daily or on the days you choose) with an optional **reminder time** that notifies you.
+
+The sheet's **When** card holds the day (Today, Tomorrow or a date), Repeat, and the reminder or deadline, with a line that says it in words, such as "Mon Wed Fri from tomorrow".
 
 General tasks sit under **Reminders** below your study cards. A ticked one stays crossed out until tomorrow and then goes; a repeating one comes back on its next day.
 

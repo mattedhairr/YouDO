@@ -4,7 +4,9 @@ Last updated **2026-12-07**, just after releasing **v9.6.0** (versionCode 111, "
 
 ---
 
-## The next release (on `fixes`)
+## v9.7.0 (versionCode 112, "Study on Repeat"): what it contains
+
+Prepared 2026-12-10 on `fixes`. No server change. Not on a phone yet: the phone checks below come next.
 
 **New messages show inside a room** (reported by the owner on the phone: the room card said "2 new messages", but inside, the room opens on Progress and nothing said so). The room's Chat tab now shows the count of messages from others since the room was last read; it goes once Chat is opened (`roomUnreadCount` in `src/lib/messages.ts`, tested; `SquadRoomSheet.tsx`, `.hub-segmented-count` in `hub.css`). A redesign of the room around the collective bar was mocked (`docs/mocks/room-redesign-2.png`, local) and set aside by the owner. Seen in the browser with made-up data (3 new, cleared after opening Chat). **Phone check:** a room with new messages: the count on Chat; open Chat, back to Progress: gone.
 

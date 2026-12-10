@@ -17,6 +17,15 @@ Guidance: keep 3–6 short, user-facing bullets. Group related small fixes under
 
 ---
 
+## [v9.7.0] - 2026-12-10 - Study on Repeat
+
+- **Study tasks can repeat** — A Study quick task can now repeat every day or on the days you choose. Each day brings a fresh card: one you finished stays done on its day, and a missed one shows as missed in Calendar instead of piling up in Backlog.
+- **One When card** — New Quick Task puts the day, Repeat and your reminder or deadline in one place, with a line that says it in words, such as "Mon Wed Fri from tomorrow".
+- **New messages inside a room** — A room's Chat tab now shows how many new messages are waiting, and the count goes once you open Chat.
+- **Android APK** — versionName **9.7.0**, versionCode **112**. Installs over v9.6.0 (111).
+
+---
+
 ## [v9.6.0] - 2026-12-07 - Founders and the Inbox
 
 - **A founder in each exam room** — The person who first asked for an exam room now has a small # on their picture and "Founder" beside their name in that room's chat and Members list.
