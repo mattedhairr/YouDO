@@ -93,6 +93,13 @@ export function markSquadChatRead(userId: string, squadId: string, readAtIso?: s
   }
 }
 
+/** Messages from others sent after the room was last read (the Chat tab's count). */
+export function roomUnreadCount(messages: { sender?: string | null; at?: number; system?: boolean }[], myId: string | undefined, readAtIso: string | undefined): number {
+  const readAt = readAtIso ? Date.parse(readAtIso) : 0;
+  const since = Number.isFinite(readAt) ? readAt : 0;
+  return messages.filter((m) => !m.system && m.sender && m.sender !== myId && (m.at ?? 0) > since).length;
+}
+
 /** Unread chat messages from others per room since you last read it (24h window). */
 export async function fetchSquadUnreadCounts(userId: string, squadIds: string[]): Promise<Record<string, number>> {
   if (squadIds.length === 0) return {};

@@ -1,5 +1,6 @@
 import { lazy, Suspense, useState, useEffect, useRef } from 'react';
-import { Calendar, Clock, FileText, Play, Pause, Square, StickyNote, Trash2, CheckCircle2, Check, MoonStar } from 'lucide-react';
+import { Calendar, Clock, FileText, Play, Pause, Square, StickyNote, Trash2, CheckCircle2, Check, MoonStar, Repeat } from 'lucide-react';
+import { repeatLabel } from '../lib/reminders';
 import { useUiPrefs } from '../hooks/useUiPrefs';
 import type { Priority, Task, ActiveSession, TaskSession } from '../types';
 import { isBacklogTask, isTaskComplete } from '../store';
@@ -232,8 +233,14 @@ function ModernTaskCard({
             {/* EYEBROW: where the task lives (first two path items); the rest of
                 the path follows under the title. */}
             {originBadgeNodes.length > 0 ? (
-              <div className="mb-1.5">
+              <div className="mb-1.5 flex flex-wrap gap-1.5">
                 <OriginChip names={task.goalNodeId ? originBadgeNodes.map((n) => n.title) : ['⚡ Quick', ...originBadgeNodes.map((n) => n.title)]} onClick={onJumpToGoal} />
+                {task.repeat && (
+                  <span className="inline-flex items-center gap-1 rounded-lg border border-subtle bg-elevated px-2 py-0.5 text-[10px] font-extrabold leading-normal text-content-secondary shadow-xs">
+                    <Repeat size={10} className="shrink-0 text-primary" />
+                    {repeatLabel(task.repeat)}
+                  </span>
+                )}
               </div>
             ) : !task.goalNodeId ? (
               <div className="mb-0.5 text-[12px] font-semibold text-content-secondary">

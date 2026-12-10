@@ -1,0 +1,1 @@
+Study quick tasks can now repeat every day or on the days you choose, with a fresh card each day; a missed one shows in Calendar instead of Backlog. New Quick Task puts the day, Repeat and your reminder or deadline in one When card. A room's Chat tab shows how many new messages are waiting.

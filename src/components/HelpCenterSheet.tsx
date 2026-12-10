@@ -105,7 +105,7 @@ function buildTopics(f: GuideFacts): Topic[] {
           show: { action: 'today', hint: 'Tap Today again to see Backlog', ring: RING.todayTab },
         },
         { title: 'Quick tasks', text: 'Tap + for something outside your plan. Study counts as focus on a goal; General is for daily life and never counts as study.', show: { action: 'add-task', hint: 'Tap + for a quick task', ring: RING.addTask } },
-        { title: 'Reminders that repeat', text: `A General task can repeat every day or on the days you choose, with a reminder time.${f.reminders > 0 ? ` You have **${f.reminders}**.` : ''}` },
+        { title: 'Tasks that repeat', text: `A quick task can repeat every day or on the days you choose. Study gets a fresh card each day; General can add a reminder time.${f.reminders > 0 ? ` You have **${f.reminders}**.` : ''}` },
       ],
     },
     {
