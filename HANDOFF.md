@@ -6,7 +6,9 @@ Last updated **2026-12-11**, just after releasing **v9.8.0** (versionCode 113, "
 
 ## The next release (on `fixes`)
 
-Nothing yet. Set aside by the owner: poll results on the Admin Hub's broadcast row (`docs/mocks/poll-glance.png`, local), the broadcast preview, a tick from the task card with Undo for deletes, a helpful empty Today.
+**A one-line Resume note, carried to the next day** (reported by the owner on the phone: a Daily Study card left unfinished lost its "Resume: Que 6" the next day, and the note's box looked heavy; mocked over the real app and chosen: `docs/mocks/resume-note-2.png`, option C, local). On a card the note is one quiet line, a filled bookmark and "Left off at **Que 6**", ending in "…" when long, so the card never grows; the task's sheet shows the whole note under the same bookmark and "Left off at" (was "Continue from here"). Both looks (`TaskCard.tsx`, `LegacyTaskCard.tsx`, `TaskSheet.tsx`). A repeating Study card left unfinished now passes its note to the next day's card; a finished one doesn't (`rollStudyRepeats` in `src/lib/repeatTasks.ts`, tested). Seen in the browser with made-up data: a long note on the card (one line, 18 px) and in the sheet, in the default look (dark Slate) and the Classic Look. First-screen budget: about 0.6 KB left.
+
+Set aside by the owner: poll results on the Admin Hub's broadcast row (`docs/mocks/poll-glance.png`, local), the broadcast preview, a tick from the task card with Undo for deletes, a helpful empty Today.
 
 ## v9.8.0 (versionCode 113, "A Tidier Today"): what it contains
 

@@ -1,4 +1,4 @@
-import { Check, CheckCircle2, Pencil, Play, Square, StickyNote, Trash2 } from 'lucide-react';
+import { Check, CheckCircle2, Pencil, Play, Square, Bookmark, Trash2 } from 'lucide-react';
 import type { Task, TaskSession } from '../types';
 import { isTaskComplete } from '../store';
 import { hapticSessionStart } from '../lib/haptics';
@@ -70,7 +70,7 @@ export default function TaskSheet({
           {!complete && task.resumeNote && (
             <div className="bg-primary-soft rounded-2xl p-4">
               <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-primary">
-                <StickyNote size={14} strokeWidth={2.5} /> Continue from here
+                <Bookmark size={14} strokeWidth={2.5} fill="currentColor" /> Left off at
               </p>
               <p className="mt-2 whitespace-pre-wrap text-[14px] font-medium leading-relaxed text-content-primary">
                 {task.resumeNote}

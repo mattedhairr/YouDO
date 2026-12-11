@@ -6,7 +6,8 @@
  * Calendar), so a repeating one is never reset like a reminder: each day gets
  * a fresh card. On a new day the old card is closed: a done one stays done on
  * its day; a missed one is recorded as missed on its day and leaves Backlog
- * (it has no date of its own any more, so it never piles up). The next card's
+ * (it has no date of its own any more, so it never piles up), and its Resume
+ * note moves to the next card, where it is still needed. The next card's
  * id comes from the series and its day, so two devices rolling the same card
  * make the same card and sync keeps one.
  */
@@ -55,6 +56,8 @@ export function rollStudyRepeats(tasks: Task[], today: string, now: number, busy
     const id = repeatCardId(task, next);
     if (ids.has(id)) continue;
     ids.add(id);
+    // Where an unfinished card stopped is still where the next one starts.
+    const carried = isTaskComplete(task) ? undefined : task.resumeNote;
     added.push({
       ...task,
       id,
@@ -65,7 +68,7 @@ export function rollStudyRepeats(tasks: Task[], today: string, now: number, busy
       originalTargetDate: undefined,
       pastFailedNativeDates: undefined,
       pastFailedBacklogDates: undefined,
-      resumeNote: undefined,
+      resumeNote: carried,
     });
   }
   return changed ? [...out, ...added] : tasks;
