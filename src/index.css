@@ -732,6 +732,8 @@ html.dark .ios-segmented > button[aria-selected='true'] { background: #636366; }
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
 }
+/* Done today: the finished tasks, under what is still to do. */
+.today-done-title { padding: 8px 4px 10px; }
 
 /* ── Inset grouped list section header ──────────────────────────────────── */
 .ios-section-header {

@@ -30,6 +30,7 @@ import UndoToast from './components/UndoToast';
 import { STORAGE_KEYS } from './lib/storageKeys';
 import { markWhatsNewSeen, readWhatsNewSeen, whatsNewDue } from './lib/whatsNew';
 import { noticeFolded, type ShownNotices } from './lib/todayNotices';
+import { orderTodayTasks } from './lib/todayOrder';
 import { daysBetweenLocalISO, shiftLocalISO } from './lib/dates';
 import {
   netFocusByLocalDateOverlapping,
@@ -1315,15 +1316,11 @@ function AppInner() {
     });
   }, [todayTasks, activeCategoryFilter, goals]);
 
-  const sortedTasks = useMemo(() => {
-    return [...filteredTodayTasks].sort((a, b) => {
-      if (activeSession) {
-        if (a.id === activeSession.taskId) return -1;
-        if (b.id === activeSession.taskId) return 1;
-      }
-      return a.order - b.order;
-    });
-  }, [filteredTodayTasks, activeSession]);
+  // Still to do first (the running task on top), then Done today.
+  const { tasks: sortedTasks, doneFrom } = useMemo(
+    () => orderTodayTasks(filteredTodayTasks, activeSession?.taskId ?? null),
+    [filteredTodayTasks, activeSession?.taskId],
+  );
 
   // Sideways swipes (src/lib/tabSwipe.ts, loaded after the first screen):
   // back one level inside a goal, tabs from a tab's main screen, never inside
@@ -1701,10 +1698,15 @@ function AppInner() {
                     <EmptyState onAdd={() => openAddTask()} />
                   ) : (
                     <div className="space-y-2.5 fade-in">
-                      {sortedTasks.map((t) => {
+                      {sortedTasks.map((t, i) => {
                         const isOtherTaskDimmed = activeSession !== null && activeSession.taskId !== t.id;
                         return (
                           <div key={t.id} className={isOtherTaskDimmed ? 'card-dimmed transition-all' : 'transition-all'}>
+                            {i === doneFrom && i > 0 && (
+                              <div className={legacyStyle ? 'px-1 pt-2 pb-1 flex justify-between text-[11px] font-semibold uppercase tracking-wider text-content-muted' : 'today-list-title today-done-title'}>
+                                <span>Done today</span><span>{sortedTasks.length - doneFrom}</span>
+                              </div>
+                            )}
                             <TaskCard
                               task={t}
                               stepDone={stepStatesFor(t)}
