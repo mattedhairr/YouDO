@@ -39,7 +39,7 @@ function useFirstName(): string | null {
  * evening (how did it go?) and result day, with the sheets behind them. A ✕
  * closes it for the rest of the day.
  */
-export default function ExamToday({ onNewGoal }: { onNewGoal: () => void }) {
+export default function ExamToday({ onNewGoal, onShown }: { onNewGoal: () => void; onShown?: (shown: boolean) => void }) {
   const { goals, tasks, sessionHistory, updateGoalNode } = useStore();
   const [{ legacyStyle }] = useUiPrefs();
   const [clock, setClock] = useState(clockNow);
@@ -94,6 +94,12 @@ export default function ExamToday({ onNewGoal }: { onNewGoal: () => void }) {
       }}
     />
   ) : null;
+  const shown = Boolean(card);
+  // Today folds the cards under this one into rows while it shows.
+  useEffect(() => {
+    onShown?.(shown);
+    return () => onShown?.(false);
+  }, [shown, onShown]);
 
   return (
     <>

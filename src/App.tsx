@@ -29,6 +29,7 @@ import { hideFinishedCards, openGoals } from './lib/examDays';
 import UndoToast from './components/UndoToast';
 import { STORAGE_KEYS } from './lib/storageKeys';
 import { markWhatsNewSeen, readWhatsNewSeen, whatsNewDue } from './lib/whatsNew';
+import { noticeFolded, type ShownNotices } from './lib/todayNotices';
 import { daysBetweenLocalISO, shiftLocalISO } from './lib/dates';
 import {
   netFocusByLocalDateOverlapping,
@@ -899,6 +900,10 @@ function AppInner() {
   }, [darkMode, legacyStyle]);
 
   const [todaySubTab, setTodaySubTab] = useState<'today' | 'backlog'>('today');
+  // The notices above Today's list: under the most urgent one, the rest fold into rows.
+  const [shownNotices, setShownNotices] = useState<ShownNotices>({});
+  const examShown = useCallback((v: boolean) => setShownNotices((n) => (n.exam === v ? n : { ...n, exam: v })), []);
+  const emailShown = useCallback((v: boolean) => setShownNotices((n) => (n.email === v ? n : { ...n, email: v })), []);
   const [activeCategoryFilter, setActiveCategoryFilter] = useState<string>('all');
 
   // A finished exam goal leaves Today, Backlog, the countdown and widgets.
@@ -978,6 +983,14 @@ function AppInner() {
     streakStatus.revive?.previousStreak ?? 0,
     !!streakStatus.revive?.active,
   );
+  const revive = streakStatus.revive?.active ? streakStatus.revive : null;
+  const reviveLine = revive
+    ? (revive.mode === 'challenge' && revive.challengeBarHours != null
+      ? `${revive.challengeBarHours}h challenge`
+      : `${revive.remainingTasks} backlog · ${revive.remainingScheduled} scheduled`) + (reviveDeadlineLabel ? ` · ${reviveDeadlineLabel}` : '')
+    : '';
+  const streakFolded = noticeFolded('streak', shownNotices);
+  const openReviveBacklog = () => { if (revive?.mode === 'backlog') startTransition(() => setTodaySubTab('backlog')); };
 
   const reviveSaveIds = useMemo(
     () => new Set(streakStatus.revive?.active && streakStatus.revive.mode === 'backlog' ? streakStatus.revive.remainingIds : []),
@@ -1565,8 +1578,17 @@ function AppInner() {
                 {cloudHint && (
                   <p className="text-[12px] text-content-secondary px-1">{cloudHint}</p>
                 )}
-                {goals.some((g) => g.exam && !g.exam.outcome) && <Suspense fallback={null}><ExamToday onNewGoal={() => openAddGoal(null)} /></Suspense>}
-                {activityUser && <Suspense fallback={null}><EmailLandingCard /></Suspense>}
+                {goals.some((g) => g.exam && !g.exam.outcome) && <Suspense fallback={null}><ExamToday onNewGoal={() => openAddGoal(null)} onShown={examShown} /></Suspense>}
+                {activityUser && <Suspense fallback={null}><EmailLandingCard folded={noticeFolded('email', shownNotices)} onShown={emailShown} /></Suspense>}
+                {revive && streakFolded && (
+                  <button type="button" onClick={openReviveBacklog} className={`w-full text-left bg-surface rounded-[16px] pl-3.5 pr-3 py-[11px] flex items-center gap-2.5 ${legacyStyle ? 'border border-subtle' : 'shadow-card'}`}>
+                    <span className="w-[34px] h-[34px] rounded-[10px] grid place-items-center bg-primary-soft shrink-0"><Flame size={16} className="text-primary" /></span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[14.5px] font-bold text-content-primary">Restore your streak</span>
+                      <span className="block text-[12px] text-content-secondary truncate">{reviveLine}</span>
+                    </span>
+                  </button>
+                )}
 
                 {legacyStyle ? (
                 <div className="flex items-center gap-1 p-1 rounded-[16px] bg-surface border border-subtle w-full">
@@ -1613,26 +1635,17 @@ function AppInner() {
                 </div>
                 )}
 
-                {streakStatus.revive?.active && (
+                {revive && !streakFolded && (
                   <button
                     type="button"
-                    onClick={() => {
-                      if (streakStatus.revive?.mode === 'backlog') {
-                        startTransition(() => setTodaySubTab('backlog'));
-                      }
-                    }}
+                    onClick={openReviveBacklog}
                     className={legacyStyle ? 'w-full text-left bg-surface border border-subtle rounded-[16px] px-3.5 py-2.5 flex items-center justify-between gap-3' : 'w-full text-left bg-surface shadow-card rounded-[16px] px-4 py-3 flex items-center justify-between gap-3'}
                   >
                     <div className="min-w-0">
                       <p className="text-[11px] font-semibold uppercase tracking-wider text-primary">
                         Restore streak
                       </p>
-                      <p className="text-[12px] text-content-secondary mt-0.5">
-                        {streakStatus.revive.mode === 'challenge' && streakStatus.revive.challengeBarHours != null
-                          ? `${streakStatus.revive.challengeBarHours}h challenge`
-                          : `${streakStatus.revive.remainingTasks} backlog · ${streakStatus.revive.remainingScheduled} scheduled`}
-                        {reviveDeadlineLabel ? ` · ${reviveDeadlineLabel}` : ''}
-                      </p>
+                      <p className="text-[12px] text-content-secondary mt-0.5">{reviveLine}</p>
                     </div>
                     <Flame size={16} className="text-primary shrink-0" />
                   </button>
