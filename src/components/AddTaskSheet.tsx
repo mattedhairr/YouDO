@@ -7,6 +7,7 @@ import type { GoalNode, Priority, ReminderRepeat, Task } from '../types';
 import { todayISO, tomorrowISO } from '../store';
 import { formatRemindAt, nextOccurrence } from '../lib/reminders';
 import { whenSummary } from '../lib/repeatTasks';
+import type { TaskEdit } from '../lib/taskEdit';
 import { requestNotificationPermission } from '../lib/notifications';
 import Overlay from './Overlay';
 import StepListEditor, { MAX_STEPS } from './StepListEditor';
@@ -18,6 +19,9 @@ interface Props {
   initialDate?: string | null;
   /** Top-level goals a study quick task can belong to. */
   goals?: GoalNode[];
+  /** Edit this quick task instead of adding one: the sheet opens filled in and saves with onSave. */
+  editTask?: Task | null;
+  onSave?: (id: string, edit: TaskEdit) => void;
 }
 
 const priorities: { value: Priority; label: string; active: string }[] = [
@@ -47,6 +51,13 @@ function uid() {
   return Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 }
 
+/** A stored ISO deadline as the picker's local "YYYY-MM-DDTHH:MM". */
+const localDateTime = (iso: string) => {
+  const d = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+
 const weekdayOf = (iso: string) => new Date((iso || todayISO()) + 'T12:00:00').getDay();
 
 /** The goal a new study quick task starts on: the nearest deadline still ahead, else the first. */
@@ -60,7 +71,7 @@ function defaultGoal(goals: GoalNode[]): string {
 const segClass = (on: boolean) =>
   `py-2 rounded-xl text-[12px] font-bold transition-all ${on ? 'bg-primary text-on-primary shadow-sm' : 'bg-elevated text-content-secondary hover:text-content-primary border border-subtle'}`;
 
-export default function AddTaskSheet({ open, onClose, onAdd, initialDate, goals = [] }: Props) {
+export default function AddTaskSheet({ open, onClose, onAdd, initialDate, goals = [], editTask, onSave }: Props) {
   const [kind, setKind] = useState<'study' | 'general'>('study');
   const [goalId, setGoalId] = useState('');
   const [title, setTitle] = useState('');
@@ -76,7 +87,22 @@ export default function AddTaskSheet({ open, onClose, onAdd, initialDate, goals 
   const roots = useMemo(() => goals.filter((g) => g.kind === 'goal' || !g.kind), [goals]);
 
   useEffect(() => {
-    if (open) {
+    if (open && editTask) {
+      const t = editTask;
+      const general = t.kind === 'general';
+      const day = t.targetDate ?? todayISO();
+      setKind(general ? 'general' : 'study');
+      setGoalId(t.goalId ?? defaultGoal(roots));
+      setTitle(t.title);
+      setDescription(t.description ?? '');
+      setPriority(t.priority ?? 'medium');
+      setTargetDate(day);
+      setDeadline(t.deadline ? localDateTime(t.deadline) : '');
+      setSteps(t.steps.length ? [...t.steps] : ['']);
+      setRepeatMode(!t.repeat ? 'once' : t.repeat.every === 'daily' ? 'daily' : 'days');
+      setDays(t.repeat?.every === 'days' ? [...t.repeat.days] : [weekdayOf(day)]);
+      setRemindAt(t.remindAt ?? '');
+    } else if (open) {
       setKind(roots.length ? 'study' : 'general');
       setGoalId(defaultGoal(roots));
       setTitle('');
@@ -90,7 +116,7 @@ export default function AddTaskSheet({ open, onClose, onAdd, initialDate, goals 
       setRemindAt('');
       setTimeout(() => titleRef.current?.focus(), 150);
     }
-  }, [open, initialDate, roots]);
+  }, [open, initialDate, roots, editTask]);
 
   if (!open) return null;
 
@@ -109,6 +135,21 @@ export default function AddTaskSheet({ open, onClose, onAdd, initialDate, goals 
   const submit = () => {
     if (!canAdd) return;
     const cleanSteps = general ? [] : steps.map((s) => s.trim()).filter(Boolean).slice(0, MAX_STEPS);
+    if (editTask) {
+      onSave?.(editTask.id, {
+        title: title.trim(),
+        description: description.trim(),
+        priority: general ? editTask.priority : priority,
+        targetDate: repeat ? nextOccurrence(repeat, start) : targetDate || (general ? todayISO() : null),
+        deadline: !general && !repeat && deadline ? new Date(deadline).toISOString() : null,
+        steps: cleanSteps,
+        repeat,
+        ...(general ? { remindAt: remindAt || undefined } : { goalId }),
+      });
+      if (general && remindAt) void requestNotificationPermission();
+      onClose();
+      return;
+    }
     onAdd({
       id: uid(),
       title: title.trim(),
@@ -153,7 +194,7 @@ export default function AddTaskSheet({ open, onClose, onAdd, initialDate, goals 
     <button
       type="button"
       disabled={disabled}
-      onClick={() => setKind(value)}
+      onClick={() => { if (!editTask) setKind(value); }}
       aria-pressed={kind === value}
       className={`flex-1 text-left rounded-xl px-3 py-2.5 border transition-colors disabled:opacity-40 ${
         kind === value ? 'border-primary bg-primary-soft' : 'border-subtle bg-elevated'
@@ -170,16 +211,17 @@ export default function AddTaskSheet({ open, onClose, onAdd, initialDate, goals 
         {/* Header */}
         <div className="flex flex-col items-center shrink-0 -mt-1 mb-1">
           <div className="w-10 h-1 bg-border-subtle rounded-full opacity-70 mb-2" />
-          <h2 className="text-[15px] font-bold text-content-primary">New Quick Task</h2>
+          <h2 className="text-[15px] font-bold text-content-primary">{editTask ? 'Edit task' : 'New Quick Task'}</h2>
         </div>
 
         <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar flex flex-col [&>*]:shrink-0 gap-3.5">
           {/* Study or General */}
           <div className="bg-surface border border-subtle rounded-2xl p-2 shadow-sm">
             <div className="flex gap-2">
-              {kindCard('study', 'Study', roots.length ? 'Part of a goal. Focus counts.' : 'Make a goal first.', roots.length === 0)}
-              {kindCard('general', 'General', 'A reminder or life task.')}
+              {kindCard('study', 'Study', roots.length ? 'Part of a goal. Focus counts.' : 'Make a goal first.', roots.length === 0 || (!!editTask && general))}
+              {kindCard('general', 'General', 'A reminder or life task.', !!editTask && !general)}
             </div>
+            {editTask && <p className="px-2 pt-1.5 pb-0.5 text-[11px] font-medium text-content-muted">Study or General stays as it was made.</p>}
           </div>
 
           {/* Main Info Card */}
@@ -354,7 +396,7 @@ export default function AddTaskSheet({ open, onClose, onAdd, initialDate, goals 
             disabled={!canAdd}
             className="w-full h-12 rounded-2xl text-[13px] font-bold bg-primary text-on-primary disabled:opacity-40 transition-opacity flex items-center justify-center shadow-sm"
           >
-            {general ? 'Add Reminder' : 'Add Task'}
+            {editTask ? 'Save changes' : general ? 'Add Reminder' : 'Add Task'}
           </button>
         </div>
       </div>

@@ -3,7 +3,7 @@
  * The redesign lives in components/TaskCard.tsx, which hands over to this one.
  */
 import { useState, useEffect, useRef } from 'react';
-import { Calendar, Clock, FileText, GripVertical, Link2, Play, Pause, Square, StickyNote, Trash2, CheckCircle2, Check, MoonStar, Repeat } from 'lucide-react';
+import { Calendar, Clock, FileText, GripVertical, Link2, Play, Pause, Square, StickyNote, Trash2, CheckCircle2, Pencil, Check, MoonStar, Repeat } from 'lucide-react';
 import { repeatLabel } from '../lib/reminders';
 import type { Priority, Task, ActiveSession, TaskSession } from '../types';
 import { isBacklogTask, isTaskComplete } from '../store';
@@ -19,6 +19,8 @@ interface Props {
   activeSession?: ActiveSession | null;
   onAdvance: (id: string) => void;
   onUndo: (id: string) => void;
+  /** Edit task: opens the quick task sheet filled in (quick tasks only). */
+  onEdit?: (task: Task) => void;
   onDelete: (id: string) => void;
   onDragStart: (id: string) => void;
   onDragEnter: (id: string) => void;
@@ -66,7 +68,7 @@ function fmtCountdown(deadline: string | null): string {
 }
 
 export default function LegacyTaskCard({
-  task, stepDone, activeSession, onAdvance, onDelete,
+  task, stepDone, activeSession, onAdvance, onUndo, onEdit, onDelete,
   onDragStart, onDragEnter, onDragEnd, isDragging, dragOver, originNodes, softRemove,
   onCardClick, onJumpToGoal, onOpenDescription,
   onStartSession, onPauseSession, onResumeSession, onStopSession, onOpenAmbient, taskSessions,
@@ -109,6 +111,13 @@ export default function LegacyTaskCard({
   const fillPct = (task.progress / total) * 100;
   const complete = isTaskComplete(task);
   const hasSteps = task.steps.length > 0;
+  // A quick task's steps tick and untick in its sheet: the next one ticks, the last ticked one unticks.
+  const canTick = !task.goalNodeId && !isSessionTask;
+  const tapStep = (i: number) => {
+    if (!canTick) return;
+    if (i === task.progress) onAdvance(task.id);
+    else if (i === task.progress - 1) onUndo(task.id);
+  };
   const originBadgeNodes = originNodes?.slice(0, Math.min(2, originNodes.length)) ?? [];
   const originContextNodes = originNodes?.slice(originBadgeNodes.length) ?? [];
 
@@ -480,14 +489,14 @@ export default function LegacyTaskCard({
                       else if (sess) stamp = sessionClockRange(sess.startTime, sess.endTime, sess.wallClockStart, sess.wallClockEnd);
                     }
                     return (
-                      <li key={i} className={`flex items-center gap-3 px-4 h-12 transition-colors ${done ? 'bg-elevated/20' : 'bg-surface'}`}>
+                      <li key={i} onClick={canTick ? () => tapStep(i) : undefined} role={canTick && (i === task.progress || i === task.progress - 1) ? 'button' : undefined} className={`flex items-center gap-3 px-4 h-12 transition-colors ${done ? 'bg-elevated/20' : 'bg-surface'}`}>
                         <div className="shrink-0">
                           {done ? (
                             <div className="w-5 h-5 rounded-full bg-secondary text-on-primary flex items-center justify-center">
                               <Check size={14} strokeWidth={3} />
                             </div>
                           ) : (
-                            <div className="w-5 h-5 rounded-full border-[2px] border-content-muted" />
+                            <div className="w-5 h-5 rounded-full border-[2px] border-content-muted" style={canTick && i === task.progress ? { borderColor: 'var(--primary)', borderWidth: 2 } : undefined} />
                           )}
                         </div>
                         <span className={`flex-1 min-w-0 text-[14px] font-semibold truncate ${done ? 'line-through text-content-muted' : 'text-content-primary'}`}>
@@ -502,6 +511,22 @@ export default function LegacyTaskCard({
                     );
                   })}
                 </ul>
+                {canTick && <p className="px-4 pb-3 pt-1 text-[12px] font-medium text-content-muted">Tap a circle to tick the next step. Tap ✓ to undo it.</p>}
+              </div>
+            )}
+
+            {!hasSteps && canTick && (
+              <div className="bg-surface border border-subtle rounded-2xl overflow-hidden shadow-sm">
+                <button type="button" onClick={() => (complete ? onUndo(task.id) : onAdvance(task.id))} aria-pressed={complete}
+                  className="w-full flex items-center gap-3 px-4 h-12 text-left">
+                  {complete ? (
+                    <span className="w-[22px] h-[22px] rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0"><Check size={14} strokeWidth={3} /></span>
+                  ) : (
+                    <span className="w-[22px] h-[22px] rounded-full shrink-0" style={{ border: '2px solid var(--primary)' }} />
+                  )}
+                  <span className={`flex-1 min-w-0 text-[16px] font-medium ${complete ? 'line-through text-content-muted' : 'text-content-primary'}`}>Mark done</span>
+                </button>
+                <p className="px-4 pb-3 pt-1 text-[12px] font-medium text-content-muted">Tap the circle when it is done. Tap ✓ to undo.</p>
               </div>
             )}
           </div>
@@ -532,12 +557,13 @@ export default function LegacyTaskCard({
                   setExpanded(false);
                   if (task.goalNodeId && onJumpToGoal) onJumpToGoal();
                   else if (isSessionTask) onStopSession?.();
+                  else if (!task.goalNodeId && onEdit) onEdit(task);
                   else onAdvance(task.id);
                 }}
                 className="flex-1 h-12 rounded-2xl bg-surface border border-subtle text-content-primary text-[13px] font-bold flex items-center justify-center gap-2 shadow-sm active:bg-elevated transition-colors"
               >
-                <CheckCircle2 size={16} className="text-secondary" />
-                {task.goalNodeId ? 'Jump' : isSessionTask ? 'Finish sitting' : 'Advance'}
+                {canTick ? <Pencil size={16} className="text-secondary" /> : <CheckCircle2 size={16} className="text-secondary" />}
+                {task.goalNodeId ? 'Jump' : isSessionTask ? 'Finish sitting' : 'Edit'}
               </button>
 
               {!isSessionTask && (

@@ -146,6 +146,7 @@ function AppInner() {
     addTask,
     advance,
     undo,
+    updateTask,
     removeTask,
     unlinkTask,
     reorder,
@@ -220,6 +221,8 @@ function AppInner() {
 
   const [sheetOpen, setSheetOpen] = useState(false);
   const [sheetInitialDate, setSheetInitialDate] = useState<string | null>(null);
+  /** The quick task the sheet is editing (Edit on a task card), or null for a new one. */
+  const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsFocus, setSettingsFocus] = useState<'public-board' | null>(null);
   /** Opens Settings on a given tab (e.g. About, from a Board update's "Check for updates"). */
@@ -493,8 +496,15 @@ function AppInner() {
   const openAddTask = (date?: string) => {
     pushModalState();
     setSheetInitialDate(date ?? null);
+    setEditingTask(null);
     setSheetOpen(true);
   };
+
+  const openEditTask = useCallback((task: Task) => {
+    pushModalState();
+    setEditingTask(task);
+    setSheetOpen(true);
+  }, [pushModalState]);
 
   const openAddGoal = (parentId: string | null) => {
     const parent = parentId ? findGoal(goals, parentId) : null;
@@ -1688,6 +1698,7 @@ function AppInner() {
                               activeSession={activeSession}
                               onAdvance={advance}
                               onUndo={undo}
+                              onEdit={openEditTask}
                               onDelete={t.goalNodeId ? unlinkTask : removeTask}
 
                               onDragStart={(id) => setDragId(id)}
@@ -1784,6 +1795,7 @@ function AppInner() {
                                 activeSession={activeSession}
                                 onAdvance={advance}
                                 onUndo={undo}
+                              onEdit={openEditTask}
                                 onDelete={activeBacklogTask.goalNodeId ? unlinkTask : removeTask}
 
                                 onDragStart={() => {}}
@@ -1831,6 +1843,7 @@ function AppInner() {
                                 activeSession={activeSession}
                                 onAdvance={advance}
                                 onUndo={undo}
+                              onEdit={openEditTask}
                                 onDelete={t.goalNodeId ? unlinkTask : removeTask}
 
                                 onDragStart={() => {}}
@@ -1884,6 +1897,7 @@ function AppInner() {
                                   activeSession={activeSession}
                                   onAdvance={advance}
                                   onUndo={undo}
+                              onEdit={openEditTask}
                                   onDelete={t.goalNodeId ? unlinkTask : removeTask}
 
                                   onDragStart={() => {}}
@@ -2017,7 +2031,7 @@ function AppInner() {
         />
       </div>
 
-      {sheetOpen && <Suspense fallback={null}><AddTaskSheet open={sheetOpen} onClose={closeSheet} onAdd={addTask} initialDate={sheetInitialDate} goals={goals} /></Suspense>}
+      {sheetOpen && <Suspense fallback={null}><AddTaskSheet open={sheetOpen} onClose={closeSheet} onAdd={addTask} initialDate={sheetInitialDate} goals={goals} editTask={editingTask} onSave={updateTask} /></Suspense>}
       <AddGoalSheet
         open={goalSheetOpen}
         parentId={goalParentId}

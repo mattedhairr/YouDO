@@ -97,6 +97,7 @@ import { reconcileBoardEvidence } from './lib/paceCloud';
 import { reconcileRoomEvidence } from './lib/roomFocus';
 import { reconcileBlueprintTasks } from './lib/blueprintStudio';
 import { topStudioSelection } from './lib/studioWorkspace';
+import type { TaskEdit } from './lib/taskEdit';
 import {
   activePlansForDeletedBranch,
   appendGoalChild,
@@ -206,6 +207,8 @@ interface Store {
   duplicateTask: (id: string) => void;
   advance: (id: string) => void;
   undo: (id: string) => void;
+  /** Edit task: change a quick task's fields. */
+  updateTask: (id: string, edit: TaskEdit) => void;
   removeTask: (id: string) => void;
   reorder: (fromId: string, toId: string) => void;
 
@@ -676,6 +679,25 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       removeManualStepEvidence(t.id, [Math.max(0, t.progress - 1)]);
     },
     [setTasks, setGoals, removeManualStepEvidence],
+  );
+
+  const updateTask = useCallback(
+    // Loaded on first use: Edit task is not needed on the first screen.
+    async (id: string, edit: TaskEdit) => {
+      const { applyTaskEdit } = await import('./lib/taskEdit');
+      const t = tasksRef.current.find((x) => x.id === id);
+      if (!t) return;
+      const next = applyTaskEdit(t, edit);
+      setTasks((prev) => prev.map((x) => {
+        if (x.id !== id) return x;
+        // Removing the steps still to do can finish a task.
+        return clearBacklogIfComplete(applyTaskEdit(x, edit));
+      }));
+      // Steps cut from the end drop their manual ticks with them.
+      const cut = t.steps.map((_, i) => i).filter((i) => i >= next.progress);
+      if (cut.length) removeManualStepEvidence(id, cut);
+    },
+    [setTasks, removeManualStepEvidence],
   );
 
   const addTask = useCallback((t: Task) => {
@@ -2309,7 +2331,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const dataValue = useMemo<DataStore>(
     () => ({
-      tasks: studyTasks, reminders, goals, addTask, duplicateTask, advance, undo, removeTask, reorder,
+      tasks: studyTasks, reminders, goals, addTask, duplicateTask, advance, undo, updateTask, removeTask, reorder,
       addGoalRoot, addChildNode, updateGoalNode, deleteGoalNode, applyGoalTreeChange, undoGoalTreeChange,
       recentlyDeletedGoals, lastDeletedNotification, clearDeletedNotification, restoreDeletedGoal, clearTrash,
       reorderGoalNodes, moveGoalNode, moveGoalNodes: moveGoalNodesAction, copyGoalNodesToTarget: copyGoalNodesToTargetAction, toggleNodeCompletion,
@@ -2325,7 +2347,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       updatePacePrefs,
       publishPublicPace,
     }),
-    [studyTasks, reminders, goals, addTask, duplicateTask, advance, undo, removeTask, reorder,
+    [studyTasks, reminders, goals, addTask, duplicateTask, advance, undo, updateTask, removeTask, reorder,
       addGoalRoot, addChildNode, updateGoalNode, deleteGoalNode, applyGoalTreeChange, undoGoalTreeChange, deleteGoalNodes,
       recentlyDeletedGoals, lastDeletedNotification, clearDeletedNotification, restoreDeletedGoal, clearTrash,
       reorderGoalNodes, moveGoalNode, moveGoalNodesAction, copyGoalNodesToTargetAction, toggleNodeCompletion,

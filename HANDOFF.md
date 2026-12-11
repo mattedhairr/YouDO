@@ -4,6 +4,10 @@ Last updated **2026-12-10**, just after releasing **v9.7.0** (versionCode 112, "
 
 ---
 
+## The next release (on `fixes`)
+
+**Edit a quick task; tick and untick its steps** (reported by the owner on the phone: a quick task's sheet had no Edit, and Advance ticked the first step with no way to undo it, and its name didn't say what it did; mocked over the real app and chosen: `docs/mocks/edit-task.png`, local). In a quick task's sheet (not one planned from Goals, which keeps Jump) the steps can be tapped: the next step's circle (ringed in the accent colour) ticks it, the last ticked one unticks it, with a line saying so; a task without steps gets one **Mark done** circle that works the same. Advance is gone; **Edit** takes its place and opens New Quick Task filled in as **Edit task** (title, details, goal, priority, When, steps; Study or General stays as made), saving with **Save changes** (`updateTask` in the store, `applyTaskEdit` in `src/lib/taskEdit.ts`, tested: ticked steps are kept within a shorter list, a task left with no steps is done only if it was). Both looks (`TaskCard.tsx`, `LegacyTaskCard.tsx`). The default look's sheet now loads on the first tap (`TaskSheet.tsx`), and the edit logic on first use, which took the first-screen budget from 39 bytes back to about 1.4 KB left. Seen in the browser with made-up data: untick and tick again, a tap on a step out of turn does nothing, Mark done and undo, Edit (renamed, a step added, Repeat Daily), the Classic Look in light mode.
+
 ## v9.7.0 (versionCode 112, "Study on Repeat"): what it contains
 
 Released 2026-12-10 from pull request #109 (merge commit 14ac922, tag v9.7.0). No server change.

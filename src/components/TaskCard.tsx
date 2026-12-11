@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState, useEffect, useRef } from 'react';
-import { Calendar, Clock, FileText, Play, Pause, Square, StickyNote, Trash2, CheckCircle2, Check, MoonStar, Repeat } from 'lucide-react';
+import { Calendar, Clock, FileText, Play, Pause, StickyNote, Check, MoonStar, Repeat } from 'lucide-react';
 import { repeatLabel } from '../lib/reminders';
 import { useUiPrefs } from '../hooks/useUiPrefs';
 import type { Priority, Task, ActiveSession, TaskSession } from '../types';
@@ -7,13 +7,14 @@ import { isBacklogTask, isTaskComplete } from '../store';
 import { hapticSessionStart, hapticSessionPause, hapticAmbient } from '../lib/haptics';
 import Overlay from './Overlay';
 import { computeNetFocusMs } from '../lib/sessionStats';
-import { sessionClockLabel, sessionClockRange } from '../lib/sessionClock';
+import { sessionClockLabel } from '../lib/sessionClock';
 import ActivityRing from './ActivityRing';
 import OriginChip from './OriginChip';
 import { ambientTipSeen, markAmbientTipSeen } from '../lib/ambient';
 
 // The v7 TaskCard is only fetched when Classic Look is on, to keep it out of the initial bundle.
 const LegacyTaskCard = lazy(() => import('../legacy/LegacyTaskCard'));
+const TaskSheet = lazy(() => import('./TaskSheet'));
 
 interface Props {
   task: Task;
@@ -21,6 +22,8 @@ interface Props {
   activeSession?: ActiveSession | null;
   onAdvance: (id: string) => void;
   onUndo: (id: string) => void;
+  /** Edit task: opens the quick task sheet filled in (quick tasks only). */
+  onEdit?: (task: Task) => void;
   onDelete: (id: string) => void;
   onDragStart: (id: string) => void;
   onDragEnter: (id: string) => void;
@@ -68,13 +71,16 @@ function fmtCountdown(deadline: string | null): string {
 }
 
 function ModernTaskCard({
-  task, stepDone, activeSession, onAdvance, onDelete,
+  task, stepDone, activeSession, onAdvance, onUndo, onEdit, onDelete,
   onDragStart, onDragEnter, onDragEnd, isDragging, dragOver, originNodes, softRemove,
   onCardClick, onJumpToGoal, onOpenDescription,
   onStartSession, onPauseSession, onResumeSession, onStopSession, onOpenAmbient, taskSessions,
   streakSave,
 }: Props) {
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpandedState] = useState(false);
+  // The sheet loads on the first tap and stays mounted, so it can animate closed.
+  const [sheetUsed, setSheetUsed] = useState(false);
+  const setExpanded = (open: boolean) => { if (open) setSheetUsed(true); setExpandedState(open); };
   const [elapsed, setElapsed] = useState(0);
   const cardRef = useRef<HTMLDivElement>(null);
   const longPressTimer = useRef<number | null>(null);
@@ -416,135 +422,16 @@ function ModernTaskCard({
         </Overlay>
       )}
 
-      <Overlay open={expanded} onClose={() => setExpanded(false)} align="bottom">
-        <div className="ios-sheet sheet-up w-full max-w-md mx-auto p-4 pb-[max(1.25rem,env(safe-area-inset-bottom,0px))] min-h-0 flex flex-col gap-4" onClick={(e) => e.stopPropagation()}>
-          {/* Grab Handle */}
-          <div className="w-10 h-1 bg-border-subtle rounded-full mx-auto -mt-1 mb-1 opacity-70 shrink-0" />
-
-          {/* Scrollable Content */}
-          <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar flex flex-col [&>*]:shrink-0 gap-4">
-            
-            {/* Header / Info Section */}
-            <div className="px-1 space-y-1.5">
-              {originBadgeNodes.length > 0 && (
-                <p className="text-[13px] font-semibold text-primary">
-                  {originBadgeNodes.map((n) => n.title).join(' · ')}
-                </p>
-              )}
-              <h3 className={`text-[22px] font-bold leading-tight ${complete ? 'line-through text-content-muted' : 'text-content-primary'}`}>
-                {task.title}
-              </h3>
-              {originContextNodes.length > 0 && (
-                <p className="text-[13px] font-medium text-content-muted leading-snug">
-                  {originContextNodes.map((n) => n.title).join(' / ')}
-                </p>
-              )}
-            </div>
-
-            {/* Resume Note Card */}
-            {!complete && task.resumeNote && (
-              <div className="bg-primary-soft rounded-2xl p-4">
-                <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-primary">
-                  <StickyNote size={14} strokeWidth={2.5} /> Continue from here
-                </p>
-                <p className="mt-2 whitespace-pre-wrap text-[14px] font-medium leading-relaxed text-content-primary">
-                  {task.resumeNote}
-                </p>
-              </div>
-            )}
-
-            {/* Steps Card */}
-            {hasSteps && (
-              <div className="bg-surface rounded-2xl overflow-hidden shadow-card flex flex-col">
-                <div className="flex items-center justify-between px-4 h-11 border-b border-[var(--separator)]">
-                  <span className="text-[13px] font-semibold text-content-secondary">Steps</span>
-                  <span className={`text-[12px] font-bold tabular-nums ${task.progress === task.steps.length ? 'text-secondary' : 'text-content-secondary'}`}>
-                    {stepDone ? stepDone.filter(Boolean).length : task.progress} of {task.steps.length}
-                  </span>
-                </div>
-                <ul className="divide-y divide-subtle">
-                  {task.steps.map((s, i) => {
-                    const done = stepDone?.[i] ?? i < task.progress;
-                    let stamp: string | null = null;
-                    if (done && taskSessions) {
-                      const sess = taskSessions.find((item) => item.completedStepIndices?.includes(i));
-                      if (sess?.manual) stamp = 'Manual';
-                      else if (sess) stamp = sessionClockRange(sess.startTime, sess.endTime, sess.wallClockStart, sess.wallClockEnd);
-                    }
-                    return (
-                      <li key={i} className="flex items-center gap-3 px-4 h-12 transition-colors bg-surface">
-                        <div className="shrink-0">
-                          {done ? (
-                            <div className="w-[22px] h-[22px] rounded-full bg-primary text-on-primary flex items-center justify-center">
-                              <Check size={14} strokeWidth={3} />
-                            </div>
-                          ) : (
-                            <div className="w-[22px] h-[22px] rounded-full border-[1.5px] border-[var(--text-muted)]" />
-                          )}
-                        </div>
-                        <span className={`flex-1 min-w-0 text-[17px] truncate ${done ? 'line-through text-content-muted' : 'text-content-primary'}`}>
-                          {s}
-                        </span>
-                        {stamp && (
-                          <span className="text-[11px] font-medium tabular-nums text-content-muted shrink-0 bg-elevated px-2 py-0.5 rounded-md">
-                            {stamp}
-                          </span>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            )}
-          </div>
-
-          {/* Fixed Footer Actions */}
-          <div className="flex flex-col gap-2 mt-2 shrink-0">
-            {isSessionTask ? (
-              <button
-                onClick={() => { setExpanded(false); onStopSession?.(); }}
-                className="w-full h-[50px] rounded-full bg-error text-white font-semibold text-[17px] flex items-center justify-center gap-2 active:scale-[0.98] transition-transform"
-              >
-                <Square size={16} strokeWidth={2.5} className="fill-current" />
-                Stop session
-              </button>
-            ) : !complete ? (
-              <button
-                onClick={() => { setExpanded(false); hapticSessionStart(); onStartSession?.(task.id); }}
-                className="btn-primary w-full h-[50px] text-[17px] flex items-center justify-center gap-2 active:scale-[0.98] transition-transform"
-              >
-                <Play size={16} strokeWidth={2.5} className="fill-current" />
-                Start focus session
-              </button>
-            ) : null}
-
-            <div className="flex gap-2">
-              <button
-                onClick={() => {
-                  setExpanded(false);
-                  if (task.goalNodeId && onJumpToGoal) onJumpToGoal();
-                  else if (isSessionTask) onStopSession?.();
-                  else onAdvance(task.id);
-                }}
-                className="flex-1 h-[50px] rounded-full bg-surface text-primary text-[15px] font-semibold flex items-center justify-center gap-2 shadow-card active:opacity-70 transition-opacity"
-              >
-                <CheckCircle2 size={18} />
-                {task.goalNodeId ? 'Jump' : isSessionTask ? 'Finish sitting' : 'Advance'}
-              </button>
-
-              {!isSessionTask && (
-                <button
-                  onClick={() => { setExpanded(false); onDelete(task.id); }}
-                  className="flex-1 h-[50px] rounded-full bg-surface text-error text-[15px] font-semibold flex items-center justify-center gap-2 shadow-card active:opacity-70 transition-opacity"
-                >
-                  <Trash2 size={18} />
-                  {softRemove ? 'Remove' : 'Delete task'}
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-      </Overlay>
+      {sheetUsed && (
+        <Suspense fallback={null}>
+          <TaskSheet
+            open={expanded} onClose={() => setExpanded(false)} task={task} stepDone={stepDone} taskSessions={taskSessions}
+            originBadgeNodes={originBadgeNodes} originContextNodes={originContextNodes} isSessionTask={isSessionTask} softRemove={softRemove}
+            onStopSession={onStopSession} onStartSession={onStartSession} onJumpToGoal={onJumpToGoal}
+            onAdvance={onAdvance} onUndo={onUndo} onEdit={onEdit} onDelete={onDelete}
+          />
+        </Suspense>
+      )}
     </>
   );
 }
