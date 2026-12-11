@@ -3,7 +3,7 @@
  * The redesign lives in components/TaskCard.tsx, which hands over to this one.
  */
 import { useState, useEffect, useRef } from 'react';
-import { Calendar, Clock, FileText, GripVertical, Link2, Play, Pause, Square, StickyNote, Trash2, CheckCircle2, Pencil, Check, MoonStar, Repeat } from 'lucide-react';
+import { Calendar, Clock, FileText, GripVertical, Link2, Play, Pause, Square, Bookmark, Trash2, CheckCircle2, Pencil, Check, MoonStar, Repeat } from 'lucide-react';
 import { repeatLabel } from '../lib/reminders';
 import type { Priority, Task, ActiveSession, TaskSession } from '../types';
 import { isBacklogTask, isTaskComplete } from '../store';
@@ -391,9 +391,9 @@ export default function LegacyTaskCard({
             })()}
 
             {!complete && task.resumeNote && (
-              <div className="mt-2 ml-3.5 flex items-start gap-1.5 rounded-lg border border-primary/15 bg-primary-soft/55 px-2.5 py-2 text-[11px] leading-relaxed text-content-secondary">
-                <StickyNote size={12} className="mt-0.5 shrink-0 text-primary" />
-                <span className="line-clamp-2"><span className="font-semibold text-primary">Resume:</span> {task.resumeNote}</span>
+              <div className="mt-1.5 ml-3.5 flex min-w-0 items-center gap-1.5 text-[11px] leading-4 text-content-secondary">
+                <Bookmark size={11} fill="currentColor" className="shrink-0 text-primary" aria-hidden />
+                <span className="min-w-0 truncate">Left off at <span className="font-semibold text-content-primary">{task.resumeNote}</span></span>
               </div>
             )}
 
@@ -462,7 +462,7 @@ export default function LegacyTaskCard({
             {!complete && task.resumeNote && (
               <div className="bg-primary-soft/40 border border-primary/20 rounded-2xl p-4 shadow-sm">
                 <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-primary">
-                  <StickyNote size={14} strokeWidth={2.5} /> Continue from here
+                  <Bookmark size={14} strokeWidth={2.5} fill="currentColor" /> Left off at
                 </p>
                 <p className="mt-2 whitespace-pre-wrap text-[14px] font-medium leading-relaxed text-content-primary">
                   {task.resumeNote}

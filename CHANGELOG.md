@@ -17,6 +17,14 @@ Guidance: keep 3–6 short, user-facing bullets. Group related small fixes under
 
 ---
 
+## [v9.8.1] - 2026-12-12 - Pick Up Where You Left Off
+
+- **Your note follows a repeating task** — If you don't finish a repeating Study task, the note on where you stopped moves to the next day's card. A finished one starts fresh.
+- **A lighter note on the card** — The note is one quiet line, "Left off at Que 6", that never makes the card taller; tap the card to read it in full.
+- **Android APK** — versionName **9.8.1**, versionCode **114**. Installs over v9.8.0 (113).
+
+---
+
 ## [v9.8.0] - 2026-12-11 - A Tidier Today
 
 - **Edit a quick task, tick its steps** — A quick task's sheet now has Edit, so you can change its title, steps, goal or repeat. Tap the next step to tick it, or the last ticked one to untick it.

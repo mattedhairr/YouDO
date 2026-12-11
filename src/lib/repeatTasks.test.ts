@@ -28,7 +28,12 @@ describe('rollStudyRepeats', () => {
     expect(out[0]).toMatchObject({ targetDate: null, pastFailedNativeDates: ['2026-11-20'], repeat: undefined, resumeNote: undefined, progress: 1 });
     expect(isBacklogTask(out[0], '2026-11-21')).toBe(false);
     expect(taskOccurrenceOnDate(out[0], '2026-11-20', '2026-11-21')).toMatchObject({ kind: 'failed', resolved: false });
-    expect(out[1]).toMatchObject({ id: 'csat~2026-11-21', progress: 0, pastFailedNativeDates: undefined });
+    expect(out[1]).toMatchObject({ id: 'csat~2026-11-21', progress: 0, pastFailedNativeDates: undefined, resumeNote: 'p2' });
+  });
+
+  it('starts the next card fresh after a finished one', () => {
+    const out = rollStudyRepeats([card({ progress: 2, resumeNote: 'p2' })], '2026-11-21', 9);
+    expect(out[1].resumeNote).toBeUndefined();
   });
 
   it('jumps to the next chosen day after days away', () => {

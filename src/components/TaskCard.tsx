@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState, useEffect, useRef } from 'react';
-import { Calendar, Clock, FileText, Play, Pause, StickyNote, Check, MoonStar, Repeat } from 'lucide-react';
+import { Calendar, Clock, FileText, Play, Pause, Bookmark, Check, MoonStar, Repeat } from 'lucide-react';
 import { repeatLabel } from '../lib/reminders';
 import { useUiPrefs } from '../hooks/useUiPrefs';
 import type { Priority, Task, ActiveSession, TaskSession } from '../types';
@@ -358,9 +358,9 @@ function ModernTaskCard({
             </div>
 
             {!complete && task.resumeNote && (
-              <div className="mt-2 flex items-start gap-1.5 rounded-xl bg-primary-soft px-3 py-2 text-[13px] leading-snug text-content-secondary">
-                <StickyNote size={12} className="mt-0.5 shrink-0 text-primary" />
-                <span className="line-clamp-2"><span className="font-semibold text-primary">Resume:</span> {task.resumeNote}</span>
+              <div className="mt-1.5 flex min-w-0 items-center gap-1.5 text-[13px] leading-[18px] text-content-secondary">
+                <Bookmark size={13} fill="currentColor" className="shrink-0 text-primary" aria-hidden />
+                <span className="min-w-0 truncate">Left off at <span className="font-semibold text-content-primary">{task.resumeNote}</span></span>
               </div>
             )}
 
