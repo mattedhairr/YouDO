@@ -1,0 +1,1 @@
+If you don't finish a repeating Study task, the note on where you stopped now moves to the next day's card. On the card the note is one quiet line, "Left off at ...", that never makes the card taller; tap the card to read it in full.
