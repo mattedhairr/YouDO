@@ -16,6 +16,8 @@ Last updated **2026-12-10**, just after releasing **v9.7.0** (versionCode 112, "
 
 **A readable Y and goal name on bright skies** (reported by the owner on the phone: in light mode at midday the Y's accent arm and the goal name after "DAYS TO" melted into the sky, in every scene; mocked over the real app through three rounds (white was "not good", a solid accent chip "very bold") and chosen: `docs/mocks/header-legibility-3.png`, option B, local). The goal name sits on a small see-through chip of the accent (half strength over a soft blur, white letters; a long name ends in "…"), and the Y gets a soft shadow with its accent arm a shade lighter (`.sky-mark svg`, `.sky-count-l b` in `skyHeader.css`). CSS only. Seen in the browser with made-up data: light Slate, dark Sand, a long goal name. First-screen budget: about 0.9 KB left.
 
+**The Undo bar beside the + button** (found while mocking: after deleting a goal or applying a Blueprint plan, the Undo bar lay over Today's + button; mocked and chosen: `docs/mocks/undo-bar.png`, option A, local). On Today the bar now stops 12 px short of the + and is centred on it; elsewhere it stays full width (`besideAdd` in `UndoToast.tsx`, set in `App.tsx`; `.undo-beside-add` in `index.css`, `.undo-beside-add-classic` in `legacy/legacy.css`, as the Classic Look turns `index.css` off). Seen in the browser with made-up data: the default look (dark Sand) and the Classic Look (light Sage), measured against the +. First-screen budget: about 0.9 KB left.
+
 ## v9.7.0 (versionCode 112, "Study on Repeat"): what it contains
 
 Released 2026-12-10 from pull request #109 (merge commit 14ac922, tag v9.7.0). No server change.

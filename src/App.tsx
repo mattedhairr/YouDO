@@ -453,6 +453,8 @@ function AppInner() {
 
   const { view, goalPathIds, slideDirection, setGoalPathIds, handleNavigateTab, navigateToGoalPath } =
     useNavigationSync(handleModalPopState);
+  /** The + shows only on Today; there the Undo bar stops beside it. */
+  const addBeside: 'classic' | 'default' | null = view === 'tasks' ? (legacyStyle ? 'classic' : 'default') : null;
 
   const tabs: View[] = useMemo(() => ['tasks', 'goals', 'calendar', 'board'], []);
 
@@ -1989,7 +1991,7 @@ function AppInner() {
           </div>
         </main>
 
-        {/* FAB */}
+        {/* FAB (the Undo bar stops beside it: addBeside) */}
         {view === 'tasks' && (
           <button
             onClick={() => openAddTask()}
@@ -2343,6 +2345,7 @@ function AppInner() {
           key={blueprintUndo.token}
           title={blueprintUndo.title}
           verb="Applied"
+          besideAdd={addBeside}
           onUndo={() => {
             undoGoalTreeChange(blueprintUndo.token);
             setBlueprintUndo(null);
@@ -2354,6 +2357,7 @@ function AppInner() {
         <UndoToast
           key={lastDeletedNotification.id}
           title={lastDeletedNotification.title}
+          besideAdd={addBeside}
           onUndo={() => {
             restoreDeletedGoal(lastDeletedNotification.id);
             clearDeletedNotification();
