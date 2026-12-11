@@ -13,7 +13,9 @@ import type { AdminHubData } from './useAdminHubData';
 export default function AdminBroadcast({ data, onRefresh }: { data: AdminHubData; onRefresh: () => Promise<void> }) {
   const settings = data.context.settings;
   const [announcement, setAnnouncement] = useState(settings.announcement);
-  const [draft, setDraft] = useState<UpdateExtrasDraft>(() => draftFromState(data.update));
+  // With nothing live the form is a new broadcast: it starts empty, so an old button never slips in.
+  const liveDraft = () => (settings.announcement.trim() ? draftFromState(data.update) : EMPTY_UPDATE_DRAFT);
+  const [draft, setDraft] = useState<UpdateExtrasDraft>(liveDraft);
   const dirty = useRef(false);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
@@ -24,7 +26,8 @@ export default function AdminBroadcast({ data, onRefresh }: { data: AdminHubData
   useEffect(() => {
     if (dirty.current) return;
     setAnnouncement(settings.announcement);
-    setDraft(draftFromState(data.update));
+    setDraft(liveDraft());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settings.announcement, data.update]);
 
   const published = draftSignature(settings.announcement, draftFromState(data.update));

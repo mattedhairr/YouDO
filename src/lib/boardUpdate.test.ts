@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { draftSignature, EMPTY_UPDATE_DRAFT, parseUpdateAction, parseUpdateState, updateResetKind, validateDraft } from './boardUpdate';
+import { draftSignature, EMPTY_UPDATE_DRAFT, normalizeActionUrl, parseUpdateAction, suggestLinkLabel, parseUpdateState, updateResetKind, validateDraft } from './boardUpdate';
 
 describe('updateResetKind', () => {
   it('takes down what is live, even while the form is empty or edited', () => {
@@ -74,6 +74,24 @@ describe('validateDraft', () => {
     expect(validateDraft('Pick', { ...base, pollOptions: ['A', 'a'] })).toBe('Poll options must be different.');
     expect(validateDraft('Go', { ...base, action: { kind: 'link', label: 'Go', url: 'https://example.com' } }))
       .toBe('Links can only open YouDO on GitHub or Telegram.');
+    expect(validateDraft('Go', { ...base, action: { kind: 'link', label: 'Go', url: ' ' } })).toBe('Paste a link to publish.');
+    expect(validateDraft('Go', { ...base, action: { kind: 'link', label: '', url: 't.me/YouDO_Updates/54' } })).toBe('Add the button text.');
+    expect(validateDraft('Go', { ...base, action: { kind: 'link', label: 'Read', url: 't.me/YouDO_Updates/54' } })).toBeNull();
+    expect(validateDraft('Go', { ...base, action: { kind: 'updater', label: '' } })).toBeNull();
+  });
+});
+
+describe('action links', () => {
+  it('adds https:// to a bare t.me or GitHub link', () => {
+    expect(normalizeActionUrl(' t.me/YouDO_Updates/54 ')).toBe('https://t.me/YouDO_Updates/54');
+    expect(normalizeActionUrl('github.com/mattedhairr/YouDO')).toBe('https://github.com/mattedhairr/YouDO');
+    expect(normalizeActionUrl('https://t.me/x')).toBe('https://t.me/x');
+  });
+  it('suggests button text from the link', () => {
+    expect(suggestLinkLabel('https://t.me/YouDO_Updates/54')).toBe('Read on Telegram');
+    expect(suggestLinkLabel('github.com/mattedhairr/YouDO/releases/latest')).toBe('Get the update');
+    expect(suggestLinkLabel('https://github.com/mattedhairr/YouDO')).toBe('Open on GitHub');
+    expect(suggestLinkLabel('https://example.com')).toBe('');
   });
 });
 

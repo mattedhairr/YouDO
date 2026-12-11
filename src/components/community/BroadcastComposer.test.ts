@@ -16,7 +16,28 @@ describe('BroadcastExtrasEditor', () => {
     expect(html).toContain('value="New look"');
     expect(html).toContain('Add option');
     expect(html).toContain('aria-label="Allow private replies"');
-    expect(html).toContain('Only YouDO on GitHub or Telegram');
+    expect(html).toContain('aria-label="Add a button"');
+    expect(html).toContain('Paste the link here');
+    expect(html).not.toContain('Members will see');
+  });
+  it('previews a link button with its suggested text', () => {
+    const html = renderToStaticMarkup(createElement(BroadcastExtrasEditor, {
+      draft: { pollOptions: [], allowReplies: false, action: { kind: 'link', label: 'Read on Telegram', url: 't.me/YouDO_Updates/54' } },
+      disabled: false,
+      onChange: noop,
+    }));
+    expect(html).toContain('Suggested from the link');
+    expect(html).toContain('Members will see');
+    expect(html).toContain('Opens https://t.me/YouDO_Updates/54');
+  });
+  it('starts with the button off', () => {
+    const html = renderToStaticMarkup(createElement(BroadcastExtrasEditor, {
+      draft: { pollOptions: [], allowReplies: false, action: null },
+      disabled: false,
+      onChange: noop,
+    }));
+    expect(html).toContain('Off for each new broadcast');
+    expect(html).not.toContain('Button text');
   });
 });
 
