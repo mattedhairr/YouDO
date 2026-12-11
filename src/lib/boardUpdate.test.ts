@@ -2,17 +2,19 @@ import { describe, expect, it } from 'vitest';
 import { draftSignature, EMPTY_UPDATE_DRAFT, normalizeActionUrl, parseUpdateAction, suggestLinkLabel, parseUpdateState, updateResetKind, validateDraft } from './boardUpdate';
 
 describe('updateResetKind', () => {
-  it('takes down what is live, even while the form is empty or edited', () => {
-    expect(updateResetKind('Live now', 'Live now', EMPTY_UPDATE_DRAFT)).toBe('live');
-    expect(updateResetKind('Live now', '', EMPTY_UPDATE_DRAFT)).toBe('live');
-    expect(updateResetKind('Live now', 'Edited', EMPTY_UPDATE_DRAFT)).toBe('live');
+  it('takes down what is live and unchanged', () => {
+    expect(updateResetKind('Live now', 'Live now', EMPTY_UPDATE_DRAFT, false)).toBe('takedown');
   });
-  it('only empties a draft when nothing is live', () => {
-    expect(updateResetKind('', 'Draft', EMPTY_UPDATE_DRAFT)).toBe('draft');
-    expect(updateResetKind('  ', '', { ...EMPTY_UPDATE_DRAFT, allowReplies: true })).toBe('draft');
+  it('puts back what is live after an edit, even an emptied form', () => {
+    expect(updateResetKind('Live now', 'Edited', EMPTY_UPDATE_DRAFT, true)).toBe('undo');
+    expect(updateResetKind('Live now', '', EMPTY_UPDATE_DRAFT, true)).toBe('undo');
+  });
+  it('only clears a draft when nothing is live', () => {
+    expect(updateResetKind('', 'Draft', EMPTY_UPDATE_DRAFT, true)).toBe('clear');
+    expect(updateResetKind('  ', '', { ...EMPTY_UPDATE_DRAFT, allowReplies: true }, true)).toBe('clear');
   });
   it('has nothing to reset on an empty form', () => {
-    expect(updateResetKind('', '  ', EMPTY_UPDATE_DRAFT)).toBeNull();
+    expect(updateResetKind('', '  ', EMPTY_UPDATE_DRAFT, false)).toBeNull();
   });
   it('leaves nothing behind that differs from a cleared update', () => {
     expect(draftSignature('', EMPTY_UPDATE_DRAFT)).toBe(draftSignature('', { ...EMPTY_UPDATE_DRAFT, allowReplies: true }));

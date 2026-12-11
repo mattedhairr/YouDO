@@ -122,12 +122,18 @@ export function draftFromState(state: UpdateState | null): UpdateExtrasDraft {
 export const EMPTY_UPDATE_DRAFT: UpdateExtrasDraft = { pollOptions: [], allowReplies: false, action: null };
 
 /**
- * What Reset does: take down the update everyone sees ('live'), only empty an
- * unpublished draft ('draft'), or nothing to reset (null).
+ * The button beside Publish, named for what it does: empty an unpublished
+ * draft ('clear'), put back what is live after editing it ('undo'), take the
+ * live update down for everyone ('takedown'), or nothing to offer (null).
  */
-export function updateResetKind(publishedText: string, text: string, draft: UpdateExtrasDraft): 'live' | 'draft' | null {
-  if (publishedText.trim()) return 'live';
-  return text.trim() || draft.pollOptions.length > 0 || draft.allowReplies || draft.action ? 'draft' : null;
+export function updateResetKind(
+  publishedText: string,
+  text: string,
+  draft: UpdateExtrasDraft,
+  changed: boolean,
+): 'clear' | 'undo' | 'takedown' | null {
+  if (publishedText.trim()) return changed ? 'undo' : 'takedown';
+  return text.trim() || draft.pollOptions.length > 0 || draft.allowReplies || draft.action ? 'clear' : null;
 }
 
 /** A problem to show before publishing, or null when the draft is fine. */
