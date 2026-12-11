@@ -569,3 +569,9 @@ html.dark .ah-seg button[aria-pressed='true'] { background: color-mix(in srgb, v
 .ah-landing .is-inbox { background: var(--success); }
 .ah-landing .is-spam { background: var(--error); }
 .ah-landing .is-missing { background: var(--text-muted); }
+
+/* Quiet rooms (AdminQuietRooms) */
+.ah-quiet-head { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
+.ah-quiet-actions { display: flex; padding: 10px 14px 12px; }
+.ah-quiet-actions .ah-btn { flex: 1; justify-content: center; }
+.ah-alert-buttons .ah-alert-danger { color: var(--error); }

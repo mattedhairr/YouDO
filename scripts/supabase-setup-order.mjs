@@ -39,5 +39,6 @@ export const SUPABASE_SETUP_ORDER = [
   'admin_email',
   'email_landing',
   'success_stories',
+  'room_discover',
   'optimize_auth_rls_policies',
 ];

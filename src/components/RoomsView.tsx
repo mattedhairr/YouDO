@@ -1,5 +1,5 @@
-import { useState, useEffect, useCallback } from 'react';
-import { ChevronRight, Compass, Globe, Loader2, Lock, Plus, UsersRound } from 'lucide-react';
+import { lazy, Suspense, useState, useEffect, useCallback } from 'react';
+import { ChevronRight, Compass, Globe, Loader2, Lock, Plus, UsersRound, X } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import {
   ROOM_MEMBER_LIMIT,
@@ -16,6 +16,10 @@ import {
 import { PRIVATE_HUB_SYNC_EVENT } from '../lib/privateHubSync';
 import { fetchSquadUnreadCounts } from '../lib/messages';
 import { HubAvatarStack, HubEmpty, HubSection } from './hub/HubParts';
+import type { DiscoverRoom, RoomNotice } from '../lib/roomDiscover';
+
+const DiscoverSections = lazy(() => import('./hub/DiscoverSections'));
+const discoverApi = () => import('../lib/roomDiscoverApi');
 
 interface Props {
   personalPace?: number;
@@ -32,6 +36,10 @@ export default function RoomsView({ onOpenRoom, onCreateRoom, onNotificationsCha
   const { user } = useAuth();
   const [rooms, setRooms] = useState<RoomSummary[]>([]);
   const [discoverRooms, setDiscoverRooms] = useState<Squad[]>([]);
+  /** Discover with stats; null on an older server, which shows discoverRooms instead. */
+  const [discoverStats, setDiscoverStats] = useState<DiscoverRoom[] | null>(null);
+  const [roomNotices, setRoomNotices] = useState<RoomNotice[]>([]);
+  const [now, setNow] = useState(() => Date.now());
   const [requested, setRequested] = useState<Squad[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -42,17 +50,22 @@ export default function RoomsView({ onOpenRoom, onCreateRoom, onNotificationsCha
     if (!user) {
       setRooms([]);
       setDiscoverRooms([]);
+      setDiscoverStats(null);
       setRequested([]);
       setLoading(false);
       return;
     }
-    const [mine, discover, pending] = await Promise.all([
+    const [mine, stats, pending, notices] = await Promise.all([
       fetchMyRoomSummaries(user.id),
-      fetchDiscoverableSquads(),
+      discoverApi().then((api) => api.fetchDiscoverRooms()),
       fetchOutgoingSquadJoinRequests(),
+      discoverApi().then((api) => api.fetchRoomNotices()),
     ]);
     setRooms(mine);
-    setDiscoverRooms(discover);
+    setDiscoverStats(stats);
+    setDiscoverRooms(stats ? [] : await fetchDiscoverableSquads());
+    setRoomNotices(notices);
+    setNow(Date.now());
     setRequested(pending);
     setLoading(false);
     setUnread(await fetchSquadUnreadCounts(user.id, mine.map((room) => room.squad.id)));
@@ -69,7 +82,7 @@ export default function RoomsView({ onOpenRoom, onCreateRoom, onNotificationsCha
     };
   }, [reload]);
 
-  const requestJoin = async (room: Squad) => {
+  const requestJoin = async (room: Pick<Squad, 'id'>) => {
     if (!user) return;
     setBusyId(room.id);
     setNotice(null);
@@ -82,6 +95,11 @@ export default function RoomsView({ onOpenRoom, onCreateRoom, onNotificationsCha
     } else {
       setNotice({ id: room.id, text: res.error || 'Could not send the request.', error: true });
     }
+  };
+
+  const closeNotice = (id: string) => {
+    setRoomNotices((list) => list.filter((n) => n.id !== id));
+    void discoverApi().then((api) => api.dismissRoomNotice(id));
   };
 
   const withdraw = async (room: Squad) => {
@@ -112,8 +130,21 @@ export default function RoomsView({ onOpenRoom, onCreateRoom, onNotificationsCha
     );
   }
 
+
   return (
     <div className="hub">
+      {roomNotices.map((n) => (
+        <div key={n.id} className="hub-group hub-room-closed" role="status">
+          <span className="hub-room-tile" aria-hidden>{n.room_emoji || '🔥'}</span>
+          <span className="hub-row-main">
+            <span className="hub-row-title"><span className="hub-truncate">{n.room_name} was closed</span></span>
+            <span className="hub-row-subtitle block">After {n.quiet_days} days without use.</span>
+          </span>
+          <button type="button" className="hub-room-closed-x" aria-label="Close this note" onClick={() => closeNotice(n.id)}>
+            <X size={16} />
+          </button>
+        </div>
+      ))}
       <HubSection
         title="Your rooms"
         aside={rooms.length > 0 ? `${rooms.length}` : undefined}
@@ -195,51 +226,59 @@ export default function RoomsView({ onOpenRoom, onCreateRoom, onNotificationsCha
         </HubSection>
       )}
 
-      <HubSection
-        title="Discover"
-        aside={discoverRooms.length > 0 ? `${discoverRooms.length} open` : undefined}
-        footer={discoverRooms.length > 0 ? 'Open rooms. Ask to join and an admin decides. Room-mates see each other’s focus time.' : undefined}
-      >
-        <div className="hub-group">
-          {discoverRooms.length === 0 ? (
-            <HubEmpty
-              icon={<Compass size={24} />}
-              title="Nothing to discover"
-              text="Open rooms you can ask to join will appear here."
-            />
-          ) : (
-            discoverRooms.map((room) => {
-              const bar = barLabel(room.bar_hours);
-              return (
-                <div key={room.id} className="hub-row">
-                  <span className="hub-room-tile" aria-hidden>{room.description || '🔥'}</span>
-                  <span className="hub-row-main">
-                    <span className="hub-row-title"><span className="hub-truncate">{room.name}</span></span>
-                    <span
-                      className={`hub-row-subtitle block ${notice?.id === room.id ? (notice.error ? 'text-error' : 'text-secondary') : ''}`}
-                      role={notice?.id === room.id ? 'status' : undefined}
-                    >
-                      {notice?.id === room.id ? notice.text : (
-                        <span className="inline-flex items-center gap-1">
-                          <Globe size={12} /> {bar ?? 'Open room'}
+      {discoverStats ? (
+        <Suspense fallback={null}>
+          <DiscoverSections rooms={discoverStats} now={now} busyId={busyId} notice={notice} onAsk={(room) => void requestJoin(room)} />
+        </Suspense>
+      ) : (
+        <>
+          <HubSection
+            title="Discover"
+            aside={discoverRooms.length > 0 ? `${discoverRooms.length} open` : undefined}
+            footer={discoverRooms.length > 0 ? 'Open rooms. Ask to join and an admin decides. Room-mates see each other’s focus time.' : undefined}
+          >
+            <div className="hub-group">
+              {discoverRooms.length === 0 ? (
+                <HubEmpty
+                  icon={<Compass size={24} />}
+                  title="Nothing to discover"
+                  text="Open rooms you can ask to join will appear here."
+                />
+              ) : (
+                discoverRooms.map((room) => {
+                  const bar = barLabel(room.bar_hours);
+                  return (
+                    <div key={room.id} className="hub-row">
+                      <span className="hub-room-tile" aria-hidden>{room.description || '🔥'}</span>
+                      <span className="hub-row-main">
+                        <span className="hub-row-title"><span className="hub-truncate">{room.name}</span></span>
+                        <span
+                          className={`hub-row-subtitle block ${notice?.id === room.id ? (notice.error ? 'text-error' : 'text-secondary') : ''}`}
+                          role={notice?.id === room.id ? 'status' : undefined}
+                        >
+                          {notice?.id === room.id ? notice.text : (
+                            <span className="inline-flex items-center gap-1">
+                              <Globe size={12} /> {bar ?? 'Open room'}
+                            </span>
+                          )}
                         </span>
-                      )}
-                    </span>
-                  </span>
-                  <button
-                    type="button"
-                    className="hub-pill-button"
-                    disabled={busyId === room.id}
-                    onClick={() => void requestJoin(room)}
-                  >
-                    {busyId === room.id ? <Loader2 size={14} className="animate-spin" /> : 'Ask to join'}
-                  </button>
-                </div>
-              );
-            })
-          )}
-        </div>
-      </HubSection>
+                      </span>
+                      <button
+                        type="button"
+                        className="hub-pill-button"
+                        disabled={busyId === room.id}
+                        onClick={() => void requestJoin(room)}
+                      >
+                        {busyId === room.id ? <Loader2 size={14} className="animate-spin" /> : 'Ask to join'}
+                      </button>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </HubSection>
+        </>
+      )}
     </div>
   );
 }

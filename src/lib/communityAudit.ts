@@ -5,7 +5,7 @@ import type { CommunityAuditEntry } from './community';
  * community.ts so the first screen doesn't load them.
  */
 export interface CommunityAuditDescription {
-  category: 'Settings' | 'Member' | 'Report' | 'Appeal' | 'Message' | 'Admin' | 'Staff' | 'Account';
+  category: 'Settings' | 'Member' | 'Report' | 'Appeal' | 'Message' | 'Admin' | 'Staff' | 'Account' | 'Room';
   title: string;
   detail: string;
 }
@@ -52,6 +52,7 @@ export function describeCommunityAudit(entry: CommunityAuditEntry, targetName?: 
     'email.sent': { category: 'Admin', title: 'Sent an email', detail: entry.reason || 'An email went out from the Admin Hub.' },
     'email.landing': { category: 'Admin', title: 'Changed the Spam check', detail: entry.reason || 'Turned the "where did our email land" card on or off.' },
     'account.deleted': { category: 'Account', title: 'Deleted an account', detail: 'The account and everything saved with it were removed.' },
+    'room.deleted': { category: 'Room', title: 'Deleted a quiet study room', detail: entry.reason || 'Its members were told in Rooms.' },
     'accounts.cleanup': { category: 'Account', title: `Cleaned up ${entry.reason || 'junk'} accounts`, detail: 'Unconfirmed or empty accounts were removed.' },
   };
   if (descriptions[entry.action]) return descriptions[entry.action];
