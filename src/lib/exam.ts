@@ -182,6 +182,12 @@ export function hoursLabel(ms: number): string {
   return h >= 1 ? `${h}h` : `${Math.round(ms / 60_000)}m`;
 }
 
+/** The same in words: "1 hour", "254 hours" (under an hour stays "45m"). */
+export function hoursWords(ms: number): string {
+  const h = Math.floor(ms / 3_600_000);
+  return h >= 1 ? `${h} ${h === 1 ? 'hour' : 'hours'}` : hoursLabel(ms);
+}
+
 /** "Your best time was mornings (46%). GS Paper III got only 14% of your time and ended at 52%." */
 export function hoursSay(stats: ExamStats): string | null {
   const parts: string[] = [];
