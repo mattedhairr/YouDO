@@ -11,6 +11,21 @@ export const ACTION_LABEL_MAX = 24;
 /** Action links may only open YouDO's own GitHub or Telegram (checked again on the server). */
 export const ACTION_LINK_PATTERN = /^https:\/\/(github\.com\/mattedhairr\/YouDO(\/\S*)?|t\.me\/[A-Za-z0-9_+/-]+)$/;
 
+/** A pasted link with https:// added when it starts at t.me/ or github.com/. */
+export function normalizeActionUrl(url: string): string {
+  const trimmed = url.trim();
+  return /^(t\.me|github\.com)\//i.test(trimmed) ? `https://${trimmed}` : trimmed;
+}
+
+/** Button text that fits a link, or '' when nothing fits. */
+export function suggestLinkLabel(url: string): string {
+  const link = normalizeActionUrl(url);
+  if (!ACTION_LINK_PATTERN.test(link)) return '';
+  if (link.startsWith('https://t.me/')) return 'Read on Telegram';
+  if (/\/releases(\/|$)/.test(link)) return 'Get the update';
+  return 'Open on GitHub';
+}
+
 export type UpdateAction =
   | { kind: 'updater'; label: string }
   | { kind: 'link'; label: string; url: string };
@@ -107,12 +122,18 @@ export function draftFromState(state: UpdateState | null): UpdateExtrasDraft {
 export const EMPTY_UPDATE_DRAFT: UpdateExtrasDraft = { pollOptions: [], allowReplies: false, action: null };
 
 /**
- * What Reset does: take down the update everyone sees ('live'), only empty an
- * unpublished draft ('draft'), or nothing to reset (null).
+ * The button beside Publish, named for what it does: empty an unpublished
+ * draft ('clear'), put back what is live after editing it ('undo'), take the
+ * live update down for everyone ('takedown'), or nothing to offer (null).
  */
-export function updateResetKind(publishedText: string, text: string, draft: UpdateExtrasDraft): 'live' | 'draft' | null {
-  if (publishedText.trim()) return 'live';
-  return text.trim() || draft.pollOptions.length > 0 || draft.allowReplies || draft.action ? 'draft' : null;
+export function updateResetKind(
+  publishedText: string,
+  text: string,
+  draft: UpdateExtrasDraft,
+  changed: boolean,
+): 'clear' | 'undo' | 'takedown' | null {
+  if (publishedText.trim()) return changed ? 'undo' : 'takedown';
+  return text.trim() || draft.pollOptions.length > 0 || draft.allowReplies || draft.action ? 'clear' : null;
 }
 
 /** A problem to show before publishing, or null when the draft is fine. */
@@ -126,10 +147,12 @@ export function validateDraft(text: string, draft: UpdateExtrasDraft): string | 
     if (new Set(options.map((o) => o.toLowerCase())).size !== options.length) return 'Poll options must be different.';
   }
   if (draft.action) {
-    if (draft.action.label.trim().length > ACTION_LABEL_MAX) return 'Keep the button label under 24 characters.';
-    if (draft.action.kind === 'link' && !ACTION_LINK_PATTERN.test(draft.action.url.trim())) {
-      return 'Links can only open YouDO on GitHub or Telegram.';
+    if (draft.action.kind === 'link') {
+      if (!draft.action.url.trim()) return 'Paste a link to publish.';
+      if (!ACTION_LINK_PATTERN.test(normalizeActionUrl(draft.action.url))) return 'Links can only open YouDO on GitHub or Telegram.';
+      if (!draft.action.label.trim()) return 'Add the button text.';
     }
+    if (draft.action.label.trim().length > ACTION_LABEL_MAX) return 'Keep the button text under 24 characters.';
   }
   return null;
 }
@@ -152,7 +175,7 @@ export async function publishCommunityUpdate(text: string, draft: UpdateExtrasDr
     allow_replies: draft.allowReplies,
     action_kind: draft.action?.kind ?? null,
     action_label: draft.action?.label.trim() || null,
-    action_url: draft.action?.kind === 'link' ? draft.action.url.trim() : null,
+    action_url: draft.action?.kind === 'link' ? normalizeActionUrl(draft.action.url) : null,
   });
   return error ? { ok: false, error: message(error, 'Could not publish the update.') } : { ok: true };
 }

@@ -1,5 +1,6 @@
-import { useState } from 'react';
-import { ChevronRight, Hash, History, Megaphone, MessageCircle, Quote, ShieldCheck, Star } from 'lucide-react';
+import { lazy, Suspense, useEffect, useState } from 'react';
+import { ChevronRight, Hash, History, Megaphone, MessageCircle, Moon, Quote, ShieldCheck, Star } from 'lucide-react';
+import { fetchQuietRooms } from '../../lib/quietRoomsApi';
 import { LargeTitle } from './AdminUI';
 import { saveCommunitySettings } from '../../lib/community';
 import { describeCommunityAudit } from '../../lib/communityAudit';
@@ -13,6 +14,8 @@ import AdminRoomMembersSheet from './AdminRoomMembersSheet';
 import AdminStories, { StoriesSection } from './AdminStories';
 import type { AdminHubData } from './useAdminHubData';
 import type { CommunityPage } from './adminHubShared';
+
+const AdminQuietRooms = lazy(() => import('./AdminQuietRooms'));
 
 const ago = (iso: string) => new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
@@ -65,6 +68,13 @@ export default function AdminCommunity({ data, selfId, page, onPage, onRefresh, 
   const [status, setStatus] = useState('');
   const settings = data.context.settings;
   const owner = can(data.role, 'roomSwitches');
+  const [quietCount, setQuietCount] = useState<number | null>(null);
+  useEffect(() => {
+    if (!owner || page !== null) return;
+    let live = true;
+    void fetchQuietRooms().then((list) => { if (live) setQuietCount(list ? list.length : null); });
+    return () => { live = false; };
+  }, [owner, page]);
 
   if (page === 'broadcast') return owner ? <AdminBroadcast data={data} onRefresh={onRefresh} /> : null;
   if (page === 'hashtags') return (
@@ -75,6 +85,7 @@ export default function AdminCommunity({ data, selfId, page, onPage, onRefresh, 
     </div>
   );
   if (page === 'quotes') return <div className="ah-page"><CommunityQuoteAdmin quotes={data.quotes} busy={saving} setupError={data.quoteError} onRefresh={onRefresh} /></div>;
+  if (page === 'quiet-rooms') return owner ? <Suspense fallback={null}><AdminQuietRooms onChanged={() => void onRefresh()} /></Suspense> : null;
   if (page === 'log') return <div className="ah-page"><AuditLog data={data} selfId={selfId} /></div>;
   if (page === 'stories' || page === 'stories-live' || page === 'story-tags') return <AdminStories data={data} page={page} onRefresh={onRefresh} onOpenPerson={onOpenPerson} />;
 
@@ -125,6 +136,7 @@ export default function AdminCommunity({ data, selfId, page, onPage, onRefresh, 
           {owner && <Row icon={Megaphone} title="Board broadcast" text={broadcast ? `“${broadcast.slice(0, 60)}${broadcast.length > 60 ? '…' : ''}”` : 'Nothing live'} onClick={() => onPage('broadcast')} />}
           <Row icon={Hash} tone="green" title="Hashtag rooms" value={activeTags.length ? String(activeTags.length) : 'None yet'} onClick={() => onPage('hashtags')} />
           <Row icon={Quote} tone="amber" title="Header quotes" value={liveQuotes ? String(liveQuotes) : 'Built-in'} onClick={() => onPage('quotes')} />
+          {owner && quietCount !== null && <Row icon={Moon} tone="grey" title="Quiet rooms" text="Study rooms unused for 30+ days" value={quietCount ? String(quietCount) : 'None'} onClick={() => onPage('quiet-rooms')} />}
         </div>
       </section>
       <StoriesSection data={data} onPage={onPage} />

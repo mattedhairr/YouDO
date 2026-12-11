@@ -1623,3 +1623,6 @@ html[data-native-shell='true'] .auth-scroll-page { height: 100%; }
     background: color-mix(in srgb, var(--bg-surface) 82%, transparent);
   }
 }
+
+/* The Undo bar stops 12px short of the + button (48px, 16px from the right, 80px up), centred on it. */
+.undo-beside-add-classic { left: 1rem; right: 76px; bottom: 79px; }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GoalNode, Task, TaskSession } from '../types';
-import { examAlarms, examJourney, examMoment, journeyWaiting, examStats, hoursSay, notOutYet, pickExamCard, resultDue } from './exam';
+import { examAlarms, examJourney, examMoment, journeyWaiting, examStats, hoursSay, notOutYet, pickExamCard, resultDue, hoursWords } from './exam';
 import { examLine, hideFinishedCards, openGoals } from './examDays';
 import { normalizeImportedGoal } from './backup';
 
@@ -214,5 +214,14 @@ describe('examJourney', () => {
     // Signed out (no story step) and after "Not this time": no story step.
     expect(states(examJourney(upsc(posterSaved), '2027-07-02', false, null))).toEqual(['exam:done', 'felt:done', 'result:done', 'poster:done']);
     expect(examJourney(upsc({ outcome: 'missed', doneAt }), '2027-07-01', false, share)?.some((s) => s.id === 'story')).toBe(false);
+  });
+});
+
+describe('hoursWords', () => {
+  it('says hour for one and hours for more', () => {
+    expect(hoursWords(3_600_000)).toBe('1 hour');
+    expect(hoursWords(90 * 60_000)).toBe('1 hour');
+    expect(hoursWords(254 * 3_600_000)).toBe('254 hours');
+    expect(hoursWords(45 * 60_000)).toBe('45m');
   });
 });

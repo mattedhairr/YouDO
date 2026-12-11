@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, RotateCcw } from 'lucide-react';
+import { Check, EyeOff, Undo2, X } from 'lucide-react';
 import { notifyCommunityUpdate, saveCommunitySettings } from '../../lib/community';
 import {
   closeUpdatePoll, draftFromState, draftSignature, EMPTY_UPDATE_DRAFT, publishCommunityUpdate, SERVER_UPDATE_NEEDED,
@@ -13,7 +13,9 @@ import type { AdminHubData } from './useAdminHubData';
 export default function AdminBroadcast({ data, onRefresh }: { data: AdminHubData; onRefresh: () => Promise<void> }) {
   const settings = data.context.settings;
   const [announcement, setAnnouncement] = useState(settings.announcement);
-  const [draft, setDraft] = useState<UpdateExtrasDraft>(() => draftFromState(data.update));
+  // With nothing live the form is a new broadcast: it starts empty, so an old button never slips in.
+  const liveDraft = () => (settings.announcement.trim() ? draftFromState(data.update) : EMPTY_UPDATE_DRAFT);
+  const [draft, setDraft] = useState<UpdateExtrasDraft>(liveDraft);
   const dirty = useRef(false);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
@@ -24,13 +26,15 @@ export default function AdminBroadcast({ data, onRefresh }: { data: AdminHubData
   useEffect(() => {
     if (dirty.current) return;
     setAnnouncement(settings.announcement);
-    setDraft(draftFromState(data.update));
+    setDraft(liveDraft());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settings.announcement, data.update]);
 
   const published = draftSignature(settings.announcement, draftFromState(data.update));
   const changed = draftSignature(announcement, draft) !== published;
-  const resetKind = updateResetKind(settings.announcement, announcement, draft);
+  const resetKind = updateResetKind(settings.announcement, announcement, draft, changed);
   const edit = (next: UpdateExtrasDraft) => { dirty.current = true; setDraft(next); };
+  const undoChanges = () => { dirty.current = false; setAnnouncement(settings.announcement); setDraft(liveDraft()); setStatus(''); setAskReset(false); };
   const emptyForm = () => { dirty.current = false; setAnnouncement(''); setDraft(EMPTY_UPDATE_DRAFT); setAskReset(false); setAskNotify(false); };
 
   const publish = async () => {
@@ -55,7 +59,7 @@ export default function AdminBroadcast({ data, onRefresh }: { data: AdminHubData
     if (!result.ok && result.error === SERVER_UPDATE_NEEDED) {
       result = (await saveCommunitySettings({ ...settings, announcement: '' })) ? { ok: true } : { ok: false, error: 'Could not save.' };
     }
-    setStatus(result.ok ? 'Broadcast removed.' : (result.error ?? 'Could not remove the broadcast.'));
+    setStatus(result.ok ? 'Broadcast taken down.' : (result.error ?? 'Could not remove the broadcast.'));
     if (result.ok) { hapticSuccess(); emptyForm(); await onRefresh(); } else setAskReset(false);
     setBusy(false);
   };
@@ -88,22 +92,32 @@ export default function AdminBroadcast({ data, onRefresh }: { data: AdminHubData
           <p className="ah-note mt-2">Long broadcasts stay folded in the room until a member opens them.</p>
           {announcement.trim() && <BroadcastExtrasEditor draft={draft} disabled={busy} onChange={edit} />}
           <div className="ah-actions mt-4 justify-end">
-            {resetKind && !askReset && (
-              <button type="button" className="ah-btn is-danger mr-auto" disabled={busy} onClick={() => (resetKind === 'live' ? setAskReset(true) : emptyForm())}>
-                <RotateCcw size={14} /> Reset
+            {resetKind === 'clear' && (
+              <button type="button" className="ah-btn is-ghost mr-auto" disabled={busy} onClick={emptyForm}>
+                <X size={14} /> Clear
+              </button>
+            )}
+            {resetKind === 'undo' && (
+              <button type="button" className="ah-btn is-ghost mr-auto" disabled={busy} onClick={undoChanges}>
+                <Undo2 size={14} /> Undo changes
+              </button>
+            )}
+            {resetKind === 'takedown' && !askReset && (
+              <button type="button" className="ah-btn is-danger mr-auto" disabled={busy} onClick={() => setAskReset(true)}>
+                <EyeOff size={14} /> Take down
               </button>
             )}
             <button type="button" className="ah-btn is-primary" disabled={busy || !changed} onClick={() => void publish()}>
               <Check size={15} /> Publish
             </button>
           </div>
-          {askReset && resetKind === 'live' && (
+          {askReset && resetKind === 'takedown' && (
             <div role="alertdialog" aria-labelledby="ah-reset-title" className="ah-danger">
-              <h4 id="ah-reset-title">Remove this broadcast for everyone?</h4>
+              <h4 id="ah-reset-title">Take this broadcast down for everyone?</h4>
               <p>The message, poll and button leave the room, with the poll results and replies. No one is notified.</p>
               <div className="ah-actions mt-3 justify-end">
                 <button type="button" className="ah-btn is-ghost" disabled={busy} onClick={() => setAskReset(false)}>Cancel</button>
-                <button type="button" className="ah-btn is-danger" disabled={busy} onClick={() => void removeLive()}>Remove for everyone</button>
+                <button type="button" className="ah-btn is-danger" disabled={busy} onClick={() => void removeLive()}><EyeOff size={14} /> Take down</button>
               </div>
             </div>
           )}

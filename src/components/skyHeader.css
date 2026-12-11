@@ -64,7 +64,12 @@ html:not(.dark) .sky-header { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.05), 0 10px 
 }
 .sky-mark:active { transform: scale(0.95); }
 /* The "o" tucks in under the Y's right arm, as in the logo. */
-.sky-mark svg { margin-right: -3px; }
+.sky-mark svg {
+  margin-right: -3px;
+  /* A bright sky must not swallow the Y: a soft shadow, and the accent arm a shade lighter. */
+  filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.45)) drop-shadow(0 0 3px rgba(0, 0, 0, 0.18));
+}
+.sky-mark svg path:first-child { stroke: color-mix(in srgb, var(--primary) 55%, #fff); }
 .sky-mark-ou { color: rgba(255, 255, 255, 0.75); font-weight: 700; }
 .sky-date { font-size: 10.5px; font-weight: 650; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(255, 255, 255, 0.78); }
 
@@ -105,18 +110,34 @@ html:not(.dark) .sky-header { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.05), 0 10px 
 .sky-count-l {
   max-width: 100%;
   margin-top: 1px;
-  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  line-height: 16px;
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   white-space: nowrap;
-  text-overflow: ellipsis;
   color: rgba(255, 255, 255, 0.8);
-  /* Tight: the label clips its overflow, and a wide blur would be clipped into a visible box. */
+  /* Tight, so no haze spreads round the small letters. */
   text-shadow: 0 1px 2px rgba(0, 0, 0, calc(0.35 + 0.3 * var(--count-shade, 0))), 0 0 3px rgba(0, 0, 0, calc(0.15 + 0.3 * var(--count-shade, 0)));
 }
-.sky-count-l b { color: color-mix(in srgb, var(--primary) 70%, #fff); }
+/* The goal name on a see-through chip of the accent, so it reads on any sky. */
+.sky-count-l b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 2px 8px;
+  border-radius: 999px;
+  color: #fff;
+  background: color-mix(in srgb, var(--primary) 55%, transparent);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.25);
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25);
+}
 .sky-dots { display: flex; gap: 4px; margin-top: 6px; }
 .sky-dots i { width: 5px; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.32); transition: width 0.3s var(--ease-out), background 0.3s; }
 .sky-dots i.on { width: 14px; background: color-mix(in srgb, var(--primary) 70%, #fff); }

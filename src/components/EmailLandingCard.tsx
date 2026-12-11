@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { X } from 'lucide-react';
+import { ChevronRight, X } from 'lucide-react';
 import { Browser } from '@capacitor/browser';
 import { useAuth } from '../contexts/AuthContext';
 import { useUiPrefs } from '../hooks/useUiPrefs';
@@ -35,14 +35,21 @@ async function openGmail() {
 /**
  * "YouDO emailed you · where did it land?" on Today, for people emailed in the
  * last 14 days while the owner keeps it on. Spam (or Not found) asks them to tap
- * Not spam in Gmail; Inbox says thanks and goes; ✕ skips that email.
+ * Not spam in Gmail; Inbox says thanks and goes; ✕ skips that email. Folded
+ * (a more urgent card shows above it), it is one row that opens on a tap.
  */
-export default function EmailLandingCard() {
+export default function EmailLandingCard({ folded = false, onShown }: { folded?: boolean; onShown?: (shown: boolean) => void }) {
   const { user } = useAuth();
   const [{ legacyStyle }] = useUiPrefs();
   const userId = user?.id ?? '';
   const [ask, setAsk] = useState<LandingAsk | null>(() => (userId ? readSaved(userId)?.ask ?? null : null));
   const [stage, setStage] = useState<'ask' | 'spam' | 'missing' | 'inbox' | 'gone'>('ask');
+  const [opened, setOpened] = useState(false);
+  const shown = Boolean(userId && ask && stage !== 'gone');
+  useEffect(() => {
+    onShown?.(shown);
+    return () => onShown?.(false);
+  }, [shown, onShown]);
 
   useEffect(() => {
     if (!userId) return;
@@ -105,6 +112,17 @@ export default function EmailLandingCard() {
           <button type="button" className="email-landing-btn" onClick={() => setStage('gone')}>Done</button>
         </div>
       </section>
+    );
+  }
+
+  if (folded && !opened) {
+    return (
+      <button type="button" className={`${cls} email-landing-fold`} onClick={() => setOpened(true)}>
+        <span className="email-landing-icon" aria-hidden>📬</span>
+        <span className="email-landing-fold-text"><b>YouDO emailed you</b><small>Where did {ask.subject ? `“${ask.subject}”` : 'it'} land?</small></span>
+        <span className="email-landing-fold-go">Answer</span>
+        <ChevronRight size={16} className="email-landing-fold-chev" aria-hidden />
+      </button>
     );
   }
 

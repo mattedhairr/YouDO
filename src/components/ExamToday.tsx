@@ -4,7 +4,7 @@ import type { GoalExam, GoalNode } from '../types';
 import { useStore } from '../store';
 import { useAuth } from '../contexts/AuthContext';
 import { useUiPrefs } from '../hooks/useUiPrefs';
-import { cardKey, clockNow, examStats, hoursLabel, hoursSay, notOutYet, pickExamCard, type ExamMoment, type ExamStats } from '../lib/exam';
+import { cardKey, clockNow, examStats, hoursLabel, hoursSay, hoursWords, notOutYet, pickExamCard, type ExamMoment, type ExamStats } from '../lib/exam';
 import Overlay from './Overlay';
 import { useGoalStreak } from '../hooks/useGoalStreak';
 import { useMyStory } from './stories/useMyStory';
@@ -39,7 +39,7 @@ function useFirstName(): string | null {
  * evening (how did it go?) and result day, with the sheets behind them. A ✕
  * closes it for the rest of the day.
  */
-export default function ExamToday({ onNewGoal }: { onNewGoal: () => void }) {
+export default function ExamToday({ onNewGoal, onShown }: { onNewGoal: () => void; onShown?: (shown: boolean) => void }) {
   const { goals, tasks, sessionHistory, updateGoalNode } = useStore();
   const [{ legacyStyle }] = useUiPrefs();
   const [clock, setClock] = useState(clockNow);
@@ -94,6 +94,12 @@ export default function ExamToday({ onNewGoal }: { onNewGoal: () => void }) {
       }}
     />
   ) : null;
+  const shown = Boolean(card);
+  // Today folds the cards under this one into rows while it shows.
+  useEffect(() => {
+    onShown?.(shown);
+    return () => onShown?.(false);
+  }, [shown, onShown]);
 
   return (
     <>
@@ -190,7 +196,7 @@ function ExamCard({ goal, moment, name, stats, legacy, onClose, onAction, onSeco
   onAction: () => void;
   onSecondary: () => void;
 }) {
-  const hours = stats.ms >= 3_600_000 ? hoursLabel(stats.ms).replace('h', ' hours') : null;
+  const hours = stats.ms >= 3_600_000 ? hoursWords(stats.ms) : null;
   const you = name ? `, ${name}` : '';
   const known = Boolean(goal.exam?.resultDate) && !goal.exam?.askOn;
   const text: Record<ExamMoment, { title: string; body: string }> = {
@@ -330,7 +336,7 @@ function MadeSheet({ goal, name, stats, onDone }: { goal: GoalNode; name: string
   const posterSaved = Boolean(goal.exam?.poster?.savedAt);
   const [thanked, setThanked] = useState(false);
   const facts = [
-    stats.ms > 0 ? hoursLabel(stats.ms).replace('h', ' hours') : null,
+    stats.ms > 0 ? hoursWords(stats.ms) : null,
     stats.days > 0 ? `${stats.days} ${stats.days === 1 ? 'day' : 'days'}` : null,
     streak && streak.days > 1 ? `a ${streak.days}-day streak` : null,
   ].filter(Boolean);
@@ -385,7 +391,7 @@ function MissedSheet({ name, stats, onClose, onDone }: { name: string | null; st
       <p className="exam-big" aria-hidden>🌱</p>
       <h2 className="exam-sheet-title">This isn't the end{name ? `, ${name}` : ''}</h2>
       <p className="exam-sheet-sub">
-        {stats.ms >= 3_600_000 ? `${hoursLabel(stats.ms).replace('h', ' hours')} of study stay with you. ` : ''}
+        {stats.ms >= 3_600_000 ? `${hoursWords(stats.ms)} of study stay with you. ` : ''}
         Many who clear it do so on a later try, with a better plan, not just more hours.
       </p>
       {say && (

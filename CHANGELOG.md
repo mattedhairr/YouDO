@@ -17,6 +17,17 @@ Guidance: keep 3–6 short, user-facing bullets. Group related small fixes under
 
 ---
 
+## [v9.8.0] - 2026-12-11 - A Tidier Today
+
+- **Edit a quick task, tick its steps** — A quick task's sheet now has Edit, so you can change its title, steps, goal or repeat. Tap the next step to tick it, or the last ticked one to untick it.
+- **Done today at the bottom** — Finished tasks move under a small Done today heading, so what's still to do stays on top. Untick one and it goes back to its place.
+- **A calmer Today on busy days** — When the exam card, an email question and Restore streak all show, only the most urgent stays a full card; the others fold into one-line rows.
+- **Room stats in Discover** — Each open room shows its members, free seats, when it was last used and its last 7 days, so you know what you're joining. Quiet rooms move to their own row.
+- **Smaller fixes** — The Y and the goal name stay readable on bright skies, the Undo bar no longer covers the + button, and exam texts say "1 hour".
+- **Android APK** — versionName **9.8.0**, versionCode **113**. Installs over v9.7.0 (112).
+
+---
+
 ## [v9.7.0] - 2026-12-10 - Study on Repeat
 
 - **Study tasks can repeat** — A Study quick task can now repeat every day or on the days you choose. Each day brings a fresh card: one you finished stays done on its day, and a missed one shows as missed in Calendar instead of piling up in Backlog.

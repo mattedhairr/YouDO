@@ -732,6 +732,8 @@ html.dark .ios-segmented > button[aria-selected='true'] { background: #636366; }
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
 }
+/* Done today: the finished tasks, under what is still to do. */
+.today-done-title { padding: 8px 4px 10px; }
 
 /* ── Inset grouped list section header ──────────────────────────────────── */
 .ios-section-header {
@@ -1270,6 +1272,13 @@ input[type='datetime-local'] {
   box-shadow: 0 14px 30px -10px color-mix(in srgb, var(--primary) 70%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.28);
 }
 .fab:active { transform: scale(0.9); }
+
+/* The Undo bar stops 12px short of the + button, centred on it, so both stay reachable. */
+.undo-beside-add {
+  left: max(1rem, calc((100vw - 28rem) / 2 + 1rem));
+  right: calc(max(1rem, calc((100vw - 28rem) / 2 + 1rem)) + 68px);
+  bottom: calc(max(0.75rem, calc(env(safe-area-inset-bottom, 0px) + 0.25rem)) + 79px);
+}
 
 .board-intro {
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text-primary) 3%, transparent);

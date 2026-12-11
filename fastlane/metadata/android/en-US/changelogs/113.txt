@@ -1,0 +1,1 @@
+Edit a quick task and tick or untick its steps right in its sheet. Finished tasks move under Done today. On busy days extra notices on Today fold into short rows. Discover shows each room's members, free seats, last activity and its last 7 days. The Y and goal name stay readable on bright skies, and the Undo bar no longer covers the + button.

@@ -112,6 +112,8 @@ You can schedule, replan, or unplan multiple eligible tasks together. Their dail
 
 Today contains the work chosen for the current date. Work left unfinished keeps its original planning context and appears in Backlog until it is resolved. Tap the **Today** tab again (or swipe up or down on it) to switch between Scheduled and Backlog; while Scheduled shows, the red number on the tab counts what is overdue.
 
+What's still to do stays on top, in your own order; finished tasks move under a small **Done today** heading. On a busy day the notices above the list (the exam card, an email question, Restore streak) keep only the most urgent as a full card and fold the rest into one-line rows.
+
 Starting a session does not silently move overdue work to Today, and completing a scheduled slice does not hide the unfinished remainder of its parent task.
 
 ### Quick tasks: study or daily life
@@ -125,7 +127,7 @@ The sheet's **When** card holds the day (Today, Tomorrow or a date), Repeat, and
 
 General tasks sit under **Reminders** below your study cards. A ticked one stays crossed out until tomorrow and then goes; a repeating one comes back on its next day.
 
-Tasks hold up to 30 steps; long step lists show the first few, then **+N more**.
+Open a quick task to **Edit** it, or tap its next step to tick it (tap the last ticked one to untick it). Tasks hold up to 30 steps; long step lists show the first few, then **+N more**.
 
 ### Focus measured as work, not presence
 
@@ -194,6 +196,7 @@ Signed-in users get a private space next to the public Board:
 - **Friends and direct messages**: add people by @username and chat one to one.
 - **Share a goal**: send any goal tree in a direct message. Your friend can view the whole plan and save a fresh copy; showing your progress is optional.
 - **Study rooms** of two, three or four: see who is focusing right now and move a shared progress bar together.
+- **Discover open rooms**: each card shows the members, free seats, when the room was last used and its last 7 days against its bar, so you can pick a room that's really studying.
 - **Room chat with @mentions**: type @ to pick a member, or @all for the whole room.
 - **Notifications that respect your attention**: messages, requests, invites and @mentions arrive even when the app is closed, in rooms and in the community chat (an @mention in your exam room, or a reply to your message); ordinary chat stays quiet unless you choose **All messages** or **All in my room**. Each kind can be switched off in **Settings → Notifications**; the unread dots inside the app always show.
 

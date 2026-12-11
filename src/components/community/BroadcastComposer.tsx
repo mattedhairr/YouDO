@@ -1,14 +1,20 @@
-import { Lock, Plus, X } from 'lucide-react';
+import { ExternalLink, Lock, Plus, RefreshCw, X } from 'lucide-react';
 import Toggle from '../Toggle';
 import {
   ACTION_LABEL_MAX,
+  ACTION_LINK_PATTERN,
+  normalizeActionUrl,
   POLL_MAX_OPTIONS,
   POLL_OPTION_MAX,
+  suggestLinkLabel,
   UPDATE_REACTIONS,
+  type UpdateAction,
   type UpdateExtrasDraft,
   type UpdateReply,
   type UpdateState,
 } from '../../lib/boardUpdate';
+
+const UPDATER_LABEL = 'Check for updates';
 
 const fieldClass =
   'w-full rounded-xl border border-subtle bg-base px-3 py-2 text-[12px] text-content-primary outline-none focus:border-primary';
@@ -26,7 +32,13 @@ export function BroadcastExtrasEditor({
   const pollOn = draft.pollOptions.length > 0;
   const setOption = (index: number, value: string) =>
     onChange({ ...draft, pollOptions: draft.pollOptions.map((o, i) => (i === index ? value : o)) });
-  const actionKind = draft.action?.kind ?? 'none';
+  const action = draft.action;
+  const setAction = (next: UpdateAction | null) => onChange({ ...draft, action: next });
+  const linkUrl = action?.kind === 'link' ? action.url.trim() : '';
+  const linkOk = !!linkUrl && ACTION_LINK_PATTERN.test(normalizeActionUrl(linkUrl));
+  const linkWrong = !!linkUrl && !linkOk;
+  const suggested = action?.kind === 'link' && !!action.label && action.label === suggestLinkLabel(action.url);
+  const previewLabel = action ? action.label.trim() || (action.kind === 'updater' ? UPDATER_LABEL : '') : '';
 
   return (
     <div className="mt-4 space-y-4 border-t border-subtle pt-4">
@@ -97,58 +109,105 @@ export function BroadcastExtrasEditor({
       </div>
 
       <div>
-        <p className="text-[12px] font-semibold text-content-primary">Action button</p>
-        <div className="mt-2 flex gap-1 rounded-xl border border-subtle bg-base p-1" role="radiogroup" aria-label="Action button">
-          {([['none', 'None'], ['updater', 'Check for updates'], ['link', 'Link']] as const).map(([kind, label]) => (
-            <button
-              key={kind}
-              type="button"
-              role="radio"
-              aria-checked={actionKind === kind}
-              disabled={disabled}
-              onClick={() =>
-                onChange({
-                  ...draft,
-                  action:
-                    kind === 'none' ? null
-                      : kind === 'updater' ? { kind: 'updater', label: 'Check for updates' }
-                        : { kind: 'link', label: draft.action?.label && draft.action.kind === 'link' ? draft.action.label : '', url: draft.action?.kind === 'link' ? draft.action.url : '' },
-                })
-              }
-              className={`flex-1 rounded-lg px-2 py-1.5 text-[11px] font-semibold ${
-                actionKind === kind ? 'bg-elevated text-content-primary shadow-sm' : 'text-content-muted'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
+        <div className="flex flex-nowrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[12px] font-semibold text-content-primary">Button</p>
+            <p className="text-[10.5px] text-content-muted">
+              {action ? 'One button under the message.' : 'Off for each new broadcast. Turn on to add one button.'}
+            </p>
+          </div>
+          <Toggle
+            disabled={disabled}
+            checked={!!action}
+            onChange={() => setAction(action ? null : { kind: 'link', label: '', url: '' })}
+            label="Add a button"
+          />
         </div>
-        {draft.action && (
-          <div className="mt-2 space-y-2">
-            <input
-              value={draft.action.label}
-              disabled={disabled}
-              maxLength={ACTION_LABEL_MAX}
-              onChange={(e) => onChange({ ...draft, action: { ...draft.action!, label: e.target.value } })}
-              placeholder="Button label"
-              aria-label="Button label"
-              className={fieldClass}
-            />
-            {draft.action.kind === 'link' && (
-              <>
-                <input
-                  value={draft.action.url}
+        {action && (
+          <>
+            <div className="mt-3 flex gap-1 rounded-xl border border-subtle bg-base p-1" role="radiogroup" aria-label="What the button does">
+              {([['link', 'Link'], ['updater', 'Check for updates']] as const).map(([kind, text]) => (
+                <button
+                  key={kind}
+                  type="button"
+                  role="radio"
+                  aria-checked={action.kind === kind}
                   disabled={disabled}
-                  inputMode="url"
-                  onChange={(e) => onChange({ ...draft, action: { kind: 'link', label: draft.action!.label, url: e.target.value } })}
-                  placeholder="https://github.com/mattedhairr/YouDO/releases/latest"
-                  aria-label="Link"
+                  onClick={() => {
+                    if (action.kind === kind) return;
+                    setAction(kind === 'updater'
+                      ? { kind: 'updater', label: UPDATER_LABEL }
+                      : { kind: 'link', label: '', url: '' });
+                  }}
+                  className={`flex-1 rounded-lg px-2 py-1.5 text-[11px] font-semibold ${
+                    action.kind === kind ? 'bg-elevated text-content-primary shadow-sm' : 'text-content-muted'
+                  }`}
+                >
+                  {text}
+                </button>
+              ))}
+            </div>
+            <div className="mt-3 space-y-2">
+              {action.kind === 'link' && (
+                <div>
+                  <p className="mb-1 text-[10.5px] font-semibold text-content-muted">Link</p>
+                  <input
+                    value={action.url}
+                    disabled={disabled}
+                    inputMode="url"
+                    autoCapitalize="off"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    onChange={(e) => {
+                      const url = e.target.value;
+                      // Follow the link with its suggested text until the text is typed by hand.
+                      const followed = !action.label.trim() || action.label === suggestLinkLabel(action.url);
+                      setAction({ kind: 'link', url, label: followed ? suggestLinkLabel(url) : action.label });
+                    }}
+                    placeholder="Paste the link here"
+                    aria-label="Link"
+                    aria-invalid={linkWrong}
+                    className={fieldClass}
+                    style={linkWrong ? { borderColor: 'var(--error)' } : undefined}
+                  />
+                  {linkWrong && (
+                    <p className="mt-1 text-[10.5px] font-semibold text-error">Links can only open YouDO on GitHub or Telegram.</p>
+                  )}
+                  <p className="mt-1 text-[10.5px] text-content-muted">YouDO on GitHub or Telegram, like t.me/YouDO_Updates/54</p>
+                </div>
+              )}
+              <div>
+                <p className="mb-1 text-[10.5px] font-semibold text-content-muted">Button text</p>
+                <input
+                  value={action.label}
+                  disabled={disabled}
+                  maxLength={ACTION_LABEL_MAX}
+                  onChange={(e) => setAction({ ...action, label: e.target.value })}
+                  placeholder={action.kind === 'link' ? 'Filled in when you paste a link' : UPDATER_LABEL}
+                  aria-label="Button text"
                   className={fieldClass}
                 />
-                <p className="text-[10px] text-content-muted">Only YouDO on GitHub or Telegram (t.me) links are allowed.</p>
-              </>
+                {action.kind === 'link' && suggested && (
+                  <p className="mt-1 text-[10.5px] text-content-muted">Suggested from the link. Change it if you like.</p>
+                )}
+                {action.kind === 'updater' && (
+                  <p className="mt-1 text-[10.5px] text-content-muted">Opens YouDO’s own updater, which downloads and installs the new version.</p>
+                )}
+              </div>
+            </div>
+            {previewLabel && (action.kind === 'updater' || linkOk) && (
+              <div className="mt-3 rounded-xl border border-dashed border-subtle p-3">
+                <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-content-muted">Members will see</p>
+                <div className="mt-2 inline-flex h-9 items-center gap-1.5 rounded-xl bg-secondary px-3.5 text-[12px] font-bold text-[color:var(--bg-base)]">
+                  {action.kind === 'updater' ? <RefreshCw size={13} /> : <ExternalLink size={13} />}
+                  {previewLabel}
+                </div>
+                <p className="mt-1.5 break-all text-[10.5px] text-content-muted">
+                  {action.kind === 'updater' ? 'Opens the updater in the app.' : `Opens ${normalizeActionUrl(action.url)}`}
+                </p>
+              </div>
             )}
-          </div>
+          </>
         )}
       </div>
     </div>
