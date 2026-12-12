@@ -6,7 +6,11 @@ Last updated **2026-12-13**, just after releasing **v9.9.0** (versionCode 115, "
 
 ## The next release (on `fixes`)
 
-Nothing yet. Set aside by the owner: poll results on the Admin Hub's broadcast row (`docs/mocks/poll-glance.png`, local), the broadcast preview, a tick from the task card with Undo for deletes, a helpful empty Today.
+**New store pictures** (asked for by the owner: the old fourteen were dark, crowded and hard to read when small; mocked through several rounds and chosen). `docs/screenshots/store/` is now a banner and eight pictures that follow one day of study (its README explains them); the README shows them as two joined rows under the banner. The banner is the days left standing on the horizon at sunrise: **131**, the days from YouDO's first commit (4 August) to v9.9.0, a number the owner wanted to mean something; it stays fixed. A split half-dark, half-light phone was turned down: people could expect that look from the app. The widgets in picture 3 are drawn to match the owner's phone (dark, in a session), with made-up people. No app change. Still to do once this is on GitHub: send Orion the eight pinned links (RELEASE_PROCEDURE.md). The layout pages are local: `docs/mocks/zz-store3.html?f=1..8`, `zz-banner.html?f=days&n=131`, `docs/mocks/focus/export.mjs`.
+
+**Found, not changed:** in Blueprint Studio at 412 px width the title overlaps the first icon beside it (`BlueprintStudio.tsx`); the owner hasn't decided.
+
+Set aside by the owner: poll results on the Admin Hub's broadcast row (`docs/mocks/poll-glance.png`, local), the broadcast preview, a tick from the task card with Undo for deletes, a helpful empty Today.
 
 ## v9.9.0 (versionCode 115, "Your Day in a Ring"): what it contains
 
