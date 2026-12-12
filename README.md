@@ -22,25 +22,12 @@ UPSC, JEE, NEET, GATE, CAT, government exams, university entrances, and every se
 
 <br />
 
-<img src="docs/screenshots/store/00-banner.jpg" width="800" alt="YouDO: plan it, focus, and watch your sky fill with stars" />
+<img src="docs/screenshots/store/00-banner.jpg" width="100%" alt="131 days to your exam. Plan your syllabus, focus, and see the hours you really study." />
 
-<br /><br />
+**Why 131?** That’s how many days YouDO took to get this far.
 
-<img src="docs/screenshots/store/01-plan-one-tree.jpg" width="160" alt="Plan: your whole syllabus as one tree" />
-<img src="docs/screenshots/store/02-plan-today.jpg" width="160" alt="Plan: do only today’s work" />
-<img src="docs/screenshots/store/03-plan-home-screen.jpg" width="160" alt="Plan: focus from your home screen with the Dashboard and Room widgets" />
-<img src="docs/screenshots/store/04-focus-stars.jpg" width="160" alt="Focus: every focused minute lights a star" />
-<img src="docs/screenshots/store/05-focus-hours.jpg" width="160" alt="Focus: net focus, every sitting and every pause" />
-<br />
-<img src="docs/screenshots/store/06-together-future.jpg" width="160" alt="Together: two phones, each showing the other focusing" />
-<img src="docs/screenshots/store/07-together-squad.jpg" width="160" alt="Together: a study room for up to four friends" />
-<img src="docs/screenshots/store/08-together-share.jpg" width="160" alt="Together: share a goal tree with a friend" />
-<img src="docs/screenshots/store/09-together-exam-room.jpg" width="160" alt="Together: your exam’s community room and the public Board" />
-<img src="docs/screenshots/store/10-yours-place.jpg" width="160" alt="Yours: three scenes and their colours" />
-<br />
-<img src="docs/screenshots/store/11-make-exam-day.jpg" width="160" alt="Make it: exam day, covered, with cards the evening before, that morning and after" />
-<img src="docs/screenshots/store/12-make-poster.jpg" width="160" alt="Make it: a gold journey poster with your rank and hours" />
-<img src="docs/screenshots/store/13-make-stories.jpg" width="160" alt="Make it: success stories with plans you can copy" />
+<img src="docs/screenshots/store/01-today.jpg" width="25%" alt="Know what to study today: the day’s steps, with the days left to the exam" /><img src="docs/screenshots/store/02-syllabus-tree.jpg" width="25%" alt="Your whole syllabus as one tree: papers, subjects, chapters and steps" /><img src="docs/screenshots/store/03-home-screen.jpg" width="25%" alt="Start focus from your home screen with the Dashboard and Room widgets" /><img src="docs/screenshots/store/04-study-room.jpg" width="25%" alt="A study room for up to four friends who fill one bar together" /><br />
+<img src="docs/screenshots/store/05-focus-stars.jpg" width="25%" alt="A quiet focus clock: every focused minute lights a star" /><img src="docs/screenshots/store/06-day-ring.jpg" width="25%" alt="Your whole day as a ring: every session and every pause" /><img src="docs/screenshots/store/07-poster.jpg" width="25%" alt="You made it: a gold poster with your rank and hours" /><img src="docs/screenshots/store/08-scenes.jpg" width="25%" alt="Three places in India for your header, lit by the real sun" />
 
 </div>
 
