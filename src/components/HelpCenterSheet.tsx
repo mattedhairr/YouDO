@@ -39,7 +39,7 @@ const RING = {
   createGoal: '[data-guide="create-goal"]',
   addTask: '[aria-label="Add new task"]',
   todayTab: '.tab-bar-item[aria-label^="Today"]',
-  periods: '.ps-card',
+  periods: '.cal-modes',
   examSwitch: '[data-tour="exam-switch"]',
   card: '[data-task-id]',
   plan: '.goal-row-btn.is-primary[title^="Plan"]',
@@ -113,11 +113,11 @@ function buildTopics(f: GuideFacts): Topic[] {
       title: 'Calendar and reviews',
       line: f.weekMs > 0 ? `This week ${hoursLabel(f.weekMs)}` : 'Every day, kept',
       steps: [
-        { title: 'Any day', text: 'Swipe the date dial, or open the month, to see what was planned, done and missed on that day.', where: 'Calendar', show: { action: 'calendar', hint: 'Swipe the dial to move through days' } },
+        { title: 'Any day', text: 'Swipe the date dial, or tap the month above it, to see that day. The ring is its 24 hours, midnight at the top: tap a session for its exact times, or a task below to see how it was done.', where: 'Calendar', show: { action: 'calendar', hint: 'Swipe the dial to move through days' } },
         {
           title: 'Your weeks and months',
-          text: `Under the day: this and last week or month, compared with the one before.${f.weekMs > 0 ? ` This week so far: **${hoursLabel(f.weekMs)}**.` : ''} See the week opens a review.`,
-          show: { action: 'calendar', hint: 'See the week opens your review', ring: RING.periods },
+          text: `Tap Week or Month at the top: your hours, when you focus and where they went. ‹ › steps back, and a finished one is compared with the one before.${f.weekMs > 0 ? ` This week so far: **${hoursLabel(f.weekMs)}**.` : ''}`,
+          show: { action: 'calendar', hint: 'Tap Week or Month', ring: RING.periods },
         },
         { title: 'Kept for good', text: f.firstDay ? `Your focus history is never trimmed. Yours goes back to **${fullDate(f.firstDay)}**.` : 'Your focus history is never trimmed: Calendar, your streak and the reviews go back to your first day.' },
       ],
@@ -198,7 +198,7 @@ function essentials(f: GuideFacts): Topic {
       { title: 'Pick a day', text: 'Tap Plan on a chapter and choose a day. It shows on Today when that day comes.', show: f.goal ? { action: 'plan-chapter', hint: 'Tap Plan, then pick a day', ring: RING.plan } : { action: 'goals', hint: 'Make a goal first', ring: RING.createGoal } },
       { title: 'Do it on Today', text: 'Tap a card to start a focus session. Missed cards move to Backlog by themselves.', where: 'Today', show: { action: 'today', hint: 'Tap a card to focus', ring: RING.card } },
       { title: 'Watch your sky fill', text: `Every ${mps} minutes of focus lights a star in the header. Reach your ${barLabel(f.barHours)} bar and they join into a constellation.` },
-      { title: 'Look back in Calendar', text: 'Every day is kept: what you did, what you missed, and your week against the last.', where: 'Calendar', show: { action: 'calendar', hint: 'Your weeks and months', ring: RING.periods } },
+      { title: 'Look back in Calendar', text: 'Every day is kept: what you did, what you missed, and your week against the last.', where: 'Calendar', show: { action: 'calendar', hint: 'A day, a week or a month', ring: RING.periods } },
     ],
   };
 }
@@ -206,7 +206,7 @@ function essentials(f: GuideFacts): Topic {
 const TRY_CARDS: Record<TryId, { title: string; line: string; show: Show }> = {
   exam: { title: 'Make your goal an exam', line: 'Cards and notes on exam days', show: { action: 'exam', hint: 'Turn this on', ring: RING.examSwitch } },
   ambient: { title: 'The ambient clock', line: 'Turn the phone sideways mid-session', show: { action: 'today', hint: 'Start a session, then turn the phone', ring: RING.card } },
-  week: { title: 'Your week, reviewed', line: 'Last week against the one before', show: { action: 'calendar', hint: 'Tap See the week', ring: RING.periods } },
+  week: { title: 'Your week, reviewed', line: 'Last week against the one before', show: { action: 'calendar', hint: 'Tap Week', ring: RING.periods } },
   reminder: { title: 'A daily reminder', line: 'Gym, water, a call home', show: { action: 'add-task', hint: 'Tap +, then General', ring: RING.addTask } },
   sound: { title: 'A focus sound', line: 'Rain or soft music while you study', show: { action: 'settings-focus', hint: 'Pick a focus sound here' } },
   stories: { title: 'Success stories', line: 'Copy a plan that worked', show: { action: 'stories', hint: 'Open a story, then Use this plan' } },

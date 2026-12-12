@@ -1211,9 +1211,12 @@ html.light-dusky .command-dock-premium {
 .community-empty { padding: 30px 12px; text-align: center; color: var(--text-muted); font-size: 12px; }
 
 .calendar-workspace { display: flex; flex-direction: column; gap: 8px; }
-.calendar-dial { border-bottom: 1px solid var(--border-subtle); padding-bottom: 3px; }
-.calendar-dial-caption { display: flex; align-items: center; justify-content: space-between; min-height: 36px; font-size: 11px; color: var(--text-muted); }
+.calendar-dial { padding-bottom: 3px; }
+.calendar-dial-caption { display: flex; align-items: center; justify-content: space-between; min-height: 36px; font-size: 11px; }
 .calendar-dial-caption button { min-height: 36px; padding: 0 6px; color: var(--primary); }
+.calendar-dial-caption .calendar-dial-month { display: flex; align-items: center; gap: 4px; padding: 0 6px 0 2px; font-size: 13px; font-weight: 600; color: var(--text-primary); }
+.calendar-dial-month svg { color: var(--text-muted); transition: transform 160ms ease; }
+.calendar-dial-month[aria-expanded='true'] svg { transform: rotate(180deg); }
 .calendar-dial-caption button:disabled { visibility: hidden; }
 .calendar-dial-row { display: grid; grid-template-columns: 36px minmax(0,1fr) 36px; align-items: center; }
 .calendar-dial-arrow { display: grid; place-items: center; height: 60px; color: var(--text-muted); }
@@ -1225,19 +1228,13 @@ html.light-dusky .command-dock-premium {
 .calendar-dial-track span { font-size: 10px; }
 .calendar-dial-track strong { font-size: 23px; line-height: 27px; font-weight: 600; font-variant-numeric: tabular-nums; }
 @keyframes dial-arrive { from { translate: calc(var(--dial-direction, 1) * 18px) 0; opacity: .6; } to { translate: 0 0; opacity: 1; } }
-.calendar-expand { display: flex; width: 100%; min-height: 36px; align-items: center; justify-content: space-between; padding: 0 3px; font-size: 11.5px; font-weight: 600; color: var(--text-secondary); }
-.calendar-expand svg { transition: transform 160ms ease; }
 .calendar-month-panel { animation: calendar-reveal 160ms ease-out; }
-.calendar-day-summary, .admin-activity { border: 1px solid var(--border-subtle); border-radius: 15px; overflow: hidden; background: var(--bg-elevated); }
-.calendar-summary-heading, .admin-activity-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--border-subtle); }
-.calendar-summary-heading h2, .admin-activity-heading h3 { font-size: 12px; font-weight: 600; color: var(--text-primary); }
-.calendar-summary-heading button { display: flex; align-items: center; gap: 5px; min-height: 36px; font-size: 11px; color: var(--primary); }
-.calendar-summary-values { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); padding: 16px 0; animation: calendar-reveal 140ms ease-out; }
-.calendar-summary-values > div, .admin-activity-values > div { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0 4px; border-right: 1px solid var(--border-subtle); }
-.calendar-summary-values > div:last-child, .admin-activity-values > div:last-child { border: 0; }
-.calendar-summary-values strong { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-primary); }
-.calendar-summary-values small { font-size: 12px; font-weight: 400; color: var(--text-muted); }
-.calendar-summary-values span, .admin-activity-values span { font-size: 11px; color: var(--text-muted); }
+.admin-activity { border: 1px solid var(--border-subtle); border-radius: 15px; overflow: hidden; background: var(--bg-elevated); }
+.admin-activity-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--border-subtle); }
+.admin-activity-heading h3 { font-size: 12px; font-weight: 600; color: var(--text-primary); }
+.admin-activity-values > div { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0 4px; border-right: 1px solid var(--border-subtle); }
+.admin-activity-values > div:last-child { border: 0; }
+.admin-activity-values span { font-size: 11px; color: var(--text-muted); }
 .calendar-workspace button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .calendar-workspace .flex.justify-between { flex-wrap: nowrap; }
 .admin-activity-heading { min-height: 42px; }
@@ -1252,9 +1249,6 @@ html.light-dusky .command-dock-premium {
 .admin-activity details p { padding-bottom: 12px; font-size: 11px; line-height: 1.6; color: var(--text-secondary); }
 @keyframes calendar-reveal { from { opacity: .6; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 
-.calendar-planned { margin-top: 0; }
-.calendar-planned-heading { min-height: 36px; margin-bottom: 4px; }
-.calendar-add-task { height: 36px; padding: 0 11px; border-radius: 10px; }
 
 .auth-scroll-page {
   height: 100%;

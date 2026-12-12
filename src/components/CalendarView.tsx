@@ -1,17 +1,24 @@
+import './calendar.css';
 import { useMemo, useState, useEffect, useRef } from 'react';
 import Overlay from './Overlay';
 import { useLocalDay } from '../hooks/useLocalDay';
 import CalendarDateDial from './CalendarDateDial';
 import { calendarFocusSummary } from '../lib/calendarSummary';
 import { hapticTick } from '../lib/haptics';
-import { ChevronLeft, ChevronRight, Plus, BarChart2, X, Info, ChevronDown, ChevronUp } from 'lucide-react';
-import OriginChip from './OriginChip';
-import { PeriodStatsCard } from './PeriodStats';
+import { markTried } from '../lib/guideTried';
+import { ChevronLeft, ChevronRight, Plus, BarChart2, X, Info } from 'lucide-react';
+import DayRing from './DayRing';
+import DaySessions from './DaySessions';
+import DayTaskList from './DayTaskList';
+import { PeriodReview } from './PeriodStats';
 import type { Task } from '../types';
-import { localISODate, pathTitles, useStore, isOpenBacklogTask } from '../store';
+import { localISODate, useStore, isOpenBacklogTask } from '../store';
 import { formatDuration } from '../lib/format';
-import { buildSessionSummary, isCountableSession, sessionOverlapsLocalDate } from '../lib/sessionStats';
-import { taskCompletionModeOnDate, taskOccurrenceOnDate, taskTimelineDates } from '../lib/taskTimeline';
+import { focusLabel } from '../lib/daySessions';
+import { hm } from '../lib/periodStats';
+import { dayMonth } from '../lib/periodLabels';
+import { isCountableSession, sessionOverlapsLocalDate } from '../lib/sessionStats';
+import { taskOccurrenceOnDate, taskTimelineDates } from '../lib/taskTimeline';
 
 interface Props {
   tasks: Task[];
@@ -19,6 +26,8 @@ interface Props {
   onJumpToGoal: (goalNodeId: string | null | undefined) => void;
 }
 
+type Mode = 'day' | 'week' | 'month';
+const MODES: { id: Mode; label: string }[] = [{ id: 'day', label: 'Day' }, { id: 'week', label: 'Week' }, { id: 'month', label: 'Month' }];
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 export default function CalendarView({ tasks, onAddTask, onJumpToGoal }: Props) {
@@ -31,6 +40,9 @@ export default function CalendarView({ tasks, onAddTask, onJumpToGoal }: Props) 
   const todayStr = useLocalDay();
   const [selectedDate, setSelectedDate] = useState<string | null>(todayStr);
   const [calendarOpen, setCalendarOpen] = useState(false);
+  const [mode, setMode] = useState<Mode>('day');
+  /** A day in the week or month being looked at. */
+  const [anchor, setAnchor] = useState(todayStr);
   const previousToday = useRef(todayStr);
   useEffect(() => {
     if (todayStr !== previousToday.current && selectedDate === previousToday.current) {
@@ -42,7 +54,6 @@ export default function CalendarView({ tasks, onAddTask, onJumpToGoal }: Props) 
   }, [todayStr, selectedDate]);
   const [dayStatsModalDate, setDayStatsModalDate] = useState<string | null>(null);
   const [showDayStatsHelp, setShowDayStatsHelp] = useState(false);
-  const [openSessionSummaryId, setOpenSessionSummaryId] = useState<string | null>(null);
   /** Full stats is two pages in one sheet: the overview, and every session of the day. */
   const [dayStatsPage, setDayStatsPage] = useState<'overview' | 'sessions'>('overview');
   const dayStatsScrollRef = useRef<HTMLDivElement>(null);
@@ -53,19 +64,6 @@ export default function CalendarView({ tasks, onAddTask, onJumpToGoal }: Props) 
   const showDayStatsPage = (page: 'overview' | 'sessions') => {
     setDayStatsPage(page);
     if (dayStatsScrollRef.current) dayStatsScrollRef.current.scrollTop = 0;
-  };
-
-  useEffect(() => {
-    setOpenSessionSummaryId(null);
-  }, [dayStatsModalDate]);
-
-  const getOriginPath = (goalNodeId: string | undefined): string | null => {
-    if (!goalNodeId) return null;
-    for (const root of goals) {
-      const titles = pathTitles(root, goalNodeId);
-      if (titles.length) return titles.join(' / ');
-    }
-    return null;
   };
 
   const tasksByDate = useMemo(() => {
@@ -102,13 +100,27 @@ export default function CalendarView({ tasks, onAddTask, onJumpToGoal }: Props) 
     ? selectedTasks.filter((task) => taskOccurrenceOnDate(task, selectedDate)?.completedOnDate).length
     : 0;
 
-  const summary = useMemo(() => calendarFocusSummary(Object.values(sessionHistory).flat(), selectedDate ?? todayStr), [sessionHistory, selectedDate, todayStr]);
+  const shownDate = selectedDate ?? todayStr;
+  const summary = useMemo(() => calendarFocusSummary(Object.values(sessionHistory).flat(), shownDate), [sessionHistory, shownDate]);
+  const daySessions = useMemo(() => Object.values(sessionHistory).flat().filter((s) => isCountableSession(s) && sessionOverlapsLocalDate(s, shownDate)), [sessionHistory, shownDate]);
+  const dayTotal = summary.netFocusMs > 0 ? focusLabel(summary.netFocusMs) : '0m';
+  const dayCount = summary.count === 0 ? 'No sessions' : `${summary.count} ${summary.count === 1 ? 'session' : 'sessions'}`;
+  const dayBar = `${hm(barHours * 3_600_000)} ${summary.netFocusMs >= barHours * 3_600_000 ? 'daily bar reached' : 'is your daily bar'}`;
   const selectDay = (date: string) => {
     if (date !== selectedDate) hapticTick();
     setSelectedDate(date);
     const parsed = new Date(date + 'T12:00:00');
     setCursor(new Date(parsed.getFullYear(), parsed.getMonth(), 1));
   };
+  // Week and Month open on the time you were looking at.
+  const showMode = (next: Mode) => {
+    if (next === mode) return;
+    hapticTick();
+    if (mode === 'day') setAnchor(shownDate);
+    if (next !== 'day') markTried('week');
+    setMode(next);
+  };
+  const openDay = (date: string) => { selectDay(date); setMode('day'); };
 
   // Gather sessions for modal date
   const modalDateSessions = useMemo(() => {
@@ -186,10 +198,16 @@ export default function CalendarView({ tasks, onAddTask, onJumpToGoal }: Props) 
 
   return (
     <div className="calendar-workspace">
-      <CalendarDateDial value={selectedDate ?? todayStr} today={todayStr} onChange={selectDay} />
-      <button type="button" className="calendar-expand" aria-expanded={calendarOpen} aria-controls="calendar-month-grid" onClick={() => setCalendarOpen((open) => !open)}>
-        <span>{calendarOpen ? 'Close calendar' : 'Choose another date'}</span><ChevronDown size={16} className={calendarOpen ? 'rotate-180' : ''} />
-      </button>
+      <div className="cal-modes" role="tablist" aria-label="Calendar">
+        {MODES.map((m) => (
+          <button key={m.id} type="button" role="tab" aria-selected={m.id === mode} className={m.id === mode ? 'is-on' : ''} onClick={() => showMode(m.id)}>{m.label}</button>
+        ))}
+      </div>
+      {mode !== 'day' && (
+        <PeriodReview kind={mode} anchor={anchor} onAnchor={setAnchor} onOpenDay={openDay} sessionHistory={sessionHistory} tasks={tasks} goals={goals} barHours={barHours} today={todayStr} />
+      )}
+      {mode === 'day' && <>
+      <CalendarDateDial value={shownDate} today={todayStr} onChange={selectDay} monthOpen={calendarOpen} onToggleMonth={() => { hapticTick(); setCalendarOpen((open) => !open); }} />
       {calendarOpen && <div id="calendar-month-grid" className="calendar-month-panel">
       {/* Month navigation */}
       <div className="flex items-center justify-between mb-2">
@@ -256,157 +274,20 @@ export default function CalendarView({ tasks, onAddTask, onJumpToGoal }: Props) 
       </div>
 
       </div>}
-      <section className="calendar-day-summary" aria-label="Selected day summary">
-        <div className="calendar-summary-heading">
-          <h2>{selectedDate ? new Date(selectedDate + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) : 'Daily summary'}</h2>
-          <button type="button" aria-haspopup="dialog" onClick={() => setDayStatsModalDate(selectedDate)}><BarChart2 size={14} /> Full stats <ChevronRight size={13} /></button>
-        </div>
-        <div className="calendar-summary-values" key={selectedDate}>
-          <div><strong>{selectedDone}<small> / {selectedTasks.length}</small></strong><span>Finished</span></div>
-          <div><strong>{formatDuration(summary.netFocusMs)}</strong><span>Net focus</span></div>
-          <div><strong>{summary.count}</strong><span>Sessions</span></div>
-        </div>
-      </section>
-      <PeriodStatsCard sessionHistory={sessionHistory} tasks={tasks} goals={goals} barHours={barHours} today={todayStr} onOpenDay={selectDay} />
-
-      {/* Selected date tasks */}
-      <div className="calendar-planned">
-        <div className="calendar-planned-heading flex items-center justify-between">
-          <div>
-            <div className="flex items-center gap-2">
-              <h3 className="text-[14px] font-bold text-content-primary">
-                Planned work
-              </h3>
-
-            </div>
-          </div>
-          {selectedDate && (
-            <button
-              onClick={() => onAddTask(selectedDate)}
-              className="calendar-add-task flex items-center gap-1.5 bg-primary text-on-primary text-xs font-semibold"
-            >
-              <Plus size={14} /> Add task
-            </button>
-          )}
-        </div>
-
-        {selectedTasks.length === 0 ? (
-          <div className="bg-surface border border-subtle rounded-2xl shadow-card p-6 text-center text-content-secondary text-xs">
-            No tasks planned for this date.
-          </div>
-        ) : (
-          <div className="space-y-2">
-            {selectedTasks.map((t) => {
-              const occurrence = taskOccurrenceOnDate(t, selectedDate!);
-              if (!occurrence) return null;
-              const resolved = occurrence.resolved;
-              const hasSteps = t.steps.length > 0;
-              const originPath = getOriginPath(t.goalNodeId);
-              const completionMode = taskCompletionModeOnDate(t, selectedDate!, sessionHistory[t.id] ?? []);
-
-              return (
-                <div
-                  key={t.id}
-                  className={`bg-surface border border-subtle rounded-2xl shadow-card p-4 transition-all select-none ${
-                    resolved ? 'opacity-60 bg-surface/50' : ''
-                  }`}
-                >
-                  <div className="flex flex-col gap-1.5 mb-2">
-                    {/* Eyebrow: Path */}
-                    {originPath && (
-                      <OriginChip
-                        names={originPath.split('/').slice(0, 2).map((part) => part.trim())}
-                        onClick={() => onJumpToGoal(t.goalNodeId)}
-                      />
-                    )}
-
-                    {/* Title Row */}
-                    <div className="flex items-start justify-between gap-3 pr-1">
-                      <div className="flex items-start gap-2 flex-1">
-                        <span className={`mt-[6px] w-1.5 h-1.5 rounded-full shrink-0 ${resolved ? 'bg-secondary/30' : 'bg-primary'} shadow-sm`} />
-                        <div className="flex flex-col gap-1 min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <h3 className={`text-[14.5px] font-bold leading-snug tracking-tight ${resolved ? 'line-through text-content-muted' : 'text-content-primary'}`}>
-                              {t.title}
-                            </h3>
-                            {occurrence.kind === 'failed' && (
-                              <span className="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-error-soft text-error border border-error/20">
-                                FAILED
-                              </span>
-                            )}
-                            {occurrence.kind === 'backlog-completed' && (
-                              <span className="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-error-soft text-error border border-error/20">
-                                BACKLOG
-                              </span>
-                            )}
-                            {completionMode === 'manual' && (
-                              <span className="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-surface text-content-muted border border-subtle">
-                                MANUAL
-                              </span>
-                            )}
-                            {completionMode === 'mixed' && (
-                              <span className="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-primary-soft text-primary border border-primary/20">
-                                MIXED
-                              </span>
-                            )}
-                          </div>
-
-                          {/* Subtitle context (remaining path) */}
-                          {originPath && originPath.split('/').length > 3 && (
-                            <div className="text-[11px] font-normal text-content-muted line-clamp-1">
-                              {originPath.split('/').slice(2, -1).map(p => p.trim()).join(' / ')}
-                            </div>
-                          )}
-
-                          {t.description && (
-                            <p className="text-[11.5px] text-content-secondary/80 line-clamp-2 mt-1">
-                              {t.description}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-                      <span className={`text-[12px] font-bold shrink-0 mt-0.5 ${occurrence.kind === 'failed' ? 'text-error' : 'tabular-nums text-content-secondary'}`}>
-                        {occurrence.kind === 'failed' ? 'Missed' : `${t.progress}/${hasSteps ? t.steps.length : 1}`}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Progress bar */}
-                  {occurrence.kind !== 'failed' && (
-                    <div className="mt-1 h-1.5 rounded-full bg-border-subtle overflow-hidden mb-2.5">
-                      <div
-                        className="h-full bg-secondary progress-bar-fill rounded-full"
-                        style={{ width: `${(t.progress / (hasSteps ? t.steps.length : 1)) * 100}%` }}
-                      />
-                    </div>
-                  )}
-
-                  {/* Step chips */}
-                  {hasSteps && occurrence.kind !== 'failed' && (
-                    <div className="flex flex-wrap gap-1.5 mt-1">
-                      {t.steps.map((s, idx) => {
-                        const stepDone = idx < t.progress;
-                        return (
-                          <span
-                            key={idx}
-                            className={`text-[10px] px-2 py-0.5 rounded-md font-medium transition-all ${
-                              stepDone
-                                ? 'bg-secondary/10 text-secondary border border-secondary/20 line-through'
-                                : 'bg-surface text-content-secondary border border-subtle'
-                            }`}
-                          >
-                            {stepDone ? '✓ ' : ''}{s}
-                          </span>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        )}
+      {shownDate <= todayStr && (
+        <section className="cal-card" aria-label="Selected day summary">
+          {daySessions.length === 0 && <div className="cal-total"><strong>{dayTotal}</strong><small>{dayCount} · {dayBar}</small></div>}
+          <button type="button" className="cal-full" aria-haspopup="dialog" onClick={() => setDayStatsModalDate(shownDate)}>Full stats <ChevronRight size={14} /></button>
+          {daySessions.length > 0 && <DayRing key={shownDate} sessions={daySessions} date={shownDate} tasks={tasks} goals={goals} total={dayTotal} count={dayCount} bar={dayBar} />}
+        </section>
+      )}
+      <div className="cal-heading">
+        <h3>Tasks</h3>
+        {selectedTasks.length > 0 && <span>{selectedDone} of {selectedTasks.length} done</span>}
       </div>
+      <DayTaskList key={shownDate} tasks={selectedTasks} date={shownDate} today={todayStr} goals={goals} sessionHistory={sessionHistory} onJumpToGoal={onJumpToGoal} />
+      <button type="button" className="cal-add" onClick={() => onAddTask(shownDate)}><Plus size={15} /> Add a task for {shownDate === todayStr ? 'today' : dayMonth(shownDate)}</button>
+      </>}
 
       {/* ── Daily Focus Stats & Efficiency Modal ── */}
       {dayStatsModalDate && (
@@ -460,7 +341,7 @@ export default function CalendarView({ tasks, onAddTask, onJumpToGoal }: Props) 
               {showDayStatsHelp && (
                 <div className="bg-elevated border border-subtle rounded-[12px] p-3.5 space-y-2 text-[12px] text-content-secondary leading-relaxed">
                   <p className="text-[11px] font-semibold uppercase tracking-wider text-content-muted">How stats work</p>
-                  <p><span className="font-semibold text-content-primary">Task execution</span> counts scheduled work for this date. Completed and failed are from that set. Manual completions (no focus session) are left out so they do not inflate efficiency.</p>
+                  <p><span className="font-semibold text-content-primary">Task execution</span> counts scheduled work for this date. Completed and missed are from that set. Manual completions (no focus session) are left out so they do not inflate efficiency.</p>
                   <p><span className="font-semibold text-content-primary">Task efficiency</span> is completed ÷ scheduled for this date.</p>
                   <p><span className="font-semibold text-content-primary">Net focus</span> is time sessions were running and not paused. Overnight sessions are split at midnight so each day only gets its share.</p>
                   <p><span className="font-semibold text-content-primary">Total duration</span> is start-to-stop time on this date, including pauses.</p>
@@ -482,7 +363,7 @@ export default function CalendarView({ tasks, onAddTask, onJumpToGoal }: Props) 
                     <p className="text-sm font-semibold text-secondary tabular-nums">{nativeCompletedCount}</p>
                   </div>
                   <div className="bg-error-soft p-2 rounded-xl text-center min-w-0 px-1">
-                    <p className="text-[9px] font-bold uppercase text-error leading-tight">Failed</p>
+                    <p className="text-[9px] font-bold uppercase text-error leading-tight">Missed</p>
                     <p className="text-sm font-semibold text-error tabular-nums">{nativeFailedCount}</p>
                   </div>
                 </div>
@@ -552,146 +433,13 @@ export default function CalendarView({ tasks, onAddTask, onJumpToGoal }: Props) 
               </>)}
 
               {dayStatsPage === 'sessions' && (
-                <div className="space-y-1.5">
-                  {[...modalDateSessions]
-                    .sort((a, b) => a.session.startTime - b.session.startTime)
-                    .map(({ session: s, slice }, index) => {
-                    const overnight = localISODate(new Date(s.startTime)) !== localISODate(new Date(s.endTime));
-                    const task = tasks.find((t) => t.id === s.taskId);
-                    const goalPath = getOriginPath(s.goalNodeId ?? task?.goalNodeId);
-                    const summary = buildSessionSummary(s, task, {
-                      goalPath,
-                      netFocusMs: slice.netFocusMs,
-                      durationMs: slice.durationMs,
-                    });
-                    const summaryOpen = openSessionSummaryId === s.id;
-                    const outcomeClass =
-                      summary.outcomeTone === 'success'
-                        ? 'bg-secondary/10 text-secondary border-secondary/20'
-                        : summary.outcomeTone === 'partial'
-                          ? 'bg-primary-soft text-primary border-primary/20'
-                          : 'bg-surface text-content-muted border-subtle';
-                    return (
-                      <div key={s.id} className="bg-elevated p-2.5 rounded-xl border border-subtle dark:border-subtle text-xs">
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0 flex-1">
-                            <p className="font-bold text-content-primary truncate">Session {index + 1}</p>
-                            <p className="text-[10.5px] text-content-secondary font-mono mt-0.5">
-                              {summary.wallClockRange}
-                              {overnight ? ' · split' : ''} ({formatDuration(slice.durationMs)})
-                            </p>
-                          </div>
-                          <div className="flex items-center gap-1.5 shrink-0">
-                            <span className="text-primary font-semibold bg-primary-soft px-2 py-0.5 rounded-lg text-[10.5px]">
-                              {formatDuration(slice.netFocusMs)}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => setOpenSessionSummaryId(summaryOpen ? null : s.id)}
-                              className="inline-flex items-center gap-0.5 py-1 px-2 rounded-lg bg-surface border border-subtle text-[10px] font-semibold text-primary hover:bg-primary-soft transition"
-                              aria-expanded={summaryOpen}
-                              aria-label={summaryOpen ? 'Hide session summary' : 'Show session summary'}
-                            >
-                              Summary
-                              {summaryOpen ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
-                            </button>
-                          </div>
-                        </div>
-                        {summaryOpen && (
-                          <div className="mt-2.5 pt-2.5 border-t border-subtle space-y-2.5">
-                            <div className="min-w-0">
-                              <p className="text-[9px] font-bold uppercase tracking-wider text-content-muted">Task</p>
-                              <p className="text-[13px] font-bold text-content-primary leading-snug mt-0.5 truncate">
-                                {summary.taskTitle}
-                              </p>
-                              {summary.pathSegments.length > 0 && (
-                                <p className="mt-1 text-[10px] text-content-muted leading-relaxed line-clamp-2">
-                                  {summary.pathSegments.map((seg, i) => (
-                                    <span key={`${seg}-${i}`}>
-                                      {i > 0 && (
-                                        <span className="text-content-secondary/40 mx-1" aria-hidden>
-                                          /
-                                        </span>
-                                      )}
-                                      <span className={i === summary.pathSegments.length - 1 ? 'text-content-secondary font-medium' : undefined}>
-                                        {seg}
-                                      </span>
-                                    </span>
-                                  ))}
-                                </p>
-                              )}
-                            </div>
-
-                            <div className="grid grid-cols-2 gap-1.5">
-                              <div className="bg-primary-soft p-2 rounded-xl text-center min-w-0">
-                                <p className="text-[9px] font-semibold uppercase text-primary leading-tight">Net Focus</p>
-                                <p className="text-sm font-semibold text-primary tabular-nums mt-0.5">{summary.netFocusLabel}</p>
-                              </div>
-                              <div className="bg-surface p-2 rounded-xl text-center min-w-0 border border-subtle">
-                                <p className="text-[9px] font-bold uppercase text-content-secondary leading-tight">Total</p>
-                                <p className="text-sm font-semibold text-content-primary tabular-nums mt-0.5">{summary.totalDurationLabel}</p>
-                              </div>
-                            </div>
-
-                            <div className="flex items-center gap-2 min-w-0">
-                              <span className="text-[10px] font-bold text-content-muted shrink-0">Efficiency</span>
-                              <div className="flex-1 min-w-0 h-1.5 rounded-full bg-border-subtle overflow-hidden">
-                                <div
-                                  className="h-full bg-primary rounded-full transition-[width] duration-300"
-                                  style={{ width: `${summary.focusEfficiency}%` }}
-                                />
-                              </div>
-                              <span className="text-[10px] font-semibold text-primary w-8 shrink-0 text-right tabular-nums">
-                                {summary.focusEfficiency}%
-                              </span>
-                            </div>
-
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <span className={`px-2 py-0.5 rounded-md text-[10px] font-semibold border ${outcomeClass}`}>
-                                {summary.outcome}
-                              </span>
-                              <span className="px-2 py-0.5 rounded-md text-[10px] font-medium bg-surface text-content-muted border border-subtle">
-                                Session <span className="font-mono">{summary.wallClockRange}</span>
-                              </span>
-                              {summary.pauseRanges.slice(0, 4).map((range, i) => (
-                                <span key={i} className="px-2 py-0.5 rounded-md text-[10px] font-medium bg-surface text-content-secondary border border-subtle">
-                                  Paused <span className="font-mono">{range}</span>
-                                </span>
-                              ))}
-                              {summary.pauseCount > 4 && (
-                                <span className="px-2 py-0.5 rounded-md text-[10px] font-medium bg-surface text-content-secondary border border-subtle">
-                                  +{summary.pauseCount - 4} more pauses
-                                </span>
-                              )}
-                            </div>
-
-                            {summary.hasSteps && (
-                              <div>
-                                <p className="text-[9px] font-bold uppercase tracking-wider text-content-muted mb-1.5">
-                                  Steps this session
-                                </p>
-                                {summary.stepNames.length > 0 ? (
-                                  <div className="flex flex-wrap gap-1.5">
-                                    {summary.stepNames.map((step) => (
-                                      <span
-                                        key={step}
-                                        className="text-[10px] px-2 py-0.5 rounded-md font-medium bg-secondary/10 text-secondary border border-secondary/20"
-                                      >
-                                        ✓ {step}
-                                      </span>
-                                    ))}
-                                  </div>
-                                ) : (
-                                  <p className="text-[10.5px] text-content-muted italic">None marked</p>
-                                )}
-                              </div>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
+                <DaySessions
+                  sessions={modalDateSessions.map(({ session }) => session)}
+                  date={dayStatsModalDate}
+                  tasks={tasks}
+                  goals={goals}
+                  onJumpToGoal={(id) => { closeDayStats(); onJumpToGoal(id); }}
+                />
               )}
           </div>
           </div>

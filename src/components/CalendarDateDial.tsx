@@ -1,12 +1,12 @@
 import { useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { shiftLocalISO } from '../lib/dates';
 import { useReducedEffects } from '../hooks/useReducedEffects';
 import { dialStep } from '../lib/calendarDial';
 
-interface Props { value: string; today: string; onChange: (date: string) => void }
+interface Props { value: string; today: string; onChange: (date: string) => void; monthOpen: boolean; onToggleMonth: () => void }
 
-export default function CalendarDateDial({ value, today, onChange }: Props) {
+export default function CalendarDateDial({ value, today, onChange, monthOpen, onToggleMonth }: Props) {
   const [reduced] = useReducedEffects();
   const gesture = useRef<{ x: number; y: number } | null>(null);
   const suppressClick = useRef(false);
@@ -19,7 +19,9 @@ export default function CalendarDateDial({ value, today, onChange }: Props) {
     : new Date(date + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short' });
   return <section className="calendar-dial" aria-label="Date dial">
     <div className="calendar-dial-caption">
-      <span>{new Date(value + 'T12:00:00').toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</span>
+      <button type="button" className="calendar-dial-month" aria-expanded={monthOpen} aria-controls="calendar-month-grid" onClick={onToggleMonth}>
+        {new Date(value + 'T12:00:00').toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}<ChevronDown size={14} />
+      </button>
       <button type="button" onClick={() => onChange(today)} disabled={value === today}>Back to today</button>
     </div>
     <div className="calendar-dial-row">

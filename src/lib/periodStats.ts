@@ -20,7 +20,6 @@ function mondayOfLocalISO(iso: string): string {
   return shiftLocalISO(iso.slice(0, 10), day === 0 ? -6 : 1 - day);
 }
 export type PeriodKind = 'thisWeek' | 'lastWeek' | 'thisMonth' | 'lastMonth';
-export const PERIOD_KINDS: PeriodKind[] = ['thisWeek', 'lastWeek', 'thisMonth', 'lastMonth'];
 
 export interface PeriodRange {
   kind: 'week' | 'month';

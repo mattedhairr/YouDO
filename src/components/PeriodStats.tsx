@@ -1,15 +1,11 @@
 import './periodStats.css';
 import { useMemo, useState } from 'react';
-import { markTried } from '../lib/guideTried';
 import { ChevronLeft, ChevronRight, Zap } from 'lucide-react';
-import Overlay from './Overlay';
 import type { GoalNode, Task, TaskSession } from '../types';
-import { comparable, comparisonLabel, firstSittingDate, hm, oldestBack, PERIOD_KINDS, periodRange, periodStats, previousRange, spanDays, TIME_SLOTS, type PeriodKind, type PeriodRange, type PeriodStats } from '../lib/periodStats';
+import { backTo, comparable, comparisonLabel, firstSittingDate, hm, oldestBack, periodRange, periodStats, previousRange, spanDays, TIME_SLOTS, type PeriodRange, type PeriodStats } from '../lib/periodStats';
 import { dayMonth, monthName, periodEyebrow, rangeTitle, weekday } from '../lib/periodLabels';
 import { hapticTick } from '../lib/haptics';
 import ExtraFocusSheet from './ExtraFocusSheet';
-
-const LABELS: Record<PeriodKind, string> = { thisWeek: 'This week', lastWeek: 'Last week', thisMonth: 'This month', lastMonth: 'Last month' };
 
 interface Data {
   sessionHistory: Record<string, TaskSession[]>;
@@ -32,102 +28,60 @@ function useStats(data: Data, range: PeriodRange) {
 
 const barLabel = (barHours: number) => hm(barHours * 3_600_000);
 
-/** Calendar's card: this or last week or month at a glance, and the way into the review. */
-export function PeriodStatsCard(props: Data & { onOpenDay: (date: string) => void }) {
-  const [kind, setKind] = useState<PeriodKind>('thisWeek');
-  const [review, setReview] = useState(false);
-  const range = useMemo(() => periodRange(kind, props.today), [kind, props.today]);
-  const { now, change } = useStats(props, range);
-  const max = Math.max(...now.byDay.map((d) => d.ms), 1);
-  const week = range.kind === 'week';
-  const when = week ? `${rangeTitle(range)} · net focus` : `${monthName(range.start)} · net focus`;
-  return (
-    <section className="ps-card" aria-label="Your weeks and months">
-      <div className="ps-seg" role="tablist" aria-label="Period">
-        {PERIOD_KINDS.map((k) => (
-          <button key={k} type="button" role="tab" aria-selected={k === kind} className={k === kind ? 'is-on' : ''} onClick={() => { if (k !== kind) hapticTick(); setKind(k); }}>{LABELS[k]}</button>
-        ))}
-      </div>
-      <div className="ps-row">
-        <div className="ps-total">
-          <b>{hm(now.totalMs)}</b>
-          <span>{when}</span>
-          {now.totalMs <= 0 ? <span className="ps-cmp">No focus logged yet</span> : change && <span className={`ps-cmp is-${change.trend}`}>{change.text}</span>}
-        </div>
-        <div className={`ps-spark ${week ? '' : 'is-month'}`} aria-hidden>
-          {now.byDay.map((d) => (
-            <i key={d.date} className={`${now.best?.date === d.date ? 'is-best' : ''} ${d.ms <= 0 ? 'is-zero' : ''}`} style={{ height: `${Math.round((d.ms / max) * 100)}%` }} />
-          ))}
-        </div>
-      </div>
-      {week && (
-        <div className="ps-week7" aria-hidden>
-          {now.byDay.map((d) => (
-            <span key={d.date} className={`${d.atBar ? 'is-on' : ''} ${d.future ? 'is-future' : ''}`}>{weekday(d.date).slice(0, 1)}</span>
-          ))}
-        </div>
-      )}
-      <p className="ps-bar-line">
-        You studied <b>{barLabel(props.barHours)} or more</b> (your daily bar) on <b>{now.daysAtBar} of {now.daysCounted} {now.daysCounted === 1 ? 'day' : 'days'}</b>{range.running ? ' so far' : ''}.
-      </p>
-      <div className="ps-foot">
-        <button type="button" onClick={() => { markTried('week'); setReview(true); }}>See the {week ? 'week' : 'month'} <ChevronRight size={14} /></button>
-      </div>
-      {review && <PeriodReview {...props} start={range} onClose={() => setReview(false)} />}
-    </section>
-  );
+interface ReviewProps extends Data {
+  kind: 'week' | 'month';
+  /** A day in the week or month to show. */
+  anchor: string;
+  onAnchor: (date: string) => void;
+  onOpenDay: (date: string) => void;
 }
 
-/** The review sheet: a week or a month in full; ‹ › step to the periods before and after. */
-function PeriodReview(props: Data & { start: PeriodRange; onClose: () => void; onOpenDay: (date: string) => void }) {
-  const base: PeriodKind = props.start.kind === 'week' ? 'thisWeek' : 'thisMonth';
-  const firstBack = useMemo(() => {
-    for (let b = 0; b < 240; b++) if (periodRange(base, props.today, b).start === props.start.start) return b;
-    return 0;
-  }, [base, props.today, props.start.start]);
-  const oldest = useMemo(() => Math.max(firstBack, oldestBack(props.sessionHistory, props.start.kind, props.today)), [firstBack, props.sessionHistory, props.start.kind, props.today]);
-  const [back, setBack] = useState(firstBack);
-  const range = useMemo(() => periodRange(base, props.today, back), [base, props.today, back]);
+/** Calendar's Week and Month pages: one in full; ‹ › step to the ones before and after. */
+export function PeriodReview(props: ReviewProps) {
+  const { kind, today, sessionHistory } = props;
+  const back = backTo(kind, props.anchor, today);
+  const oldest = useMemo(() => Math.max(back, oldestBack(sessionHistory, kind, today)), [back, sessionHistory, kind, today]);
+  const range = useMemo(() => periodRange(kind === 'week' ? 'thisWeek' : 'thisMonth', today, back), [kind, today, back]);
   const { now, change } = useStats(props, range);
   const week = range.kind === 'week';
   const eyebrow = periodEyebrow(range, back);
   const [extraGoal, setExtraGoal] = useState<string | null>(null);
-  const open = (date: string) => { props.onClose(); props.onOpenDay(date); };
-  const step = (delta: number) => { hapticTick(); setBack((b) => Math.min(oldest, Math.max(0, b + delta))); };
+  const step = (delta: number) => {
+    const next = periodRange(week ? 'thisWeek' : 'thisMonth', today, Math.min(oldest, Math.max(0, back + delta)));
+    hapticTick();
+    props.onAnchor(next.counted[next.counted.length - 1] ?? today);
+  };
   return (
-    <Overlay open onClose={props.onClose} align="bottom">
-      <div className="ios-sheet sheet-up ps-sheet w-full max-w-md mx-auto" role="dialog" aria-label={`${eyebrow}: ${rangeTitle(range)}`}>
-        <div className="w-10 h-1 bg-border-subtle rounded-full opacity-70 mx-auto mt-2" />
-        <header className="ps-top">
-          <button type="button" className="ps-nav" aria-label={week ? 'The week before' : 'The month before'} disabled={back >= oldest} onClick={() => step(1)}><ChevronLeft size={18} /></button>
-          <div className="ps-title"><small>{eyebrow}</small><b>{rangeTitle(range)}</b></div>
-          <button type="button" className="ps-nav" aria-label={week ? 'The week after' : 'The month after'} disabled={back === 0} onClick={() => step(-1)}><ChevronRight size={18} /></button>
-        </header>
-        <div className="ps-body">
-          <div className="ps-hero">
-            <b>{hm(now.totalMs)}</b>
-            <span>net focus · {now.sessions} {now.sessions === 1 ? 'sitting' : 'sittings'} · {now.finished} {now.finished === 1 ? 'task' : 'tasks'} finished</span>
-            {change && <span className={`ps-cmp ps-pill is-${change.trend}`}>{change.text}</span>}
-          </div>
-          {now.totalMs <= 0 ? (
-            <p className="ps-empty">No focus logged {week ? 'this week' : 'this month'}{range.running ? ' yet' : ''}.</p>
-          ) : (
-            <>
-              {week ? <DayByDay stats={now} barHours={props.barHours} onOpenDay={open} /> : <MonthMap stats={now} barHours={props.barHours} onOpenDay={open} />}
-              <WhenYouFocus stats={now} />
-              {!week && <WeekByWeek stats={now} barHours={props.barHours} />}
-              <WhereItWent stats={now} week={week} onExtra={setExtraGoal} />
-              <section className="ps-sec ps-trio">
-                <div><b>{hm(now.averageSittingMs)}</b><span>Average sitting</span></div>
-                <div><b>{now.longestSitting ? hm(now.longestSitting.ms) : '–'}</b><span>Longest{now.longestSitting ? ` · ${weekday(now.longestSitting.date)}` : ''}</span></div>
-                <div><b>{now.daysAtBar} of {now.daysCounted}</b><span>Days with {barLabel(props.barHours)}+</span></div>
-              </section>
-            </>
-          )}
+    <section className="ps-page" aria-label={`${eyebrow}: ${rangeTitle(range)}`}>
+      <header className="ps-top">
+        <button type="button" className="ps-nav" aria-label={week ? 'The week before' : 'The month before'} disabled={back >= oldest} onClick={() => step(1)}><ChevronLeft size={18} /></button>
+        <div className="ps-title"><small>{eyebrow}</small><b>{rangeTitle(range)}</b></div>
+        <button type="button" className="ps-nav" aria-label={week ? 'The week after' : 'The month after'} disabled={back === 0} onClick={() => step(-1)}><ChevronRight size={18} /></button>
+      </header>
+      <div>
+        <div className="ps-hero">
+          <b>{hm(now.totalMs)}</b>
+          <span>net focus · {now.sessions} {now.sessions === 1 ? 'sitting' : 'sittings'} · {now.finished} {now.finished === 1 ? 'task' : 'tasks'} finished</span>
+          {change && <span className={`ps-cmp ps-pill is-${change.trend}`}>{change.text}</span>}
         </div>
+        {now.totalMs <= 0 ? (
+          <p className="ps-empty">No focus logged {week ? 'this week' : 'this month'}{range.running ? ' yet' : ''}.</p>
+        ) : (
+          <>
+            {week ? <DayByDay stats={now} barHours={props.barHours} onOpenDay={props.onOpenDay} /> : <MonthMap stats={now} barHours={props.barHours} onOpenDay={props.onOpenDay} />}
+            <WhenYouFocus stats={now} />
+            {!week && <WeekByWeek stats={now} barHours={props.barHours} />}
+            <WhereItWent stats={now} week={week} onExtra={setExtraGoal} />
+            <section className="ps-sec ps-trio">
+              <div><b>{hm(now.averageSittingMs)}</b><span>Average sitting</span></div>
+              <div><b>{now.longestSitting ? hm(now.longestSitting.ms) : '–'}</b><span>Longest{now.longestSitting ? ` · ${weekday(now.longestSitting.date)}` : ''}</span></div>
+              <div><b>{now.daysAtBar} of {now.daysCounted}</b><span>Days with {barLabel(props.barHours)}+</span></div>
+            </section>
+          </>
+        )}
       </div>
-      {extraGoal && <ExtraFocusSheet {...props} goalId={extraGoal} start={range} onClose={() => setExtraGoal(null)} />}
-    </Overlay>
+      {extraGoal && <ExtraFocusSheet goalId={extraGoal} sessionHistory={sessionHistory} tasks={props.tasks} goals={props.goals} today={today} start={range} onClose={() => setExtraGoal(null)} />}
+    </section>
   );
 }
 
