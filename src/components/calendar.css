@@ -1,0 +1,118 @@
+/* Calendar's Day page, the Day | Week | Month switch and the sessions list. Colours from the theme. */
+.cal-modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; padding: 3px; border-radius: 13px; background: color-mix(in srgb, var(--text-primary) 7%, transparent); }
+.cal-modes button { min-height: 38px; border-radius: 10px; font-size: 13px; font-weight: 600; color: var(--text-secondary); transition: background 150ms ease, color 150ms ease; }
+.cal-modes button.is-on { background: var(--bg-surface); color: var(--text-primary); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2); }
+.cal-card { position: relative; padding: 16px; border: 1px solid var(--border-subtle); border-radius: 20px; background: var(--bg-surface); box-shadow: var(--shadow-card); }
+.cal-total strong { display: block; font-size: 34px; font-weight: 750; letter-spacing: -0.03em; line-height: 1; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.cal-total small { display: block; margin-top: 6px; font-size: 12px; color: var(--text-secondary); }
+.cal-full { position: absolute; z-index: 1; top: 8px; right: 10px; display: flex; align-items: center; gap: 2px; min-height: 40px; padding: 0 6px; font-size: 12px; font-weight: 600; color: var(--primary); }
+/* The day as a 24-hour ring (DayRing.tsx). */
+.cal-ring { position: relative; margin: 2px 0 -4px; }
+.cal-ring svg { display: block; width: 100%; height: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.cal-ring path { fill: none; stroke-width: 24px; transition: stroke 160ms ease; }
+.cal-ring-hour { stroke: color-mix(in srgb, var(--text-primary) 8%, transparent); }
+.cal-ring-focus { stroke: var(--primary); }
+.cal-ring-pause { stroke: color-mix(in srgb, var(--text-primary) 34%, var(--bg-surface)); }
+.cal-ring-gap { stroke: var(--bg-surface); }
+.cal-ring .is-dim .cal-ring-focus { stroke: color-mix(in srgb, var(--primary) 30%, var(--bg-surface)); }
+.cal-ring .is-dim .cal-ring-pause { stroke: color-mix(in srgb, var(--text-primary) 15%, var(--bg-surface)); }
+.cal-ring path.cal-ring-tick { stroke: var(--primary); stroke-width: 1.5px; }
+.cal-ring text { font-size: 9.5px; font-weight: 500; text-anchor: middle; fill: var(--text-muted); font-variant-numeric: tabular-nums; pointer-events: none; }
+.cal-ring text.is-big { font-size: 10.5px; font-weight: 700; fill: var(--text-primary); }
+.cal-ring text.cal-ring-time { font-size: 11px; fill: var(--text-secondary); }
+.cal-ring text.cal-ring-time.is-start { font-weight: 700; fill: var(--text-primary); }
+.cal-ring-mid { position: absolute; top: 50.3%; left: 50%; width: 42%; transform: translate(-50%, -50%); text-align: center; pointer-events: none; }
+.cal-ring-mid strong { display: block; margin-bottom: 5px; font-size: 29px; font-weight: 750; letter-spacing: -0.03em; line-height: 1.1; white-space: nowrap; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.cal-ring-mid strong.is-range { font-size: 16.5px; letter-spacing: -0.01em; }
+.cal-ring-mid strong.is-long { font-size: 13.5px; letter-spacing: -0.02em; }
+.cal-ring-mid b { display: -webkit-box; overflow: hidden; margin-bottom: 3px; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 13px; font-weight: 650; line-height: 1.25; overflow-wrap: anywhere; color: var(--text-primary); }
+.cal-ring-mid span { display: block; font-size: 11.5px; line-height: 1.35; color: var(--text-secondary); }
+.cal-ring-mid .is-focus { font-weight: 600; color: var(--primary); }
+.cal-ring-key { position: absolute; bottom: 4px; left: 0; display: grid; gap: 3px; font-size: 11px; line-height: 1.2; color: var(--text-secondary); pointer-events: none; }
+.cal-ring-key span { display: flex; align-items: center; gap: 6px; }
+/* The colour key, here and under a session's bar. */
+.cal-ring-key i, .cal-trio i { display: inline-block; flex: none; width: 11px; height: 9px; border-radius: 2px; background: var(--primary); }
+.cal-ring-key i.is-pause, .cal-trio i.is-pause { background: color-mix(in srgb, var(--text-primary) 34%, var(--bg-surface)); }
+.cal-trio i { margin-right: 3px; }
+/* One session as a bar: how long each part was, and when it changed. */
+.cal-bar { position: relative; height: 30px; margin-top: 14px; border-radius: 7px; overflow: hidden; }
+.cal-bar span { position: absolute; top: 0; bottom: 0; display: grid; place-items: center; overflow: hidden; font-size: 11.5px; font-weight: 650; white-space: nowrap; background: var(--primary); color: var(--on-primary); font-variant-numeric: tabular-nums; }
+.cal-bar span.is-pause { background: color-mix(in srgb, var(--text-primary) 20%, var(--bg-elevated)); color: var(--text-primary); }
+.cal-bar-times { position: relative; height: 19px; }
+.cal-bar-times span { position: absolute; top: 0; padding-top: 7px; transform: translateX(-50%); font-size: 10.5px; line-height: 1; white-space: nowrap; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.cal-bar-times span::before { content: ''; position: absolute; top: 0; left: 50%; width: 1px; height: 4px; background: var(--text-muted); }
+.cal-bar-times span:first-child { transform: none; }
+.cal-bar-times span:first-child::before { left: 0; }
+.cal-bar-times span:last-child { transform: translateX(-100%); }
+.cal-bar-times span:last-child::before { left: auto; right: 0; }
+.cal-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 4px 0; }
+.cal-heading h3 { font-size: 12.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-secondary); }
+.cal-heading span { font-size: 12px; font-weight: 600; color: var(--text-secondary); }
+.cal-list { padding: 0 16px; border: 1px solid var(--border-subtle); border-radius: 20px; background: var(--bg-surface); box-shadow: var(--shadow-card); }
+/* A task: closed, always the same three lines. */
+.cal-task { display: flex; align-items: center; gap: 12px; padding: 13px 0; cursor: pointer; }
+.cal-task + .cal-task { border-top: 1px solid var(--border-subtle); }
+.cal-task.is-open { align-items: flex-start; }
+.cal-task.is-open .cal-mark { margin-top: 22px; }
+.cal-mark { display: grid; flex: none; place-items: center; width: 24px; height: 24px; border-radius: 50%; }
+.cal-mark.is-done { background: var(--primary); color: var(--on-primary); }
+.cal-mark.is-missed { border: 2px solid color-mix(in srgb, var(--error) 70%, transparent); color: var(--error); }
+.cal-mark.is-open { border: 2px solid color-mix(in srgb, var(--text-muted) 75%, transparent); }
+.cal-main { flex: 1; min-width: 0; }
+.cal-where { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 21px; }
+.cal-where > .cal-plain { font-size: 11.5px; font-weight: 600; color: var(--text-secondary); }
+.cal-arrow { display: grid; flex: none; place-items: center; width: 36px; height: 36px; margin: -9px -10px -9px 0; color: var(--text-muted); }
+.cal-arrow svg { transition: transform 160ms ease; }
+.cal-arrow[aria-expanded='true'] svg { transform: rotate(180deg); }
+.cal-title { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 6px; }
+.cal-title b { min-width: 0; overflow: hidden; font-size: 16px; font-weight: 600; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; color: var(--text-primary); }
+.is-open > .cal-main .cal-title b, .cal-session.is-open .cal-title b { white-space: normal; overflow-wrap: anywhere; }
+.cal-title span { flex: none; font-size: 14px; font-weight: 650; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.cal-title span.is-quiet { font-weight: 500; color: var(--text-secondary); }
+.cal-title span.is-missed { color: var(--error); }
+.cal-under { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; margin-top: 3px; font-size: 12.5px; line-height: 1.5; color: var(--text-secondary); }
+/* One line: the start gives way first, so the last layer stays readable. */
+.cal-short { display: flex; min-width: 0; white-space: nowrap; }
+.cal-short > span { overflow: hidden; text-overflow: ellipsis; white-space: pre; }
+.cal-short > span:first-child { flex: 0 1000 auto; min-width: 30%; }
+.cal-short > span:last-child { flex: 0 1 auto; min-width: 0; }
+.cal-short > span:only-child { min-width: 0; }
+.cal-under em { flex: none; font-style: normal; }
+.cal-path { margin-top: 3px; font-size: 12.5px; line-height: 1.5; color: var(--text-secondary); overflow-wrap: anywhere; }
+.cal-path i, .cal-short i { font-style: normal; color: var(--text-muted); }
+.cal-details { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border-subtle); animation: cal-in 160ms ease-out; }
+.cal-details p { display: flex; align-items: flex-start; gap: 8px; font-size: 12.5px; line-height: 1.4; color: var(--text-primary); }
+.cal-details p + p { margin-top: 6px; }
+.cal-details p svg { flex: none; margin-top: 2px; color: var(--primary); }
+.cal-details p.cal-about { display: block; white-space: pre-line; overflow-wrap: anywhere; color: var(--text-secondary); }
+.cal-steps { display: grid; gap: 7px; margin-top: 10px; }
+.cal-steps li { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; font-size: 13px; line-height: 1.35; color: var(--text-primary); }
+.cal-steps li span { display: flex; align-items: flex-start; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
+.cal-steps li svg { flex: none; margin-top: 2px; color: var(--primary); }
+.cal-steps li i { flex: none; width: 11px; height: 11px; margin: 3px 1px 0; border: 1.5px solid var(--text-muted); border-radius: 50%; }
+.cal-steps li em { flex: none; font-size: 12px; font-style: normal; color: var(--text-secondary); }
+.cal-none { padding: 24px 16px; border: 1px solid var(--border-subtle); border-radius: 20px; text-align: center; font-size: 12.5px; color: var(--text-secondary); background: var(--bg-surface); box-shadow: var(--shadow-card); }
+.cal-add { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 46px; border: 1px dashed color-mix(in srgb, var(--text-muted) 60%, transparent); border-radius: 14px; font-size: 13px; font-weight: 600; color: var(--primary); }
+/* Full stats → Sessions run */
+.cal-session { padding: 13px 14px; border: 1px solid var(--border-subtle); border-radius: 16px; background: var(--bg-elevated); cursor: pointer; }
+.cal-session + .cal-session { margin-top: 8px; }
+.cal-when { display: flex; align-items: center; justify-content: space-between; min-height: 18px; font-size: 12px; color: var(--text-secondary); }
+.cal-session .cal-title { margin-top: 3px; }
+.cal-session .cal-title span { font-size: 15px; color: var(--primary); }
+.cal-session .cal-chip { display: flex; margin: 8px 0 5px; }
+.cal-session .cal-chip > span { background: var(--bg-surface); }
+.cal-open { animation: cal-in 160ms ease-out; }
+.cal-trio { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 14px; }
+.cal-trio div + div { padding-left: 14px; border-left: 1px solid var(--border); }
+.cal-trio b { display: block; font-size: 15px; font-weight: 650; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.cal-trio small { font-size: 11.5px; color: var(--text-secondary); }
+.cal-part { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+.cal-part h4 { font-size: 12px; font-weight: 600; color: var(--text-secondary); }
+.cal-part p { display: flex; justify-content: space-between; gap: 8px; margin-top: 7px; font-size: 13px; color: var(--text-primary); }
+.cal-part p em { font-style: normal; font-size: 12.5px; color: var(--text-secondary); }
+.cal-part .cal-steps { margin-top: 8px; }
+@keyframes cal-in { from { opacity: 0.4; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .cal-details, .cal-open { animation: none; }
+  .cal-arrow svg, .cal-modes button, .cal-ring path { transition: none; }
+}

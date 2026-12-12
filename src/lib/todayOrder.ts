@@ -15,3 +15,6 @@ export function orderTodayTasks<T extends OrderedTask>(tasks: T[], activeTaskId:
   if (active > 0) open.unshift(...open.splice(active, 1));
   return { tasks: [...open, ...done], doneFrom: open.length };
 }
+
+/** `list` with `items` put in at `index` (the Reminders and the Done today heading, at `doneFrom`). */
+export const insertAt = <T>(list: T[], index: number, ...items: T[]): T[] => [...list.slice(0, index), ...items, ...list.slice(index)];

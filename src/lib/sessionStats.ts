@@ -1,8 +1,7 @@
-import type { ActiveSession, SessionPause, Task, TaskSession } from '../types';
-import { formatDuration, formatWallClock } from './format';
+import type { ActiveSession, SessionPause, TaskSession } from '../types';
+import { formatWallClock } from './format';
 import { uid } from './ids';
 import { localISODate, nextLocalMidnight } from './dates';
-import { sessionClockLabel, sessionClockRange } from './sessionClock';
 
 export const MIN_COUNTABLE_MS = 15_000;
 export const STALE_HEARTBEAT_MS = 300_000;
@@ -306,6 +305,7 @@ export function sanitizeSession(raw: unknown): TaskSession | null {
       : [],
     goalNodeId: typeof s.goalNodeId === 'string' ? s.goalNodeId : undefined,
     goalId: typeof s.goalId === 'string' ? s.goalId : undefined,
+    title: typeof s.title === 'string' ? s.title : undefined,
     manual: s.manual === true,
   };
 }
@@ -335,102 +335,5 @@ export function aggregateSessions(sessions: { netFocusMs: number; startTime: num
     skipped: sessions.length - counted.length,
     netFocusMs: counted.reduce((acc, s) => acc + s.netFocusMs, 0),
     durationMs: counted.reduce((acc, s) => acc + Math.max(0, s.endTime - s.startTime), 0),
-  };
-}
-
-export type SessionOutcomeTone = 'success' | 'partial' | 'neutral';
-
-export interface SessionSummary {
-  short: string;
-  taskTitle: string;
-  goalPath: string | null;
-  pathSegments: string[];
-  wallClockRange: string;
-  netFocusLabel: string;
-  totalDurationLabel: string;
-  focusEfficiency: number;
-  stepNames: string[];
-  hasSteps: boolean;
-  outcome: string;
-  outcomeTone: SessionOutcomeTone;
-  pauseCount: number;
-  /** Each pause as clock times ("11:48 PM – 12:27 AM"); one still open runs to the session's end. */
-  pauseRanges: string[];
-}
-
-function outcomeLabel(completed: TaskSession['completed'], stepCount: number, totalSteps: number): string {
-  if (completed === true) {
-    return stepCount > 0 && totalSteps > 0 ? 'All steps done' : 'Marked complete';
-  }
-  if (completed === 'partial' || stepCount > 0) return 'Partial progress';
-  return 'Focus only — no steps marked';
-}
-
-function outcomeTone(completed: TaskSession['completed'], stepCount: number): SessionOutcomeTone {
-  if (completed === true) return 'success';
-  if (completed === 'partial' || stepCount > 0) return 'partial';
-  return 'neutral';
-}
-
-function stepNamesForSession(task: Task | undefined, indices: number[]): string[] {
-  if (!task?.steps.length) return [];
-  return [...new Set(indices)]
-    .filter((i) => i >= 0 && i < task.steps.length)
-    .sort((a, b) => a - b)
-    .map((i) => task.steps[i]);
-}
-
-/** Structured summary for calendar day stats session rows. */
-export function buildSessionSummary(
-  session: TaskSession,
-  task: Task | undefined,
-  opts?: { goalPath?: string | null; netFocusMs?: number; durationMs?: number },
-): SessionSummary {
-  const stepIndices = session.completedStepIndices ?? [];
-  const stepNames = stepNamesForSession(task, stepIndices);
-  const totalSteps = task?.steps.length ?? 0;
-  const netFocusMs = opts?.netFocusMs ?? session.netFocusMs;
-  const durationMs = opts?.durationMs ?? Math.max(0, session.endTime - session.startTime);
-  const taskTitle = task?.title ?? 'Unknown task';
-  const goalPath = opts?.goalPath?.trim() || null;
-  const pathSegments = goalPath
-    ? goalPath.split('/').map((p) => p.trim()).filter(Boolean)
-    : [];
-  const focusEfficiency =
-    durationMs > 0 ? Math.min(100, Math.round((netFocusMs / durationMs) * 100)) : 0;
-
-  let short: string;
-  if (!task) {
-    short = outcomeLabel(session.completed, stepNames.length, totalSteps);
-  } else if (session.completed === true && (totalSteps === 0 || stepNames.length >= totalSteps)) {
-    short = `${taskTitle} — finished`;
-  } else if (stepNames.length === 1) {
-    short = `${taskTitle} — ${stepNames[0]}`;
-  } else if (stepNames.length > 1) {
-    short = `${taskTitle} — ${stepNames.length} steps (${stepNames[0]}…)`;
-  } else if (session.completed === false) {
-    short = `${taskTitle} — focused, no steps logged`;
-  } else {
-    short = `${taskTitle} — ${outcomeLabel(session.completed, stepNames.length, totalSteps).toLowerCase()}`;
-  }
-
-  return {
-    short,
-    taskTitle,
-    goalPath,
-    pathSegments,
-    wallClockRange: sessionClockRange(session.startTime, session.endTime, session.wallClockStart, session.wallClockEnd),
-    netFocusLabel: formatDuration(netFocusMs),
-    totalDurationLabel: formatDuration(durationMs),
-    focusEfficiency,
-    stepNames,
-    hasSteps: totalSteps > 0,
-    outcome: outcomeLabel(session.completed, stepNames.length, totalSteps),
-    outcomeTone: outcomeTone(session.completed, stepNames.length),
-    pauseCount: session.pauses.length,
-    pauseRanges: session.pauses.map((p) => {
-      const end = typeof p.end === 'number' && p.end >= p.start ? p.end : session.endTime;
-      return `${sessionClockLabel(p.start, p.wallClockStart ?? '')} – ${sessionClockLabel(end, p.end ? p.wallClockEnd ?? '' : '')}`;
-    }),
   };
 }

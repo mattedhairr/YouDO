@@ -717,8 +717,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const removeTask = useCallback((id: string) => {
     if (activeSessionRef.current?.taskId === id) return;
+    const task = tasksRef.current.find((t) => t.id === id);
+    if (task?.goalId && !task.goalNodeId) {
+      // Extra focus keeps its name, also for sittings saved before they carried one (and after a rename).
+      updateSessionHistory((all) => (all[id]?.length ? { ...all, [id]: all[id].map((s) => ({ ...s, title: task.title })) } : all));
+    }
     setTasks((prev) => prev.filter((t) => t.id !== id));
-  }, [activeSessionRef, setTasks]);
+  }, [activeSessionRef, setTasks, updateSessionHistory]);
 
   const reorder = useCallback(
     (fromId: string, toId: string) => {
@@ -1317,8 +1322,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const finished = finalizeSession(prev, endAt, outcome, task?.goalNodeId, {
         ignoreOpenPause: options?.ignoreOpenPause,
       });
-      // A study quick task's sitting remembers its goal, so Extra focus survives the card.
-      const record = finished && task && !task.goalNodeId && task.goalId ? { ...finished, goalId: task.goalId } : finished;
+      // A study quick task's sitting remembers its goal and name, so Extra focus survives the card.
+      const record = finished && task && !task.goalNodeId && task.goalId ? { ...finished, goalId: task.goalId, title: task.title } : finished;
       if (!record) return { ok: false, error: 'There is not enough recorded time to save this sitting yet. Keep it open, or discard it explicitly. If device time changed, review the interrupted sitting first.' };
       if (record) {
         let nextHist: Record<string, TaskSession[]>;

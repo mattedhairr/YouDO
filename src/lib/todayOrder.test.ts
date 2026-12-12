@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { orderTodayTasks } from './todayOrder';
+import { insertAt, orderTodayTasks } from './todayOrder';
 
 const task = (id: string, order: number, done = false) => ({ id, order, steps: ['a', 'b'], progress: done ? 2 : 0 });
 
@@ -24,5 +24,13 @@ describe('orderTodayTasks', () => {
   it('says where finished tasks start when all or none are done', () => {
     expect(orderTodayTasks([task('a', 1, true)], null).doneFrom).toBe(0);
     expect(orderTodayTasks([task('a', 1)], null).doneFrom).toBe(1);
+  });
+});
+
+describe('insertAt', () => {
+  it('puts items before the finished tasks, or at the end when none are finished', () => {
+    expect(insertAt(['open', 'done'], 1, 'reminders', 'title')).toEqual(['open', 'reminders', 'title', 'done']);
+    expect(insertAt(['open'], 1, 'reminders')).toEqual(['open', 'reminders']);
+    expect(insertAt(['done'], 0, 'reminders')).toEqual(['reminders', 'done']);
   });
 });

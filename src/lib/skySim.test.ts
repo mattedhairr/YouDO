@@ -138,3 +138,69 @@ describe('sunrise and sunset in each scene', () => {
     expect(warm(rain)).toBeLessThan(warm(clear) * 0.5);
   });
 });
+
+describe('dusk and dawn in each scene', () => {
+  // The sun's angle at an hour is what sets the twilight; minutes from sunset stand in for it here.
+  const meanOf = (f: ReturnType<typeof skyFrame>) => {
+    let s = 0;
+    for (let p = 0; p < f.pixels.length; p += 4) s += lum([f.pixels[p], f.pixels[p + 1], f.pixels[p + 2]]);
+    return s / (f.cols * f.rows * 255);
+  };
+
+  it('is blue overhead from the last hour of sun until dark, never grey or brown', () => {
+    for (const scene of SCENES) {
+      for (const [from, to] of [[16.4, 18.1], [6.3, 8]]) {
+        for (let h = from; h <= to; h += 0.1) {
+          // The bluest of three spots: one of the Ghats' clouds may be over the others.
+          const f = frame(scene, h);
+          const top = [0.15, 0.5, 0.95].map((x) => at(f, x, 0.05)).sort((a, b) => b[2] / b[0] - a[2] / a[0])[0];
+          expect(top[2]).toBeGreaterThan(top[0] * 1.15);
+        }
+      }
+    }
+  });
+
+  it('keeps its brightness until sunset, then only darkens', () => {
+    for (const scene of SCENES) {
+      const noon = meanOf(frame(scene, 12.2));
+      let last = Infinity;
+      for (let h = 16.2; h <= 19.2; h += 1 / 30) {
+        const now = meanOf(frame(scene, h));
+        expect(now).toBeLessThanOrEqual(last + 0.01);
+        if (h < 17.3) expect(Math.abs(now - noon)).toBeLessThan(0.1);
+        last = now;
+      }
+    }
+  });
+
+  it('changes gently from one minute to the next, in every weather', () => {
+    for (const scene of SCENES) {
+      for (const weather of ['clear', 'cloudy', 'rainy'] as const) {
+        for (const [from, to] of [[5.5, 8.5], [15.8, 19.2]]) {
+          let last: ReturnType<typeof skyFrame> | null = null;
+          for (let h = from; h <= to; h += 1 / 60) {
+            const now = frame(scene, h, { weather, cols: 12, rows: 10 });
+            if (last) {
+              let step = 0;
+              for (let p = 0; p < now.pixels.length; p++) step = Math.max(step, Math.abs(now.pixels[p] - last.pixels[p]));
+              expect(step).toBeLessThan(20);
+              expect(Math.abs(lum(now.landLow) - lum(last.landLow))).toBeLessThan(0.05);
+            }
+            last = now;
+          }
+        }
+      }
+    }
+  }, 30_000);
+
+  it('glows where the sun went down, and where it will come up', () => {
+    const warm = (c: RGB) => c[0] - c[2];
+    const y = (HORIZON - 8) / H;
+    for (const scene of SCENES) {
+      const dusk = frame(scene, 17.4 + 0.5);
+      expect(warm(at(dusk, 0.87, y))).toBeGreaterThan(warm(at(dusk, 0.1, y)) + 0.1);
+      const dawn = frame(scene, 6.97 - 0.5);
+      expect(warm(at(dawn, 0.2, y))).toBeGreaterThan(warm(at(dawn, 0.95, y)) + 0.1);
+    }
+  });
+});

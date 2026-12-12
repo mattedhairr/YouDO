@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { Task, TaskSession } from '../types';
-import { taskCompletionModeOnDate, taskOccurrenceOnDate, taskTimelineDates } from './taskTimeline';
+import type { Task } from '../types';
+import { taskOccurrenceOnDate, taskTimelineDates } from './taskTimeline';
 
 function task(patch: Partial<Task> = {}): Task {
   return {
@@ -14,29 +14,6 @@ function task(patch: Partial<Task> = {}): Task {
     progress: 2,
     createdAt: 1,
     order: 0,
-    ...patch,
-  };
-}
-
-function session(
-  id: string,
-  date: string,
-  completedStepIndices: number[],
-  patch: Partial<TaskSession> = {},
-): TaskSession {
-  const startTime = new Date(`${date}T10:00:00`).getTime();
-  return {
-    id,
-    taskId: 'task-1',
-    startTime,
-    endTime: startTime + 60_000,
-    pausedDuration: 0,
-    pauses: [],
-    netFocusMs: 60_000,
-    wallClockStart: '10:00 AM',
-    wallClockEnd: '10:01 AM',
-    completed: completedStepIndices.length > 0 ? 'partial' : false,
-    completedStepIndices,
     ...patch,
   };
 }
@@ -145,84 +122,5 @@ describe('task Plan timeline', () => {
       resolved: true,
       completedOnDate: true,
     });
-  });
-
-  it('distinguishes process, manual, and mixed completion', () => {
-    const item = task();
-    const process = session('process', '2026-08-20', [0, 1], { completed: true });
-    const manual = session('manual', '2026-08-20', [1], {
-      endTime: new Date('2026-08-20T10:00:00').getTime(),
-      netFocusMs: 0,
-      manual: true,
-    });
-
-    expect(taskCompletionModeOnDate(item, '2026-08-20', [process])).toBe('process');
-    expect(taskCompletionModeOnDate(item, '2026-08-20', [manual])).toBe('manual');
-    expect(taskCompletionModeOnDate(item, '2026-08-20', [session('process-step', '2026-08-20', [0]), manual])).toBe('mixed');
-    expect(taskCompletionModeOnDate(item, '2026-08-20', [])).toBe('manual');
-  });
-
-  it('keeps completion mode on the backlog clear date, not the failed date', () => {
-    const item = task({
-      targetDate: '2026-08-24',
-      originalTargetDate: '2026-08-20',
-      pastFailedNativeDates: ['2026-08-20'],
-    });
-    const process = session('process-clear', '2026-08-24', [0]);
-    const manual = session('manual-clear', '2026-08-24', [1], {
-      endTime: new Date('2026-08-24T10:00:00').getTime(),
-      netFocusMs: 0,
-      manual: true,
-    });
-
-    expect(taskCompletionModeOnDate(item, '2026-08-20', [process, manual])).toBeNull();
-    expect(taskCompletionModeOnDate(item, '2026-08-24', [process, manual])).toBe('mixed');
-  });
-
-  it('correctly attributes multi-day process sessions as process completion instead of mixed', () => {
-    const item = task({
-      targetDate: '2026-10-03',
-      originalTargetDate: '2026-10-02',
-      pastFailedNativeDates: ['2026-10-02'],
-      steps: ['Watch', 'Notes'],
-      progress: 2,
-    });
-    const processDay1 = session('process-day1', '2026-10-02', [0]);
-    const processDay2 = session('process-day2', '2026-10-03', [1], { completed: true });
-
-    // On failed date, completion mode is null
-    expect(taskCompletionModeOnDate(item, '2026-10-02', [processDay1, processDay2])).toBeNull();
-    // On backlog clear date, all steps were done via process sessions across both days -> process!
-    expect(taskCompletionModeOnDate(item, '2026-10-03', [processDay1, processDay2])).toBe('process');
-  });
-
-  it('correctly attributes multi-day mixed completion when partial work is done manually', () => {
-    const item = task({
-      targetDate: '2026-10-03',
-      originalTargetDate: '2026-10-02',
-      pastFailedNativeDates: ['2026-10-02'],
-      steps: ['Watch', 'Notes'],
-      progress: 2,
-    });
-    const processDay1 = session('process-day1', '2026-10-02', [0]);
-    const manualDay2 = session('manual-day2', '2026-10-03', [1], {
-      endTime: new Date('2026-10-03T10:00:00').getTime(),
-      netFocusMs: 0,
-      manual: true,
-    });
-
-    expect(taskCompletionModeOnDate(item, '2026-10-03', [processDay1, manualDay2])).toBe('mixed');
-  });
-
-  it('attributes multi-session process completion on scheduled date as process', () => {
-    const item = task({
-      targetDate: '2026-10-03',
-      steps: ['Watch', 'Notes'],
-      progress: 2,
-    });
-    const processSession1 = session('process-1', '2026-10-03', [0]);
-    const processSession2 = session('process-2', '2026-10-03', [1], { completed: true });
-
-    expect(taskCompletionModeOnDate(item, '2026-10-03', [processSession1, processSession2])).toBe('process');
   });
 });

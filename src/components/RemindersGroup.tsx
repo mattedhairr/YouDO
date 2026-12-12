@@ -8,34 +8,36 @@ import { reminderMeta, repeatLabel } from '../lib/reminders';
 interface Props {
   reminders: Task[];
   today: string;
+  /** A focus session is running: fade the cards like the other tasks, still tickable. */
+  dimmed?: boolean;
   onTick: (id: string) => void;
   onUntick: (id: string) => void;
   onDelete: (id: string) => void;
 }
 
 /**
- * General quick tasks on Today, under the study cards: ticked, never timed. A
+ * General quick tasks on Today, after what is still to do and above Done today: ticked, never timed. A
  * ticked one stays crossed out for the rest of its day (reminders.ts).
  */
-export default function RemindersGroup({ reminders, today, onTick, onUntick, onDelete }: Props) {
+export default function RemindersGroup({ reminders, today, dimmed, onTick, onUntick, onDelete }: Props) {
   const [confirmId, setConfirmId] = useState<string | null>(null);
   if (reminders.length === 0) return null;
   const done = reminders.filter(isTaskComplete).length;
   return (
-    <section className="mt-5 fade-in" aria-label="Reminders">
+    <section className="fade-in" aria-label="Reminders">
       <div className="flex items-center justify-between px-1.5 mb-2">
         <h3 className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.1em] text-content-secondary">
           <Bell size={12} className="text-primary" /> Reminders
         </h3>
         <span className="text-[11px] font-medium text-content-muted tabular-nums">{done} of {reminders.length} done</span>
       </div>
-      <div className="space-y-2">
+      <div className={`space-y-2 transition-all ${dimmed ? 'card-dimmed !pointer-events-auto' : ''}`}>
         {reminders.map((r) => {
           const complete = isTaskComplete(r);
           const repeat = repeatLabel(r.repeat);
           const meta = reminderMeta(r, today);
           return (
-            <div key={r.id} className={`flex items-start gap-3 rounded-[16px] border border-subtle bg-surface px-3.5 py-3 ${complete ? 'opacity-70' : ''}`}>
+            <div key={r.id} className={`flex items-start gap-3 rounded-[16px] border border-subtle bg-surface px-3.5 py-3 ${complete && !dimmed ? 'opacity-70' : ''}`}>
               <button
                 type="button"
                 onClick={() => { hapticTick(); (complete ? onUntick : onTick)(r.id); }}

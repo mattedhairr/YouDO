@@ -120,7 +120,7 @@ Starting a session does not silently move overdue work to Today, and completing 
 
 Not everything fits the goal tree. Tap **+** on Today and choose what the quick task is:
 
-- **Study**: extra work for a goal, such as "Polity · 30 PYQs" or revising a subject you already finished. Pick the goal it belongs to. Its focus counts like any other study, and the goal shows it as one quiet line, **Extra focus · 3h 20m this week**, without changing the goal's progress. It can **repeat** daily or on the days you choose: each day brings a fresh card, one you finished stays done on its day, and a missed one shows as missed in Calendar instead of going to Backlog. A one-off Study task can have a **hard deadline**.
+- **Study**: extra work for a goal, such as "Polity · 30 PYQs" or revising a subject you already finished. Pick the goal it belongs to. Its focus counts like any other study, and the goal shows it as one quiet line, **Extra focus · 3h 20m this week**, without changing the goal's progress. Tap it for every week and month: the total, when, and one row per task. Calendar's week and month review opens the same page. It can **repeat** daily or on the days you choose: each day brings a fresh card, one you finished stays done on its day, and a missed one shows as missed in Calendar instead of going to Backlog. A one-off Study task can have a **hard deadline**.
 - **General**: daily life, such as paying fees, the gym, chores or a call home. Tick it when done; there is no timer, and it never counts as study, in your stats or on the Board. It can **repeat** (daily or on the days you choose) with an optional **reminder time** that notifies you.
 
 The sheet's **When** card holds the day (Today, Tomorrow or a date), Repeat, and the reminder or deadline, with a line that says it in words, such as "Mon Wed Fri from tomorrow".
@@ -156,11 +156,13 @@ Each morning a **briefing notification** leads with your goal countdown and name
 
 **Today at a Glance** starts as a morning briefing and becomes a progress view once work begins. Its cards avoid repeating the same statistic and can show planning load, backlog pressure, focus, streak context, and time left before midnight.
 
-**Daily Focus Stats** separates task execution from focus quality, so completed work, failed work, net focus, elapsed duration, efficiency, momentum, and individual sessions remain understandable.
+**Daily Focus Stats** separates task execution from focus quality, so completed work, missed work, net focus, elapsed duration, efficiency, momentum, and individual sessions remain understandable.
 
-Calendar opens with a compact **date dial** and a short summary: finished tasks, net focus, and sessions. Swipe sideways, use the arrows, or use keyboard arrow keys to move through dates; **Back to today** recentres it. Expand **Choose another date** for the month grid or **Full stats** for the detailed breakdown. Reduced effects removes the dial animation. Focus sessions are split at local midnight; viewing past work does not edit it.
+Calendar has three pages: **Day**, **Week** and **Month**.
 
-Under it, **your weeks and months**: pick This week, Last week, This month or Last month to see the total focus and, for a finished week or month, how it compares with the one before ("▲ 2h more than 16–22 Nov"), and how many days you studied your daily bar or more. **See the week** or **See the month** opens a review: day by day (or the month as a heat map, with week by week), when you focus (morning, afternoon, evening, night), where your hours went by goal, and your sittings. Weeks run Monday to Sunday; tap any day to open it. The review goes back to your first recorded focus.
+**Day** opens with a compact **date dial**: swipe sideways, use the arrows, or use keyboard arrow keys to move through dates; tap the month above it for the month grid, and **Back to today** recentres it. Under it, your day as a **24-hour ring**: one part for each hour, midnight at the top and noon at the bottom, with each session at its own hours, its start and finish beside it, its pauses in grey, and the day's net focus in the middle. Tap a session to see its task and exact times. **Full stats** has the detailed breakdown, where every session has its task, how long it ran between pauses and the steps it finished. Then the day's tasks: missed or still to do first, finished ones below, each with its time, **No timer** or **Missed**. Tap one for its whole path and how it was done (on the planned day, late, without the timer). Reduced effects removes the dial animation. Focus sessions are split at local midnight; viewing past work does not edit it.
+
+**Week** and **Month** show the total focus and, for a finished one, how it compares with the one before ("▲ 2h more than 16–22 Nov"); day by day (or the month as a heat map, with week by week), when you focus (morning, afternoon, evening, night), where your hours went by goal (Extra focus opens its own page), and your sittings. Weeks run Monday to Sunday; tap any day to open it. ‹ › goes back to your first recorded focus.
 
 ### Feedback that earns its place
 

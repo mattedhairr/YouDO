@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { deadlineDaysLabel, formatDDMMYYYY, goalTimingLabel, isToday, localISODate, todayISO } from './dates';
 import { currentFocusStreak, mergeStreakMeta, netFocusByLocalDate, reconcileStreakMeta, weekHeatmap } from './focusTrends';
 import { formatDuration, formatElapsed, sessionEfficiency } from './format';
-import { computeNetFocusMs, createManualStepSession, finalizeSession, isCountableSession, isManualSession, splitSessionByLocalDate, clampSessionEnd, tickActiveSession, continueAfterInterruption, shouldOfferSessionRecovery, MAX_CONTINUOUS_FOCUS_MS, STALE_HEARTBEAT_MS, buildSessionSummary } from './sessionStats';
+import { computeNetFocusMs, createManualStepSession, finalizeSession, isCountableSession, isManualSession, splitSessionByLocalDate, clampSessionEnd, tickActiveSession, continueAfterInterruption, shouldOfferSessionRecovery, MAX_CONTINUOUS_FOCUS_MS, STALE_HEARTBEAT_MS } from './sessionStats';
 import { clearRollupCache, cloneNode, clearBacklogIfComplete, duplicateTaskAsFresh, goalBranchContainsTask, goalNodeRole, hasGoalExecutionState, isBacklogTask, isGoalEndpoint, isMutableGoalPlan, isOpenBacklogTask, isTaskComplete, mirrorGoalContentToTask, recomputeCompleted, rescheduleOpenBacklogTask, rollupPct, sanitizeTreeAndTasks, syncLinkedTasksFromGoal, taskStepStates, updateNode, removeNode, canMoveGoalNodes, moveGoalNodes, copyGoalNodesToTarget, reorderMultipleGoalNodes } from './goalTree';
 import type { GoalNode, Task, TaskSession } from '../types';
 
@@ -1318,61 +1318,6 @@ describe('pace board', () => {
     );
     expect(merged.optedIn).toBe(true);
     expect(merged.displayName).toBe('Cloud');
-  });
-});
-
-describe('session summary', () => {
-  const task: Task = {
-    id: 't1',
-    title: 'DPP-1',
-    description: '',
-    priority: 'medium',
-    targetDate: '2026-08-16',
-    deadline: null,
-    progress: 0,
-    steps: ['Q 1-12', 'Q 13-24'],
-    createdAt: 1,
-    order: 0,
-    goalNodeId: 'g1',
-  };
-
-  it('builds a short line from steps completed in the session', () => {
-    const session: TaskSession = {
-      ...sessionAt('2026-08-16', 45 * 60_000),
-      completed: 'partial',
-      completedStepIndices: [0],
-    };
-    const summary = buildSessionSummary(session, task, {
-      goalPath: 'GATE / Phase-2',
-      netFocusMs: 45 * 60_000,
-      durationMs: 50 * 60_000,
-    });
-    expect(summary.short).toBe('DPP-1 — Q 1-12');
-    expect(summary.goalPath).toBe('GATE / Phase-2');
-    expect(summary.pathSegments).toEqual(['GATE', 'Phase-2']);
-    expect(summary.stepNames).toEqual(['Q 1-12']);
-    expect(summary.outcomeTone).toBe('partial');
-    expect(summary.focusEfficiency).toBe(90);
-  });
-
-  it('describes focus-only sessions without step marks', () => {
-    const session: TaskSession = { ...sessionAt('2026-08-16', 30 * 60_000), completed: false };
-    const { short } = buildSessionSummary(session, task);
-    expect(short).toBe('DPP-1 — focused, no steps logged');
-  });
-
-  it('lists each pause with its clock times; one still open runs to the end', () => {
-    const base = sessionAt('2026-08-16', 30 * 60_000);
-    const at = (h: number, m: number) => new Date(2026, 7, 16, h, m).getTime();
-    const session: TaskSession = {
-      ...base,
-      startTime: at(21, 54),
-      endTime: at(23, 59),
-      pauses: [{ start: at(22, 10), end: at(22, 25) }, { start: at(23, 48) }],
-    };
-    const { pauseRanges, pauseCount } = buildSessionSummary(session, task);
-    expect(pauseCount).toBe(2);
-    expect(pauseRanges).toEqual(['10:10 PM – 10:25 PM', '11:48 PM – 11:59 PM']);
   });
 });
 
