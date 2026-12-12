@@ -111,7 +111,7 @@ Every one of these must say the same version before tagging. The examples are fo
 Orion Store does not pick up new screenshots by itself. It loads every screenshot through an image service (wsrv.nl) that keeps each address for 31 days, so a picture changed at the same address keeps showing the old one. Its listing therefore uses addresses **pinned to a commit**:
 
 ```
-https://raw.githubusercontent.com/mattedhairr/YouDO/<commit>/docs/screenshots/store/01-today.jpg
+https://raw.githubusercontent.com/mattedhairr/YouDO/<commit>/docs/screenshots/store/00-banner.jpg
 ```
 
 Whenever `docs/screenshots/` changes, after the release is merged:
@@ -121,7 +121,7 @@ Whenever `docs/screenshots/` changes, after the release is merged:
 
 Orion has no limit on the number (some listings carry dozens), but its home page shows only the first one or two, so put the most striking first.
 
-Last set (2026-12-13, RookieEnough/Orion-Data#4574, waiting for approval): the "one day" set, `store/01` to `store/08` in order, without the banner, pinned to ae2a75329b540379f4f639f3a3778feaf482dbde. It was posted as an issue on Orion's GitHub, in the format the Orion app makes (see #3561). Before it (2026-12-04, sent from the Orion app; its request never appeared on RookieEnough/Orion-Data, so Orion stayed on the eleven below): fourteen, pinned to 92333de1ec46d4ef346bc3bdb7271b59d58c8ce0 (the v9.5.0 merge), in this order: `store/00-banner.jpg`, `store/11` to `store/13` (Make it), then `store/01` to `store/10`. Before it (2026-11-28, #3561, replacing #3499): the captioned store set, eleven, pinned to ce2cba0 (the `store-screenshots` commit, pushed ahead of a release and merged into `fixes`, so it reaches `main` with the next release; keep that branch until then), in this order: `store/00-banner.jpg`, then `store/01` to `store/10`. Before it (#3499): eight plain screens pinned to 25a3fb2.
+Last set (2026-12-13, RookieEnough/Orion-Data#4574, waiting for approval): the "one day" set, `store/00-banner.jpg`, then `store/01` to `store/08` in order, pinned to 9aaee9b7b07fb3721f33a759b80082c6780616bc. It was posted as an issue on Orion's GitHub, in the format the Orion app makes (see #3561). Before it (2026-12-04, sent from the Orion app; its request never appeared on RookieEnough/Orion-Data, so Orion stayed on the eleven below): fourteen, pinned to 92333de1ec46d4ef346bc3bdb7271b59d58c8ce0 (the v9.5.0 merge), in this order: `store/00-banner.jpg`, `store/11` to `store/13` (Make it), then `store/01` to `store/10`. Before it (2026-11-28, #3561, replacing #3499): the captioned store set, eleven, pinned to ce2cba0 (the `store-screenshots` commit, pushed ahead of a release and merged into `fixes`, so it reaches `main` with the next release; keep that branch until then), in this order: `store/00-banner.jpg`, then `store/01` to `store/10`. Before it (#3499): eight plain screens pinned to 25a3fb2.
 
 ### CHANGELOG entry template
 
