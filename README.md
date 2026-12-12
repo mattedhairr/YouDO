@@ -22,9 +22,7 @@ UPSC, JEE, NEET, GATE, CAT, government exams, university entrances, and every se
 
 <br />
 
-<img src="docs/screenshots/store/00-banner.jpg" width="100%" alt="131 days to your exam. Plan your syllabus, focus, and see the hours you really study." />
-
-**Why 131?** That’s how many days YouDO took to get this far.
+<img src="docs/screenshots/store/00-banner.jpg" width="100%" alt="Your whole syllabus. One leaf a day. A tree at sunrise with subjects on its branches: finished ones glow gold, one is today’s, the rest are still to do." />
 
 <img src="docs/screenshots/store/01-today.jpg" width="25%" alt="Know what to study today: the day’s steps, with the days left to the exam" /><img src="docs/screenshots/store/02-syllabus-tree.jpg" width="25%" alt="Your whole syllabus as one tree: papers, subjects, chapters and steps" /><img src="docs/screenshots/store/03-home-screen.jpg" width="25%" alt="Start focus from your home screen with the Dashboard and Room widgets" /><img src="docs/screenshots/store/04-study-room.jpg" width="25%" alt="A study room for up to four friends who fill one bar together" /><br />
 <img src="docs/screenshots/store/05-focus-stars.jpg" width="25%" alt="A quiet focus clock: every focused minute lights a star" /><img src="docs/screenshots/store/06-day-ring.jpg" width="25%" alt="Your whole day as a ring: every session and every pause" /><img src="docs/screenshots/store/07-poster.jpg" width="25%" alt="You made it: a gold poster with your rank and hours" /><img src="docs/screenshots/store/08-scenes.jpg" width="25%" alt="Three places in India for your header, lit by the real sun" />
