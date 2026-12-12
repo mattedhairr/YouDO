@@ -6,7 +6,9 @@ Last updated **2026-12-12**, just after releasing **v9.8.1** (versionCode 114, "
 
 ## The next release (on `fixes`)
 
-Nothing yet. Set aside by the owner: poll results on the Admin Hub's broadcast row (`docs/mocks/poll-glance.png`, local), the broadcast preview, a tick from the task card with Undo for deletes, a helpful empty Today.
+**A real dusk and dawn** (reported by the owner on the phone at 6:06 pm: the sky wasn't looking real or good, black over a hard orange band; mocked over the real app and chosen: `docs/mocks/evening-sky-2.png`, local). The sky is worked out from light that bounces once, but with the sun low most of it has bounced many times, so it went grey-brown about 40 minutes before sunset, dull grey at sunset, then black. Now each scene has its own twilight colours (`TWILIGHT` in `src/lib/skySim.ts`, five from the land up, at sun angles 15° to -12°), taking over from 17° and fully from 7° down, the same at dawn: blue overhead, a soft glow where the sun goes down or comes up, then the night as before. The land and its haze are lit by that sky; the Himalayan peaks keep the last warm light. The Ghats' clouds catch the glow and no longer jump to a new shape every few minutes in the afternoon. Cloudy and rainy evenings darken smoothly (they snapped dark in one step). The low sun is golden white with a soft glow (its old orange rim showed as a dark ring; `SkyHeader.tsx`). Midday and full night are unchanged. 4 new tests; checked every two minutes of the day for three scenes, Delhi to Oslo, and seen in the real app with made-up data from 6:15 am to 7 pm, dark and light, cloudy and rainy. No server change.
+
+Set aside by the owner: poll results on the Admin Hub's broadcast row (`docs/mocks/poll-glance.png`, local), the broadcast preview, a tick from the task card with Undo for deletes, a helpful empty Today.
 
 ## v9.8.1 (versionCode 114, "Pick Up Where You Left Off"): what it contains
 

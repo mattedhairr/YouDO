@@ -3,7 +3,10 @@
  * owner: docs/mocks/sky-full-day-2.png). Each pixel is the sunlight scattered
  * toward the eye by the air (molecules, ozone and a little haze) over a round
  * Earth, so the gradients, the glow round the sun, the gold low down and the
- * twilight after sunset come out by themselves. Each scene has its own air
+ * day's colours come out by themselves. With the sun low or down, most of the
+ * light overhead has bounced many times, which this leaves out (it came out
+ * grey, then black over a hard orange band), so there each scene's own
+ * twilight colours take over (TWILIGHT). Each scene has its own air
  * (a light golden haze on the plains, thin clean air in the mountains, humid
  * air and clouds in the Ghats) for dawn, day and dusk, and a gentle lean
  * toward its accent colour. The science is a touch, not the goal: the air is
@@ -93,8 +96,8 @@ export const SCENE_SKIES: Record<SceneId, SceneSky> = {
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 function mixAir(a: AirSpec, b: AirSpec, t: number): AirSpec {
-  const k = Math.round(t * 16) / 16; // a few steps, so the tables below are reused
-  const clouds = a.clouds && b.clouds ? { h: lerp(a.clouds.h, b.clouds.h, k), cover: lerp(a.clouds.cover, b.clouds.cover, k) } : (k < 0.5 ? a.clouds : b.clouds);
+  const k = Math.round(t * 16) / 16; // a few steps, so the tables below are reused (the clouds move smoothly: no table needs them)
+  const clouds = a.clouds && b.clouds ? { h: lerp(a.clouds.h, b.clouds.h, t), cover: lerp(a.clouds.cover, b.clouds.cover, t) } : (k < 0.5 ? a.clouds : b.clouds);
   return {
     mie: lerp(a.mie, b.mie, k), mieH: lerp(a.mieH, b.mieH, k), g: lerp(a.g, b.g, k), albedo: lerp(a.albedo, b.albedo, k),
     haze: lerp(a.haze, b.haze, k), angstrom: lerp(a.angstrom, b.angstrom, k), clouds,
@@ -135,10 +138,13 @@ function hitSphere(o: Vec, d: Vec, r: number): number {
   return t0 > 0 ? t0 : t1 > 0 ? t1 : -1;
 }
 
+/** The air a table is for: everything but its clouds. */
+const airKey = (spec: AirSpec) => JSON.stringify({ ...spec, clouds: undefined });
+
 const airs = new Map<string, Air>();
 
 function airFor(spec: AirSpec): Air {
-  const key = JSON.stringify(spec);
+  const key = airKey(spec);
   const cached = airs.get(key);
   if (cached) return cached;
   const bm = [680, 550, 440].map((l) => spec.mie * Math.pow(l / 550, -spec.angstrom)) as RGB;
@@ -322,11 +328,19 @@ function toward(c: RGB, color: string, amount: number): RGB {
   return c.map((v, i) => clamp(lerp(v, a[i] * k, amount))) as RGB;
 }
 
+/** A grey sky's own colour, darkening smoothly from day to night. */
+function duskGrey(day: string, dark: string, night: number): RGB {
+  const a = hexRgb(day);
+  const b = hexRgb(dark);
+  const t = smooth(night);
+  return [0, 1, 2].map((k) => lerp(a[k], b[k], t)) as RGB;
+}
+
 /** Cloudy and rainy days: greyer and dimmer, as the palette skies were (weather.ts). */
 function weatherTint(c: RGB, weather: Weather, night: number, forLand: boolean): RGB {
   if (weather === 'clear') return c;
   const rainy = weather === 'rainy';
-  const grey = hexRgb(forLand ? (night > 0.5 ? '#2a3140' : '#b9c0c8') : night > 0.5 ? '#1a1f2b' : '#7d8794');
+  const grey = duskGrey(forLand ? '#b9c0c8' : '#7d8794', forLand ? '#2a3140' : '#1a1f2b', night);
   const amount = forLand ? (rainy ? 0.42 : 0.2) : rainy ? 0.62 : 0.22;
   const dim = forLand ? (rainy ? 0.14 : 0.04) : rainy ? 0.28 : 0.06;
   const black = hexRgb('#05070b');
@@ -370,7 +384,7 @@ function fbm(x: number, y: number) {
 const dayKeys = new Map<string, number>();
 /** The eye's daytime level in this air (an ordinary part of a mid-morning sky). */
 function dayKey(air: Air, eye: number): number {
-  const key = `${eye}|${JSON.stringify(air.spec)}`;
+  const key = `${eye}|${airKey(air.spec)}`;
   const known = dayKeys.get(key);
   if (known !== undefined) return known;
   const o: Vec = [0, RE + eye, 0];
@@ -387,6 +401,74 @@ function dayKey(air: Air, eye: number): number {
   const k = ys[Math.floor(ys.length * 0.35)];
   dayKeys.set(key, k);
   return k;
+}
+
+// ── Twilight: the sky with the sun low or down ────────────────────────────
+
+/** Where the five colours below sit: 0 the land's edge, 1 the top of the sky. */
+const TWILIGHT_AT = [0, 0.14, 0.32, 0.62, 1];
+/**
+ * Each scene's sky beside the sun, from the land's edge up, at falling sun angles (degrees); dawn runs
+ * the same way back. Brightness stays level down to the horizon, then only falls: the sky never brightens after sunset.
+ */
+const TWILIGHT: Record<SceneId, [number, string[]][]> = {
+  himalaya: [
+    [15, ['#f5e7c7', '#dddfdb', '#b7c9d8', '#7ca3c8', '#4876ac']],
+    [7, ['#ffe3b0', '#e6d0ba', '#aebaca', '#7299c2', '#4578b0']],
+    [0, ['#ffd08a', '#f1bd95', '#b5adbb', '#6c90bd', '#3662a2']],
+    [-3, ['#ffb266', '#f3ad82', '#b3a0b0', '#5f7fb0', '#2a4d87']],
+    [-6, ['#f58f4e', '#d78d6c', '#83799a', '#3a5488', '#162c5a']],
+    [-9, ['#d4744a', '#9a6370', '#464a78', '#1c2f5e', '#0a1838']],
+    [-12, ['#4b3550', '#2f3159', '#18264f', '#0c1838', '#050b1f']],
+  ],
+  plains: [
+    [15, ['#f5e6bc', '#e6ddc6', '#bfcbd4', '#7da5ca', '#4a7cb2']],
+    [7, ['#ffe094', '#f5d296', '#cdc9bd', '#83a8cc', '#4c80b8']],
+    [0, ['#ffcf72', '#fabb78', '#d1b09f', '#7a9bc0', '#3d6ca6']],
+    [-3, ['#ffb659', '#f6b276', '#c9a598', '#7386a4', '#34568a']],
+    [-6, ['#f5933f', '#de9160', '#957d88', '#455a84', '#1b3058']],
+    [-9, ['#d27638', '#a0675c', '#4d4b69', '#222f55', '#0c1934']],
+    [-12, ['#4c3643', '#33304d', '#1b2545', '#0e1832', '#060b1b']],
+  ],
+  ghats: [
+    [15, ['#f5e7cc', '#dfded2', '#bacacd', '#7ca7b8', '#417997']],
+    [7, ['#ffe4b4', '#e5cdb2', '#abbcc2', '#6fa0b2', '#3c7c96']],
+    [0, ['#ffd09a', '#f1be9d', '#b4b3b8', '#6a9aae', '#316d8c']],
+    [-3, ['#ffb080', '#efab92', '#b0a3ab', '#5c8799', '#285870']],
+    [-6, ['#ee8d69', '#cf8a7c', '#7f7d90', '#375d74', '#143547']],
+    [-9, ['#cb7262', '#93656f', '#434f6c', '#1a384c', '#091e2c']],
+    [-12, ['#48384e', '#2d3650', '#172c42', '#0b1d2c', '#040e17']],
+  ],
+};
+/** A smooth curve through the stops (Catmull-Rom), so none of them shows as a line across the sky. */
+function curveAt(v: number[], i: number, t: number): number {
+  const a = v[Math.max(0, i - 1)];
+  const b = v[i];
+  const c = v[i + 1];
+  const d = v[Math.min(v.length - 1, i + 2)];
+  return b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
+}
+
+/** The twilight sky of a scene at sun angle `e`: for each height `u` (0–1), its colour beside the sun and far from it. */
+function twilightSky(scene: SceneId, e: number): (u: number) => [RGB, RGB] {
+  const keys = TWILIGHT[scene];
+  let i = 0;
+  while (i < keys.length - 2 && e < keys[i + 1][0]) i++;
+  const f = clamp((keys[i][0] - e) / (keys[i][0] - keys[i + 1][0]));
+  const near = TWILIGHT_AT.map((_, k) => {
+    const a = hexRgb(keys[i][1][k]);
+    const b = hexRgb(keys[i + 1][1][k]);
+    return [0, 1, 2].map((c) => lerp(a[c], b[c], f)) as RGB;
+  });
+  // Away from the sun the glow gives way to the sky's own blue, a little paler low down.
+  const far = near.map((c, k) => c.map((v, j) => lerp(v, Math.min(1, near[3][j] * 1.3), [0.72, 0.62, 0.45, 0.12, 0][k])) as RGB);
+  const along = (stops: RGB[], u: number): RGB => {
+    let k = 0;
+    while (k < 3 && u > TWILIGHT_AT[k + 1]) k++;
+    const t = (u - TWILIGHT_AT[k]) / (TWILIGHT_AT[k + 1] - TWILIGHT_AT[k]);
+    return [0, 1, 2].map((c) => clamp(curveAt(stops.map((q) => q[c]), k, t))) as RGB;
+  };
+  return (u) => [along(near, u), along(far, u)];
 }
 
 export interface SkyFrameInput {
@@ -499,6 +581,7 @@ export function skyFrame(input: SkyFrameInput): SkyFrame {
   const lit: RGB = [0, 0, 0];
   const buf = new Float32Array(cols * rows * 3);
   const lums = new Float32Array(cols * rows);
+  const cloudAt = clouds ? new Float32Array(cols * rows) : null;
   for (let j = 0; j < rows; j++) {
     const y = ((j + 0.5) / rows) * height;
     const el = Math.max(elevAt(y), 0.6 * DEG);
@@ -519,6 +602,7 @@ export function skyFrame(input: SkyFrameInput): SkyFrame {
           c0 = c0 * (1 - a) + (lit[0] * 0.07 * fwd + zen[0] * 1.6 + ms[0]) * a;
           c1 = c1 * (1 - a) + (lit[1] * 0.07 * fwd + zen[1] * 1.6 + ms[1]) * a;
           c2 = c2 * (1 - a) + (lit[2] * 0.07 * fwd + zen[2] * 1.6 + ms[2]) * a;
+          if (cloudAt) cloudAt[j * cols + i] = a;
         }
       }
       const p = j * cols + i;
@@ -565,9 +649,25 @@ export function skyFrame(input: SkyFrameInput): SkyFrame {
   const tintL = lum(tint);
   const wet = weather === 'clear' ? 0 : weather === 'rainy' ? 0.62 : 0.22;
   const dim = weather === 'rainy' ? 0.28 : 0.06;
-  const grey = hexRgb(night > 0.5 ? '#1a1f2b' : '#7d8794');
+  const grey = duskGrey('#7d8794', '#1a1f2b', night);
   const black = hexRgb('#05070b');
   const out: RGB = [0, 0, 0];
+  // With the sun low or down the scene's twilight takes over: none above 17°, all of it from 7° down
+  // (the traced sky is already greying there). The land keeps its sunlight a little longer.
+  const dusk = smooth(clamp((17 - e) / 10));
+  const landDusk = smooth(clamp((9 - e) / 8));
+  const twilight = dusk > 0 ? twilightSky(scene, e) : null;
+  const upOf = (y: number) => clamp((horizonY + 6 - y) / (horizonY + 6));
+  // The Ghats' clouds catch the glow from below while the sun is near the horizon, then go dark against the sky.
+  const cloudGlow = twilight ? twilight(0.1)[0] : null;
+  const cloudLit = smooth(clamp((e + 6) / 7));
+  const tw: RGB = [0, 0, 0];
+  const twilightAt = (row: [RGB, RGB], near: number, cloud: number) => {
+    for (let k = 0; k < 3; k++) {
+      tw[k] = lerp(row[1][k], row[0][k], near);
+      if (cloud > 0 && cloudGlow) tw[k] = lerp(tw[k], lerp(tw[k] * 0.74, cloudGlow[k] * 0.96, cloudLit * (0.25 + 0.6 * near)), cloud);
+    }
+  };
   const shade = (r: number, g: number, b: number, n: RGB | null, gl = 0) => {
     let x0 = 0;
     let x1 = 0;
@@ -607,6 +707,7 @@ export function skyFrame(input: SkyFrameInput): SkyFrame {
     y0 = clamp(l2 + (y0 - l2) * vib);
     y1 = clamp(l2 + (y1 - l2) * vib);
     y2 = clamp(l2 + (y2 - l2) * vib);
+    if (twilight) { y0 = lerp(y0, tw[0], dusk); y1 = lerp(y1, tw[1], dusk); y2 = lerp(y2, tw[2], dusk); }
     if (n) { y0 = lerp(y0, n[0], night); y1 = lerp(y1, n[1], night); y2 = lerp(y2, n[2], night); }
     if (wet) {
       // Rain hides the sun: its warm glow fades out, leaving the clouds' cool grey (cloudy days keep a little).
@@ -628,8 +729,10 @@ export function skyFrame(input: SkyFrameInput): SkyFrame {
   for (let j = 0; j < rows; j++) {
     const n = night > 0 ? nightAt(((j + 0.5) / rows) * height) : null;
     const gl = golden > 0 ? goldenAt(((j + 0.5) / rows) * height) : 0;
+    const row = twilight ? twilight(upOf(((j + 0.5) / rows) * height)) : null;
     for (let i = 0; i < cols; i++) {
       const p = j * cols + i;
+      if (row) twilightAt(row, Math.exp(-(((((i + 0.5) / cols) * width - sunX) / (width * 0.62)) ** 2)), cloudAt ? cloudAt[p] : 0);
       const c = shade(buf[p * 3], buf[p * 3 + 1], buf[p * 3 + 2], n, gl);
       // A tiny fixed dither, so gradients never band.
       const dither = (hash(i, j) - 0.5) * 1.6;
@@ -659,19 +762,32 @@ export function skyFrame(input: SkyFrameInput): SkyFrame {
   const landLight = (hgt: number): RGB => {
     const t = tone(lightAt(hgt, sd, e), exposure).map((v, k) => clamp(Math.max(floor[k], v / refT[k]), 0, 1.04)) as RGB;
     const g = toward(grade(t, look.accent, look.lean * 0.55, 1.08), look.golden.tint, look.golden.lean * golden * 0.75);
+    if (twilight) {
+      // Twilight: lit by that same sky, high ground more by the glow; at sunset snow peaks keep the last warm light.
+      const sky = twilight(0.5)[0];
+      const glow = twilight(0.05)[0];
+      const high = hgt > look.eye;
+      const last = high ? 0.45 * clamp((hgt - look.eye) / 3000) * Math.exp(-(((e + 0.5) / 3.2) ** 2)) : 0;
+      for (let k = 0; k < 3; k++) g[k] = lerp(g[k], lerp(clamp(sky[k] * 0.75 + glow[k] * (high ? 0.22 : 0.1) + 0.04), glow[k] * 0.92, last), landDusk);
+    }
     return weatherTint(g.map((v, k) => lerp(v, nightLand[k], night)) as RGB, weather, night, true);
   };
 
   // Far land fades into the air near the horizon, warmed toward the accent.
   const nh = nightStops[3];
   const hz = grade(tone(skyRadiance(air, o, dirAt(sunX - 0.25 * width, 1.5 * DEG), sd, sp, [0, 0, 0]).map((v, k) => v + ms[k]), exposure), look.accent, look.hazeLean, look.vib);
-  const haze = weatherTint(toward(hz, look.golden.tint, look.golden.lean * golden * 0.6).map((v, k) => lerp(v, nh[k], night)) as RGB, weather, night, false);
+  const far = toward(hz, look.golden.tint, look.golden.lean * golden * 0.6);
+  if (twilight) {
+    const [near, away] = twilight(0.1);
+    for (let k = 0; k < 3; k++) far[k] = lerp(far[k], lerp(away[k], near[k], 0.35), dusk);
+  }
+  const haze = weatherTint(far.map((v, k) => lerp(v, nh[k], night)) as RGB, weather, night, false);
 
   // The sun's disc: whatever survives the air (bright gold in clean air, dim and red in haze).
   const t = sunlightAt(air, o, sd).map((v) => v / SUN);
   const sunColor = tone(t.map((v) => v * 40), 1);
   // A sun clear of the land is dazzling even through haze: it shows strongly a few degrees up, dim only at the horizon.
-  const sunAlpha = e > -0.9 ? clamp(Math.max(t[0], t[1], t[2]) * 2.5 + smooth(clamp(e / 6)) * 0.75) : 0;
+  const sunAlpha = e > -0.9 ? clamp(Math.max(t[0], t[1], t[2]) * 2.5 + smooth(clamp((e + 0.9) / 3.5))) : 0;
 
   return {
     cols, rows, pixels, night,

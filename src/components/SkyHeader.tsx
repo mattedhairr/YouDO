@@ -352,10 +352,11 @@ function SkyArt({ width, height, hour, day, weather, stars, lines, dust, night, 
   const discRim = mixColor('#ff9c5c', '#fff3dc', warmth);
   const low = 1 - sun.elevation;
   // The simulated disc's colour, whitening as the sun climbs (the air's own colour stays for a low sun).
-  // The disc is the brightest thing in the sky: the air sets its hue (orange low, white high), never its dimness.
-  const simDisc = frame ? cssColor(frame.sunColor.map((v, k, c) => { const n = v / Math.max(1e-3, ...c); return n + ([1, 0.99, 0.95][k] - n) * daylight * 0.9; })) : '#fff';
+  // The disc is the brightest thing in the sky: the air sets its hue (gold low, white high), never its dimness
+  // (a low sun's own deep orange would show as a dark ring on the glow behind it).
+  const simDisc = frame ? cssColor(frame.sunColor.map((v, k, c) => { const n = v / Math.max(1e-3, ...c); const gold = n + ([1, 0.88, 0.62][k] - n) * 0.8; return gold + ([1, 0.99, 0.95][k] - gold) * daylight * 0.9; })) : '#fff';
   // A hot, pale centre: the disc always outshines the sky round it, its hue showing at the rim.
-  const simCore = frame ? cssColor(frame.sunColor.map((v, k, c) => { const n = v / Math.max(1e-3, ...c); return n + ([1, 0.98, 0.92][k] - n) * 0.75; })) : '#fff';
+  const simCore = frame ? cssColor(frame.sunColor.map((v, k, c) => { const n = v / Math.max(1e-3, ...c); return n + ([1, 0.98, 0.9][k] - n) * 0.92; })) : '#fff';
   const top = -OFFSET - 40;
   // The light on the land, multiplied into the picture: each channel 0–1.
   const [lr, lg, lb] = (colors.land.match(/[\d.]+/g) ?? ['255', '255', '255']).slice(0, 3).map((v) => (Number(v) / 255).toFixed(3));
@@ -371,6 +372,7 @@ function SkyArt({ width, height, hour, day, weather, stars, lines, dust, night, 
         </linearGradient>
         <SoftGlow id="sky-sunglow" color={(a) => `${glow},${a})`} peak={0.15} sigma={0.45} />
         <SoftGlow id="sky-horizon" color={(a) => `rgba(255,150,96,${a})`} peak={0.42} sigma={0.42} />
+        <SoftGlow id="sky-simcorona" color={(a) => `rgba(255,232,178,${a})`} peak={0.75} sigma={0.4} />
         <SoftGlow id="sky-corona" color={(a) => `${glow},${a})`} peak={0.8} sigma={0.4} />
         <radialGradient id="sky-disc"><stop offset="0" stopColor={discCore} /><stop offset=".62" stopColor={discCore} /><stop offset=".87" stopColor={discRim} /><stop offset="1" stopColor={transparentOf(discRim)} /></radialGradient>
         <SoftGlow id="sky-bloom" color={(a) => `rgba(250,252,255,${a})`} peak={0.5} sigma={0.26} />
@@ -419,7 +421,7 @@ function SkyArt({ width, height, hour, day, weather, stars, lines, dust, night, 
         <>
           {/* High up, the sun burns white with a soft glare round it; low, the air colours it. */}
           {daylight > 0 && <ellipse cx={sunX} cy={sunY} rx={110} ry={76} fill="url(#sky-bloom)" opacity={sunShows * daylight * 0.55} />}
-          {daylight < 1 && <circle cx={sunX} cy={sunY} r={sunR * 2.6} fill="url(#sky-corona)" opacity={sunShows * frame.sunAlpha * (1 - daylight) * 0.6} />}
+          {daylight < 1 && <circle cx={sunX} cy={sunY} r={sunR * 5} fill="url(#sky-simcorona)" opacity={sunShows * frame.sunAlpha * (1 - daylight * 0.8)} />}
           <ellipse cx={sunX} cy={sunY} rx={sunR * 1.15} ry={sunR * 1.15 * (0.9 + 0.1 * sun.elevation)} fill="url(#sky-simdisc)" opacity={sunShows * frame.sunAlpha} />
         </>
       )}
