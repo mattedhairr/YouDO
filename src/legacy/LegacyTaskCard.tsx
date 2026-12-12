@@ -165,7 +165,7 @@ export default function LegacyTaskCard({
           ${isDragging ? 'dragging-card' : ''}
           ${dragOver  ? 'drag-over-card ring-2 ring-primary' : ''}
           ${isSessionTask ? 'card-session-active' : ''}
-          ${complete ? 'opacity-[0.68] saturate-[0.82]' : ''}
+          ${complete && !(activeSession && !isSessionTask) ? 'opacity-[0.68] saturate-[0.82]' : ''}
         `}
         onClick={handleCardClick}
         draggable

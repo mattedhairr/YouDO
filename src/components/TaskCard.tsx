@@ -164,7 +164,7 @@ function ModernTaskCard({
           ${isDragging ? 'dragging-card' : ''}
           ${dragOver  ? 'drag-over-card ring-2 ring-primary' : ''}
           ${isSessionTask ? 'card-session-active' : ''}
-          ${complete ? 'opacity-[0.68] saturate-[0.82]' : ''}
+          ${complete && !(activeSession && !isSessionTask) ? 'opacity-[0.68] saturate-[0.82]' : ''}
         `}
         onClick={handleCardClick}
         draggable
@@ -214,7 +214,8 @@ function ModernTaskCard({
 
         {/* ── Main Card Body ── */}
         <div className="flex items-start gap-3 px-4 pt-3.5 pb-3.5">
-          {/* Progress ring — Reminders-style leading control, tinted by priority. */}
+          {/* Progress ring — Reminders-style leading control, tinted by priority;
+              a finished task's tick takes the accent (a red one read as an error). */}
           <div
             className="mt-0.5 shrink-0 cursor-grab active:cursor-grabbing relative grid place-items-center"
             onClick={(e) => e.stopPropagation()}
@@ -222,7 +223,7 @@ function ModernTaskCard({
             aria-hidden="true"
           >
             {complete ? (
-              <span className="w-[26px] h-[26px] rounded-full grid place-items-center text-white" style={{ background: ps.tone }}>
+              <span className="w-[26px] h-[26px] rounded-full grid place-items-center bg-primary text-on-primary">
                 <Check size={16} strokeWidth={3} />
               </span>
             ) : (

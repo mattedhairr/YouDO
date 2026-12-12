@@ -30,7 +30,7 @@ import UndoToast from './components/UndoToast';
 import { STORAGE_KEYS } from './lib/storageKeys';
 import { markWhatsNewSeen, readWhatsNewSeen, whatsNewDue } from './lib/whatsNew';
 import { noticeFolded, type ShownNotices } from './lib/todayNotices';
-import { orderTodayTasks } from './lib/todayOrder';
+import { insertAt, orderTodayTasks } from './lib/todayOrder';
 import { daysBetweenLocalISO, shiftLocalISO } from './lib/dates';
 import {
   netFocusByLocalDateOverlapping,
@@ -1324,6 +1324,8 @@ function AppInner() {
     [filteredTodayTasks, activeSession?.taskId],
   );
 
+  const showReminders = activeCategoryFilter === 'all' && todayReminders.length > 0;
+
   // Sideways swipes (src/lib/tabSwipe.ts, loaded after the first screen):
   // back one level inside a goal, tabs from a tab's main screen, never inside
   // an overlay. The latest state is read through a ref.
@@ -1696,19 +1698,14 @@ function AppInner() {
 
                 {/* Task List */}
                 {todaySubTab === 'today' ? (<>
-                  {sortedTasks.length === 0 ? (
-                    <EmptyState onAdd={() => openAddTask()} />
-                  ) : (
+                  {sortedTasks.length === 0 && <EmptyState onAdd={() => openAddTask()} />}
+                  {(sortedTasks.length > 0 || showReminders) && (
                     <div className="space-y-2.5 fade-in">
-                      {sortedTasks.map((t, i) => {
+                      {/* One keyed list, so a card keeps its state when it moves to Done today. */}
+                      {insertAt(sortedTasks.map((t) => {
                         const isOtherTaskDimmed = activeSession !== null && activeSession.taskId !== t.id;
                         return (
                           <div key={t.id} className={isOtherTaskDimmed ? 'card-dimmed transition-all' : 'transition-all'}>
-                            {i === doneFrom && i > 0 && (
-                              <div className={legacyStyle ? 'px-1 pt-2 pb-1 flex justify-between text-[11px] font-semibold uppercase tracking-wider text-content-muted' : 'today-list-title today-done-title'}>
-                                <span>Done today</span><span>{sortedTasks.length - doneFrom}</span>
-                              </div>
-                            )}
                             <TaskCard
                               task={t}
                               stepDone={stepStatesFor(t)}
@@ -1738,13 +1735,22 @@ function AppInner() {
                             />
                           </div>
                         );
-                      })}
+                      }), doneFrom,
+                        // Between what is still to do and what is finished.
+                        showReminders && (
+                          <div key="reminders" className={sortedTasks.length > 0 ? 'pt-2' : 'pt-2.5'}>
+                            <Suspense fallback={null}>
+                              <RemindersGroup reminders={todayReminders} today={todayKey} dimmed={activeSession !== null} onTick={advance} onUntick={undo} onDelete={removeTask} />
+                            </Suspense>
+                          </div>
+                        ),
+                        doneFrom < sortedTasks.length && (doneFrom > 0 || showReminders) && (
+                          <div key="done-title" className={legacyStyle ? '!-mb-2.5 px-1 pt-2 pb-1 flex justify-between text-[11px] font-semibold uppercase tracking-wider text-content-muted' : '!-mb-2.5 today-list-title today-done-title'}>
+                            <span>Done today</span><span>{sortedTasks.length - doneFrom}</span>
+                          </div>
+                        ),
+                      )}
                     </div>
-                  )}
-                  {activeCategoryFilter === 'all' && todayReminders.length > 0 && (
-                    <Suspense fallback={null}>
-                      <RemindersGroup reminders={todayReminders} today={todayKey} onTick={advance} onUntick={undo} onDelete={removeTask} />
-                    </Suspense>
                   )}
                 </>) : (
                   /* ─────────── BACKLOG TAB ─────────── */
