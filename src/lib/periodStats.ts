@@ -9,6 +9,7 @@
 import type { GoalNode, Task, TaskSession } from '../types';
 import { daysBetweenLocalISO, localISODate, shiftLocalISO } from './dates';
 import { clampSessionEnd, isCountableSession, pauseOverlapMs, splitSessionByLocalDate } from './sessionStats';
+import { extraGoalId } from './extraFocus';
 import { taskOccurrenceOnDate } from './taskTimeline';
 import { findGoal, pathNodes } from './goalTree';
 
@@ -93,7 +94,12 @@ export function comparable(range: PeriodRange, previous: PeriodRange, firstDay: 
 
 export function oldestBack(sessionHistory: Record<string, TaskSession[]>, kind: 'week' | 'month', today: string): number {
   const day = firstSittingDate(sessionHistory);
-  if (!day || day >= today) return 0;
+  return day ? backTo(kind, day, today) : 0;
+}
+
+/** How many weeks (or months) before today's the one holding `day` is; 0 for today's or later. */
+export function backTo(kind: 'week' | 'month', day: string, today: string): number {
+  if (day >= today) return 0;
   if (kind === 'week') return Math.round(daysBetweenLocalISO(mondayOfLocalISO(day), mondayOfLocalISO(today)) / 7);
   const [y1, m1] = day.split('-').map(Number);
   const [y2, m2] = today.split('-').map(Number);
@@ -161,7 +167,7 @@ export function splitSessionBySlot(s: Pick<TaskSession, 'startTime' | 'endTime' 
   return out;
 }
 
-export interface GoalShare { id: string | null; title: string; ms: number; share: number }
+export interface GoalShare { id: string | null; title: string; ms: number; share: number; /** The part from study quick tasks (Extra focus). */ extraMs: number }
 export interface MonthWeek { start: string; end: string; days: number; ms: number; targetMs: number; reached: boolean }
 
 export interface PeriodStats {
@@ -185,7 +191,7 @@ export interface PeriodStats {
 }
 
 /** The top-level goal a sitting counts toward, or null. */
-function rootGoalId(session: TaskSession, task: Task | undefined, goals: GoalNode[]): string | null {
+export function rootGoalId(session: TaskSession, task: Task | undefined, goals: GoalNode[]): string | null {
   const nodeId = session.goalNodeId ?? task?.goalNodeId;
   if (nodeId) {
     for (const root of goals) if (root.id === nodeId || pathNodes(root, nodeId).length) return root.id;
@@ -210,6 +216,7 @@ export function periodStats(
   const dayMs = new Map<string, number>();
   const slotMs = new Map<TimeSlotId, number>();
   const goalMs = new Map<string | null, number>();
+  const extraMs = new Map<string | null, number>();
   const taskById = new Map(tasks.map((t) => [t.id, t]));
   let sessions = 0;
   let longestSitting: PeriodStats['longestSitting'] = null;
@@ -226,8 +233,10 @@ export function periodStats(
       if (inside <= 0) continue;
       sessions++;
       if (!longestSitting || inside > longestSitting.ms) longestSitting = { date: localISODate(new Date(session.startTime)), ms: inside };
-      const goal = rootGoalId(session, taskById.get(session.taskId ?? taskId), goals);
+      const task = taskById.get(session.taskId ?? taskId);
+      const goal = rootGoalId(session, task, goals);
       goalMs.set(goal, (goalMs.get(goal) ?? 0) + inside);
+      if (goal && extraGoalId(session, task, goals) === goal) extraMs.set(goal, (extraMs.get(goal) ?? 0) + inside);
       for (const part of splitSessionBySlot(session)) {
         if (inRange.has(part.date)) slotMs.set(part.slot, (slotMs.get(part.slot) ?? 0) + part.ms);
       }
@@ -271,7 +280,7 @@ export function periodStats(
 
   const goalTotal = [...goalMs.values()].reduce((a, b) => a + b, 0);
   const goalsOut = [...goalMs.entries()]
-    .map(([id, ms]) => ({ id, ms, title: id ? findGoal(goals, id)?.title ?? 'A deleted goal' : 'Not in a goal', share: goalTotal > 0 ? ms / goalTotal : 0 }))
+    .map(([id, ms]) => ({ id, ms, title: id ? findGoal(goals, id)?.title ?? 'A deleted goal' : 'Not in a goal', share: goalTotal > 0 ? ms / goalTotal : 0, extraMs: extraMs.get(id) ?? 0 }))
     .sort((a, b) => Number(a.id === null) - Number(b.id === null) || b.ms - a.ms);
 
   const weeks: MonthWeek[] = [];

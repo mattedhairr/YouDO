@@ -1,25 +1,15 @@
 import './periodStats.css';
 import { useMemo, useState } from 'react';
 import { markTried } from '../lib/guideTried';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Zap } from 'lucide-react';
 import Overlay from './Overlay';
 import type { GoalNode, Task, TaskSession } from '../types';
 import { comparable, comparisonLabel, firstSittingDate, hm, oldestBack, PERIOD_KINDS, periodRange, periodStats, previousRange, spanDays, TIME_SLOTS, type PeriodKind, type PeriodRange, type PeriodStats } from '../lib/periodStats';
+import { dayMonth, monthName, periodEyebrow, rangeTitle, weekday } from '../lib/periodLabels';
 import { hapticTick } from '../lib/haptics';
+import ExtraFocusSheet from './ExtraFocusSheet';
 
 const LABELS: Record<PeriodKind, string> = { thisWeek: 'This week', lastWeek: 'Last week', thisMonth: 'This month', lastMonth: 'Last month' };
-const weekday = (iso: string, style: 'short' | 'long' = 'short') => new Date(iso + 'T12:00:00').toLocaleDateString(undefined, { weekday: style });
-const dayMonth = (iso: string) => new Date(iso + 'T12:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
-const monthName = (iso: string, year = false) => new Date(iso + 'T12:00:00').toLocaleDateString(undefined, year ? { month: 'long', year: 'numeric' } : { month: 'long' });
-function rangeTitle(range: PeriodRange): string {
-  if (range.kind === 'month') return monthName(range.start, true);
-  const sameMonth = range.start.slice(0, 7) === range.end.slice(0, 7);
-  return sameMonth
-    ? /^\d/.test(dayMonth(range.start)) // "8 – 14 Jun" or "Jun 8 – 14", as the phone writes dates
-      ? `${Number(range.start.slice(8))} – ${dayMonth(range.end)}`
-      : `${dayMonth(range.start)} – ${Number(range.end.slice(8))}`
-    : `${dayMonth(range.start)} – ${dayMonth(range.end)}`;
-}
 
 interface Data {
   sessionHistory: Record<string, TaskSession[]>;
@@ -100,7 +90,8 @@ function PeriodReview(props: Data & { start: PeriodRange; onClose: () => void; o
   const range = useMemo(() => periodRange(base, props.today, back), [base, props.today, back]);
   const { now, change } = useStats(props, range);
   const week = range.kind === 'week';
-  const eyebrow = back === 0 ? (week ? 'This week' : 'This month') : back === 1 ? (week ? 'Last week' : 'Last month') : week ? `${back} weeks ago` : monthName(range.start);
+  const eyebrow = periodEyebrow(range, back);
+  const [extraGoal, setExtraGoal] = useState<string | null>(null);
   const open = (date: string) => { props.onClose(); props.onOpenDay(date); };
   const step = (delta: number) => { hapticTick(); setBack((b) => Math.min(oldest, Math.max(0, b + delta))); };
   return (
@@ -125,7 +116,7 @@ function PeriodReview(props: Data & { start: PeriodRange; onClose: () => void; o
               {week ? <DayByDay stats={now} barHours={props.barHours} onOpenDay={open} /> : <MonthMap stats={now} barHours={props.barHours} onOpenDay={open} />}
               <WhenYouFocus stats={now} />
               {!week && <WeekByWeek stats={now} barHours={props.barHours} />}
-              <WhereItWent stats={now} week={week} />
+              <WhereItWent stats={now} week={week} onExtra={setExtraGoal} />
               <section className="ps-sec ps-trio">
                 <div><b>{hm(now.averageSittingMs)}</b><span>Average sitting</span></div>
                 <div><b>{now.longestSitting ? hm(now.longestSitting.ms) : '–'}</b><span>Longest{now.longestSitting ? ` · ${weekday(now.longestSitting.date)}` : ''}</span></div>
@@ -135,6 +126,7 @@ function PeriodReview(props: Data & { start: PeriodRange; onClose: () => void; o
           )}
         </div>
       </div>
+      {extraGoal && <ExtraFocusSheet {...props} goalId={extraGoal} start={range} onClose={() => setExtraGoal(null)} />}
     </Overlay>
   );
 }
@@ -245,12 +237,12 @@ function WeekByWeek({ stats, barHours }: { stats: PeriodStats; barHours: number 
   );
 }
 
-function WhereItWent({ stats, week }: { stats: PeriodStats; week: boolean }) {
+function WhereItWent({ stats, week, onExtra }: { stats: PeriodStats; week: boolean; onExtra: (goalId: string) => void }) {
   const shown = stats.goals.slice(0, 4);
   const rest = stats.goals.slice(4);
   const restMs = rest.reduce((s, g) => s + g.ms, 0);
   const tones = [100, 60, 38, 22, 14];
-  const rows = restMs > 0 ? [...shown, { id: 'rest', title: `${rest.length} other ${rest.length === 1 ? 'goal' : 'goals'}`, ms: restMs, share: restMs / Math.max(1, stats.totalMs) }] : shown;
+  const rows = restMs > 0 ? [...shown, { id: 'rest', title: `${rest.length} other ${rest.length === 1 ? 'goal' : 'goals'}`, ms: restMs, share: restMs / Math.max(1, stats.totalMs), extraMs: 0 }] : shown;
   return (
     <section className="ps-sec">
       <h3>Where your {hm(stats.totalMs)} went</h3>
@@ -259,12 +251,19 @@ function WhereItWent({ stats, week }: { stats: PeriodStats; week: boolean }) {
       </div>
       <div className="ps-leg">
         {rows.map((g, i) => (
-          <div key={g.id ?? 'none'}>
-            <i style={{ background: `color-mix(in srgb, var(--primary) ${tones[i]}%, transparent)` }} />
-            <span>{g.title}</span>
-            <b>{hm(g.ms)}</b>
-            <small>{Math.round(g.share * 100)}%</small>
-          </div>
+          <section key={g.id ?? 'none'}>
+            <div>
+              <i style={{ background: `color-mix(in srgb, var(--primary) ${tones[i]}%, transparent)` }} />
+              <span>{g.title}</span>
+              <b>{hm(g.ms)}</b>
+              <small>{Math.round(g.share * 100)}%</small>
+            </div>
+            {g.extraMs > 0 && (
+              <button type="button" className="ps-extra" onClick={() => { hapticTick(); onExtra(g.id!); }}>
+                <Zap size={13} /> <span>Extra focus</span> <b>{hm(g.extraMs)}</b> <ChevronRight size={15} />
+              </button>
+            )}
+          </section>
         ))}
       </div>
       <p className="ps-note">The whole bar is all your focus this {week ? 'week' : 'month'}, split by goal.</p>

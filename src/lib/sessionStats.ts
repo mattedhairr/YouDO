@@ -306,6 +306,7 @@ export function sanitizeSession(raw: unknown): TaskSession | null {
       : [],
     goalNodeId: typeof s.goalNodeId === 'string' ? s.goalNodeId : undefined,
     goalId: typeof s.goalId === 'string' ? s.goalId : undefined,
+    title: typeof s.title === 'string' ? s.title : undefined,
     manual: s.manual === true,
   };
 }

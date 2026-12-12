@@ -141,6 +141,8 @@ export interface TaskSession {
   goalNodeId?: string;           // link to Goal Blueprint node
   /** A study quick task's goal at the time of the sitting (Extra focus). */
   goalId?: string;
+  /** That quick task's name, so its Extra focus keeps it once the card is deleted. */
+  title?: string;
   /** true when step/task was marked done outside a focus session */
   manual?: boolean;
 }
