@@ -17,6 +17,17 @@ Guidance: keep 3–6 short, user-facing bullets. Group related small fixes under
 
 ---
 
+## [v9.9.0] - 2026-12-13 - Your Day in a Ring
+
+- **Your day as a 24-hour ring** — Calendar shows each session at its exact hours, with its start and finish beside it, pauses in grey and your total in the middle. Tap a session to see its task and times.
+- **Day, Week and Month** — Calendar has three clear pages. Tap a task to see its whole path and how it was done: on the day, late or without the timer. "Failed" is now "Missed" everywhere in Calendar.
+- **Extra focus has its own page** — See the study you did outside a goal's plan, week by week or month by month, with one row for each task.
+- **A real dusk and dawn** — Evening and morning skies now fade softly through their own colours in all three scenes, and cloudy evenings darken smoothly.
+- **A calmer Today while you focus** — The other cards fade evenly, Reminders come before Done today, and a finished task's tick takes your accent colour.
+- **Android APK** — versionName **9.9.0**, versionCode **115**. Installs over v9.8.1 (114).
+
+---
+
 ## [v9.8.1] - 2026-12-12 - Pick Up Where You Left Off
 
 - **Your note follows a repeating task** — If you don't finish a repeating Study task, the note on where you stopped moves to the next day's card. A finished one starts fresh.

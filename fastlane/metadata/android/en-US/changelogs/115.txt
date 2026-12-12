@@ -1,0 +1,1 @@
+Calendar shows your day as a 24-hour ring: each session at its exact hours, pauses in grey, a tap for its task and times. Week and Month are pages of their own, and each task opens to show how it was done. Extra focus has its own page by week and month. Dusk and dawn look real in all three scenes. While you focus, the other cards on Today fade evenly.
