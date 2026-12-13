@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GoalNode, Task, TaskSession } from '../types';
-import { comparable, comparisonLabel, firstSittingDate, oldestBack, periodName, periodRange, periodStats, previousRange, splitSessionBySlot } from './periodStats';
+import { bestHours, comparable, comparisonLabel, firstSittingDate, hmShort, oldestBack, periodName, periodRange, periodStats, previousRange, splitSessionBySlot, twoHoursLabel } from './periodStats';
 import { calendarFocusSummary } from './calendarSummary';
 
 const H = 3_600_000;
@@ -65,13 +65,12 @@ describe('a week of focus', () => {
   it('counts days at the bar, the best day and the longest run', () => {
     expect(stats.daysAtBar).toBe(2); // Mon 3h, Thu 3h
     expect(stats.best).toEqual({ date: '2026-11-16', ms: 3 * H });
-    expect(stats.longestRun?.days).toBe(1);
   });
 
   it('counts sittings (only their part inside the week) and finished tasks', () => {
     expect(stats.sessions).toBe(4);
-    expect(stats.averageSittingMs).toBe(7 * H / 4);
-    expect(stats.longestSitting).toEqual({ date: '2026-11-16', ms: 3 * H });
+    expect(stats.averageDayMs).toBe(H); // 7h over 7 days, the three without study included
+    expect(stats.bestHour).toBe(9); // 9–11 am and 10 am–12 pm are equal; the earlier one
     expect(stats.finished).toBe(1);
   });
 
@@ -164,5 +163,31 @@ describe('when a comparison is shown', () => {
     expect(firstWeek.start).toBe('2026-08-31');
     expect(comparable(firstWeek, previousRange(firstWeek, today), first)).toBe(false);
     expect(comparable(last, previousRange(last, today), firstSittingDate({}))).toBe(false);
+  });
+});
+
+describe('the numbers at the bottom of the review', () => {
+  const hours = (parts: Record<number, number>) => Array.from({ length: 24 }, (_, h) => (parts[h] ?? 0) * 60_000);
+
+  it('finds the two hours with the most focus', () => {
+    expect(bestHours(hours({}))).toBeNull();
+    expect(bestHours(hours({ 9: 50, 14: 40, 15: 45 }))).toBe(14);
+    expect(bestHours(hours({ 14: 30 }))).toBe(14); // not 1–3 pm
+    expect(bestHours(hours({ 23: 40, 0: 50, 10: 60 }))).toBe(23); // across midnight
+  });
+
+  it('writes them as a clock does', () => {
+    expect([14, 9, 10, 11, 22, 23, 0].map(twoHoursLabel)).toEqual(['2–4 pm', '9–11 am', '10 am–12 pm', '11 am–1 pm', '10 pm–12 am', '11 pm–1 am', '12–2 am']);
+  });
+
+  it('averages a running week over its days so far, and splits pauses out of the hours', () => {
+    const s = sitting('2026-11-23T14:30:00', '2026-11-23T17:30:00', { netFocusMs: 2 * H, pauses: [{ start: at('2026-11-23T15:00:00'), end: at('2026-11-23T16:00:00') }] as TaskSession['pauses'] });
+    const stats = periodStats({ t1: [s] }, [], [], periodRange('thisWeek', '2026-11-25'), 4, '2026-11-25');
+    expect(stats.averageDayMs).toBe(2 * H / 3); // Mon, Tue, Wed
+    expect(stats.bestHour).toBe(16);
+  });
+
+  it('shortens a time for a day of the month', () => {
+    expect([0, 50, 59.6, 60, 180, 185, 280].map((m) => hmShort(m * 60_000))).toEqual(['0m', '50m', '1h', '1h', '3h', '3:05', '4:40']);
   });
 });

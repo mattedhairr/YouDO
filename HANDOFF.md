@@ -8,7 +8,17 @@ Last updated **2026-12-13**, just after releasing **v9.9.0** (versionCode 115, "
 
 **New store pictures** (asked for by the owner: the old fourteen were dark, crowded and hard to read when small; mocked through several rounds and chosen). `docs/screenshots/store/` is now a banner and eight pictures that follow one day of study (its README explains them); the README shows them as two joined rows under the banner. The banner is the syllabus as a tree just before sunrise, the README's own first line: gold leaves are finished, "Today: Indian Polity" is today, dark leaves are left, "Your whole syllabus. One leaf a day." Turned down before it: phones beside words (a half-dark, half-light phone could make people expect that look), and a big countdown number (164, then 131), as a number kept needing an explanation. The widgets in picture 3 are drawn to match the owner's phone (dark, in a session), with made-up people. No app change; merged to `main` on its own, ahead of the next release, so the README shows it. Orion: the banner and the eight, pinned to 9aaee9b, requested on 2026-12-13 as RookieEnough/Orion-Data#4574, waiting for approval. The layout pages are local: `docs/mocks/zz-store3.html?f=1..8`, `zz-banner.html?f=tree&sky=blue`, `docs/mocks/focus/export.mjs`.
 
-**Found, not changed:** in Blueprint Studio at 412 px width the title overlaps the first icon beside it (`BlueprintStudio.tsx`); the owner hasn't decided.
+**Blueprint Studio's header on phones** (the title overlapped the first icon; mocked and chosen: `docs/mocks/studio-title.png`, option B, local). Below 640 px one arrow button replaces Expand all and Collapse all: it closes the tree when a top goal shows open, else opens it. Under 400 px the title reads "Studio". Wider screens are unchanged. Cause: `.studio-icon-button` beat Tailwind's `hidden`, so both arrows showed on phones (`studio.css`).
+
+**Dragging Calendar's dates no longer switches tabs** (reported by the owner). The date dial and its arrows are `no-swipe` (`CalendarDateDial.tsx`); a swipe elsewhere on the page still changes tabs.
+
+**Calendar's Week and Month, clearer** (asked for by the owner: the month looked bad, the week note was unreadable, and the numbers at the bottom were about sittings; mocked and chosen: `docs/mocks/month-look.png`, look C, and `month-cards.png`, local).
+- **Your month:** each day is a ring that fills towards the daily bar, solid once reached, with its time under it; days to come are plain numbers. The heat map, its legend and the "days in a row" line are gone.
+- **Week by week:** dates are "1–6", "7–13"; one short note explains "of 36h" and ✓.
+- **Not in a goal** opens on a tap: each task, its time, its days and why ("Its place in Goals was deleted", "Old quick task, made before goals", as new ones always have a goal; "Deleted task" when the name is gone). It is always its own row, also beside "N other goals" (`src/lib/looseFocus.ts`, tested).
+- **The bottom three:** A day, on average (days without study and today included), Best day, Best hours (the two hours with the most focus), for that week or month (`averageDayMs`, `bestHours` in `src/lib/periodStats.ts`, tested). They replace Average sitting, Longest and Days with Nh+; Week's chart no longer repeats the best day.
+
+No server change. Seen in the real app with made-up data and real touch events: 412 and 360 px, dark and light, the Classic Look. On-device checks for the release: drag the dates, the Studio arrow, Month's rings, open Not in a goal.
 
 Set aside by the owner: poll results on the Admin Hub's broadcast row (`docs/mocks/poll-glance.png`, local), the broadcast preview, a tick from the task card with Undo for deletes, a helpful empty Today.
 
