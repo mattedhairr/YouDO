@@ -1,0 +1,1 @@
+Calendar's Month shows each day as a ring that fills towards your daily bar, with the time under it. Week and Month end with your average a day, best day and best hours. Tap "Not in a goal" to see which tasks that time came from. Dragging the dates no longer switches tabs. In Blueprint Studio on phones, one arrow button opens or closes the whole tree.
