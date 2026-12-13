@@ -118,7 +118,7 @@ describe('BlueprintStudio Component Test Suite', () => {
           onCommit: noopCommit,
         }),
       );
-      expect(html).toContain('<h1>Blueprint Studio</h1>');
+      expect(html.replace(/<\/?span[^>]*>/g, '')).toContain('<h1>Blueprint Studio</h1>');
       expect(html).toContain('aria-label="Go back"');
     });
 
@@ -146,6 +146,21 @@ describe('BlueprintStudio Component Test Suite', () => {
       );
       expect(html).toContain('aria-label="Expand all"');
       expect(html).toContain('aria-label="Collapse all"');
+    });
+
+    it('T2.3b: on a phone, one button closes the tree when any of it shows open, and opens it when all is closed', () => {
+      const goals = createTestGoals();
+      const render = (controller: ReturnType<typeof createBlueprintStudioController>) =>
+        renderToStaticMarkup(createElement(BlueprintStudioContent, { goals, controller, onClose: noopClose, onCommit: noopCommit }));
+      const controller = createBlueprintStudioController({ goals });
+      controller.expandAll();
+      expect(render(controller)).toContain('aria-label="Close the whole tree"');
+      // The top goal closed by hand: the branch inside is still marked open, but nothing open shows.
+      controller.toggleExpand('root-1');
+      expect(controller.expandedIds.has('branch-1')).toBe(true);
+      expect(render(controller)).toContain('aria-label="Open the whole tree"');
+      controller.collapseAll();
+      expect(render(controller)).toContain('aria-label="Open the whole tree"');
     });
 
     it('T2.4: renders Undo and Redo buttons with accessible labels', () => {
