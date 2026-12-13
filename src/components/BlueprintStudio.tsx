@@ -79,6 +79,9 @@ export function BlueprintStudioContent({
     return () => window.removeEventListener(BLUEPRINT_BACK_EVENT, onBack);
   }, []);
 
+  // A branch left open inside a closed goal is out of sight, so only the top goals count.
+  const treeOpen = controller.draftGoals.some((goal) => goal.children.length > 0 && controller.expandedIds.has(goal.id));
+
   const handleCommit = () => {
     const summary = controller.lastActionDescription || 'Updated studio items';
     const result = onCommit(controller.baseGoals, controller.draftGoals, summary);
@@ -103,7 +106,7 @@ export function BlueprintStudioContent({
           </button>
 
           <div className="studio-header-title">
-            <h1>Blueprint Studio</h1>
+            <h1><span className="studio-title-first">Blueprint </span>Studio</h1>
           </div>
 
           {/* Search bar */}
@@ -129,12 +132,19 @@ export function BlueprintStudioContent({
             )}
           </div>
 
-          <div className="flex-1 sm:hidden"></div>
-
-          {/* Expand / Collapse All */}
+          {/* Expand / Collapse All: on a phone one button, for what the tree shows now */}
           <button
             type="button"
-            className="studio-icon-button shrink-0 hidden sm:inline-flex"
+            className="studio-icon-button studio-phone-only"
+            onClick={() => (treeOpen ? controller.collapseAll() : controller.expandAll())}
+            aria-label={treeOpen ? 'Close the whole tree' : 'Open the whole tree'}
+            title={treeOpen ? 'Close the whole tree' : 'Open the whole tree'}
+          >
+            {treeOpen ? <ChevronsUp size={16} /> : <ChevronsDown size={16} />}
+          </button>
+          <button
+            type="button"
+            className="studio-icon-button studio-wide-only"
             onClick={() => controller.expandAll()}
             aria-label="Expand all"
             title="Expand all"
@@ -143,7 +153,7 @@ export function BlueprintStudioContent({
           </button>
           <button
             type="button"
-            className="studio-icon-button shrink-0 hidden sm:inline-flex"
+            className="studio-icon-button studio-wide-only"
             onClick={() => controller.collapseAll()}
             aria-label="Collapse all"
             title="Collapse all"

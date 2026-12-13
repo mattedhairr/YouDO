@@ -17,6 +17,17 @@ Guidance: keep 3–6 short, user-facing bullets. Group related small fixes under
 
 ---
 
+## [v9.9.1] - 2026-12-13 - Your Month in Rings
+
+- **Your month in rings** — In Calendar's Month, each day is a ring that fills towards your daily bar, with the time you studied under it. A solid ring means you reached it.
+- **Numbers that help** — Week and Month now end with your average a day, your best day and the two hours you focus best.
+- **See what wasn't in a goal** — Tap "Not in a goal" to see each task, its time and why it has no goal. Week by week is easier to read too.
+- **Dates that stay put** — Dragging the dates in Calendar no longer switches to another tab.
+- **A tidier Blueprint Studio** — On phones, one arrow button opens or closes the whole tree, and the title no longer overlaps it.
+- **Android APK** — versionName **9.9.1**, versionCode **116**. Installs over v9.9.0 (115).
+
+---
+
 ## [v9.9.0] - 2026-12-13 - Your Day in a Ring
 
 - **Your day as a 24-hour ring** — Calendar shows each session at its exact hours, with its start and finish beside it, pauses in grey and your total in the middle. Tap a session to see its task and times.

@@ -1,9 +1,10 @@
 import './periodStats.css';
 import { useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Zap } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, Zap } from 'lucide-react';
 import type { GoalNode, Task, TaskSession } from '../types';
-import { backTo, comparable, comparisonLabel, firstSittingDate, hm, oldestBack, periodRange, periodStats, previousRange, spanDays, TIME_SLOTS, type PeriodRange, type PeriodStats } from '../lib/periodStats';
-import { dayMonth, monthName, periodEyebrow, rangeTitle, weekday } from '../lib/periodLabels';
+import { backTo, comparable, comparisonLabel, firstSittingDate, hm, hmShort, oldestBack, periodRange, periodStats, previousRange, TIME_SLOTS, twoHoursLabel, type PeriodRange, type PeriodStats } from '../lib/periodStats';
+import { looseFocus } from '../lib/looseFocus';
+import { dayMonth, periodEyebrow, rangeTitle, weekday } from '../lib/periodLabels';
 import { hapticTick } from '../lib/haptics';
 import ExtraFocusSheet from './ExtraFocusSheet';
 
@@ -71,11 +72,11 @@ export function PeriodReview(props: ReviewProps) {
             {week ? <DayByDay stats={now} barHours={props.barHours} onOpenDay={props.onOpenDay} /> : <MonthMap stats={now} barHours={props.barHours} onOpenDay={props.onOpenDay} />}
             <WhenYouFocus stats={now} />
             {!week && <WeekByWeek stats={now} barHours={props.barHours} />}
-            <WhereItWent stats={now} week={week} onExtra={setExtraGoal} />
+            <WhereItWent key={range.start} stats={now} week={week} data={props} onExtra={setExtraGoal} />
             <section className="ps-sec ps-trio">
-              <div><b>{hm(now.averageSittingMs)}</b><span>Average sitting</span></div>
-              <div><b>{now.longestSitting ? hm(now.longestSitting.ms) : '–'}</b><span>Longest{now.longestSitting ? ` · ${weekday(now.longestSitting.date)}` : ''}</span></div>
-              <div><b>{now.daysAtBar} of {now.daysCounted}</b><span>Days with {barLabel(props.barHours)}+</span></div>
+              <div><b>{hm(now.averageDayMs)}</b><span>A day, on average</span></div>
+              <div><b>{now.best ? hm(now.best.ms) : '–'}</b><span>Best day{now.best ? ` · ${week ? weekday(now.best.date) : dayMonth(now.best.date)}` : ''}</span></div>
+              <div><b>{now.bestHour === null ? '–' : twoHoursLabel(now.bestHour)}</b><span>Best hours</span></div>
             </section>
           </>
         )}
@@ -105,36 +106,41 @@ function DayByDay({ stats, barHours, onOpenDay }: { stats: PeriodStats; barHours
       </div>
       <p className="ps-note">
         <span className="ps-dash" /> your daily bar, {barLabel(barHours)} · <span className="ps-dot">●</span> studied that much or more
-        {stats.best && <><br />Best day <b>{weekday(stats.best.date, 'long')} · {hm(stats.best.ms)}</b>.</>}
       </p>
     </section>
   );
 }
 
+/** A ring that fills towards the daily bar; solid once the bar is reached. */
+function DayRing({ share, full }: { share: number; full: boolean }) {
+  const length = 2 * Math.PI * 17.25;
+  return (
+    <svg viewBox="0 0 40 40" aria-hidden>
+      <circle className={full ? 'is-full' : ''} cx="20" cy="20" r="17.25" />
+      {/* Stops short of closing, so only a day at the bar looks finished. */}
+      {!full && share > 0 && <circle className="is-done" cx="20" cy="20" r="17.25" strokeDasharray={`${Math.min(0.93, share) * length} ${length}`} transform="rotate(-90 20 20)" />}
+    </svg>
+  );
+}
+
 function MonthMap({ stats, barHours, onOpenDay }: { stats: PeriodStats; barHours: number; onOpenDay: (date: string) => void }) {
   const lead = (new Date(stats.range.start + 'T12:00:00').getDay() + 6) % 7;
-  // Shades relative to the month's busiest day, so any bar shows a range; the dot marks days at the bar.
-  const busiest = Math.max(1, ...stats.byDay.map((d) => d.ms));
-  const level = (ms: number) => (ms <= 0 ? 0 : Math.min(4, Math.ceil((ms / busiest) * 4)));
-  const run = stats.longestRun;
+  const barMs = barHours * 3_600_000;
+  const today = stats.range.running ? stats.range.counted[stats.range.counted.length - 1] : null;
   return (
     <section className="ps-sec">
       <h3>Your month <em>tap a day to open it</em></h3>
-      <div className="ps-heat">
+      <div className="ps-month">
         {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => <em key={i}>{d}</em>)}
         {Array.from({ length: lead }, (_, i) => <span key={`b${i}`} />)}
         {stats.byDay.map((d) => (
-          <button key={d.date} type="button" disabled={d.future} className={`ps-cell is-l${d.future ? 0 : level(d.ms)} ${stats.best?.date === d.date ? 'is-best' : ''}`} onClick={() => onOpenDay(d.date)} aria-label={`${dayMonth(d.date)}: ${hm(d.ms)}`}>
-            {Number(d.date.slice(8))}{d.atBar && <s />}
+          <button key={d.date} type="button" disabled={d.future} className={`ps-mday ${d.atBar ? 'is-full' : ''} ${d.ms <= 0 ? 'is-zero' : ''} ${d.date === today ? 'is-today' : ''}`} onClick={() => onOpenDay(d.date)} aria-label={`${dayMonth(d.date)}: ${hm(d.ms)}`}>
+            <span>{!d.future && <DayRing share={d.ms / barMs} full={d.atBar} />}<b>{Number(d.date.slice(8))}</b></span>
+            <small>{d.ms > 0 ? hmShort(d.ms) : ''}</small>
           </button>
         ))}
       </div>
-      <div className="ps-legend"><span>Less <i className="is-l1" /><i className="is-l2" /><i className="is-l3" /><i className="is-l4" /> More</span><span>● {barLabel(barHours)} or more</span></div>
-      <p className="ps-note">
-        You studied <b>{barLabel(barHours)} or more</b> (your daily bar) on <b>{stats.daysAtBar} of {stats.daysCounted} days</b>
-        {run && run.days > 1 ? <>, <b>{spanDays(run.start, run.end)} days in a row</b> at best ({Number(run.start.slice(8))}–{dayMonth(run.end)})</> : ''}.
-        {stats.best && <> Best day <b>{weekday(stats.best.date)} {dayMonth(stats.best.date)}, {hm(stats.best.ms)}</b>.</>}
-      </p>
+      <p className="ps-note"><i className="ps-full" aria-hidden /> A full ring is your {barLabel(barHours)} bar. You reached it on <b>{stats.daysAtBar} of {stats.daysCounted} days</b>.</p>
     </section>
   );
 }
@@ -168,8 +174,7 @@ function WeekByWeek({ stats, barHours }: { stats: PeriodStats; barHours: number 
   const max = Math.max(...stats.weeks.map((w) => w.ms), 1);
   const best = stats.weeks.reduce((a, b) => (b.ms > a.ms ? b : a), stats.weeks[0]);
   const first = stats.weeks[0];
-  const last = stats.weeks[stats.weeks.length - 1];
-  const short = [first, last].filter((w, i, all) => w && w.days < 7 && all.indexOf(w) === i);
+  const dates = (w: { start: string; end: string }) => (w.start === w.end ? Number(w.start.slice(8)) : `${Number(w.start.slice(8))}–${Number(w.end.slice(8))}`);
   return (
     <section className="ps-sec">
       <h3>Week by week <em>weeks start Monday</em></h3>
@@ -178,25 +183,33 @@ function WeekByWeek({ stats, barHours }: { stats: PeriodStats; barHours: number 
           <div key={w.start} className={`ps-col ${w === best && w.ms > 0 ? 'is-best' : ''}`}>
             <u>{hm(w.ms)}</u>
             <i style={{ height: `${Math.round((w.ms / max) * 80)}px` }} />
-            <em>{Number(w.start.slice(8))}–{dayMonth(w.end)}</em>
+            <em>{dates(w)}</em>
             <span className={w.reached ? 'is-ok' : ''}>{w.reached ? '✓ ' : ''}of {hm(w.targetMs)}</span>
           </div>
         ))}
       </div>
       <p className="ps-note">
-        Under each week: your bar for that week ({barLabel(barHours)} × its days), <span className="ps-dot">✓</span> when you reached it.
-        {short.length > 0 && <> Weeks run Monday to Sunday and only {monthName(stats.range.start)}&apos;s days count, so {short.map((w) => `${Number(w.start.slice(8))}–${dayMonth(w.end)} has ${w.days} days`).join(' and ')}.</>}
+        <b>“of {hm(first.targetMs)}”</b> is that week’s target: {barLabel(barHours)} a day for its {first.days} {first.days === 1 ? 'day' : 'days'}. <span className="ps-dot">✓</span> means you reached it.
       </p>
     </section>
   );
 }
 
-function WhereItWent({ stats, week, onExtra }: { stats: PeriodStats; week: boolean; onExtra: (goalId: string) => void }) {
-  const shown = stats.goals.slice(0, 4);
-  const rest = stats.goals.slice(4);
+function WhereItWent({ stats, week, data, onExtra }: { stats: PeriodStats; week: boolean; data: Data; onExtra: (goalId: string) => void }) {
+  const named = stats.goals.filter((g) => g.id !== null);
+  const rest = named.slice(4);
   const restMs = rest.reduce((s, g) => s + g.ms, 0);
-  const tones = [100, 60, 38, 22, 14];
-  const rows = restMs > 0 ? [...shown, { id: 'rest', title: `${rest.length} other ${rest.length === 1 ? 'goal' : 'goals'}`, ms: restMs, share: restMs / Math.max(1, stats.totalMs), extraMs: 0 }] : shown;
+  const tones = [100, 60, 38, 22, 14, 9];
+  const rows = [
+    ...named.slice(0, 4),
+    ...(restMs > 0 ? [{ id: 'rest', title: `${rest.length} other ${rest.length === 1 ? 'goal' : 'goals'}`, ms: restMs, share: restMs / Math.max(1, stats.totalMs), extraMs: 0 }] : []),
+    ...stats.goals.filter((g) => g.id === null), // always its own row, so its tasks can be opened
+  ];
+  const [looseOpen, setLooseOpen] = useState(false);
+  const loose = useMemo(
+    () => (looseOpen ? looseFocus(data.sessionHistory, data.tasks, data.goals, stats.range) : []),
+    [looseOpen, data.sessionHistory, data.tasks, data.goals, stats.range],
+  );
   return (
     <section className="ps-sec">
       <h3>Where your {hm(stats.totalMs)} went</h3>
@@ -206,12 +219,30 @@ function WhereItWent({ stats, week, onExtra }: { stats: PeriodStats; week: boole
       <div className="ps-leg">
         {rows.map((g, i) => (
           <section key={g.id ?? 'none'}>
-            <div>
-              <i style={{ background: `color-mix(in srgb, var(--primary) ${tones[i]}%, transparent)` }} />
-              <span>{g.title}</span>
-              <b>{hm(g.ms)}</b>
-              <small>{Math.round(g.share * 100)}%</small>
-            </div>
+            {g.id === null ? (
+              <button type="button" className="ps-goal" aria-expanded={looseOpen} onClick={() => { hapticTick(); setLooseOpen((open) => !open); }}>
+                <i style={{ background: `color-mix(in srgb, var(--primary) ${tones[i]}%, transparent)` }} />
+                <span>{g.title} <ChevronDown size={14} /></span>
+                <b>{hm(g.ms)}</b>
+                <small>{Math.round(g.share * 100)}%</small>
+              </button>
+            ) : (
+              <div className="ps-goal">
+                <i style={{ background: `color-mix(in srgb, var(--primary) ${tones[i]}%, transparent)` }} />
+                <span>{g.title}</span>
+                <b>{hm(g.ms)}</b>
+                <small>{Math.round(g.share * 100)}%</small>
+              </div>
+            )}
+            {g.id === null && loose.map((t) => (
+              <div key={`${t.why}:${t.title}`} className="ps-loose">
+                <p>
+                  <b>{t.title ?? 'Deleted task'}</b>
+                  <small>{t.why && `${t.why === 'deleted' ? 'Its place in Goals was deleted' : 'Old quick task, made before goals'} · `}{t.days.length === 1 ? dayMonth(t.days[0]) : `${t.days.length} days`}</small>
+                </p>
+                <b>{hm(t.ms)}</b>
+              </div>
+            ))}
             {g.extraMs > 0 && (
               <button type="button" className="ps-extra" onClick={() => { hapticTick(); onExtra(g.id!); }}>
                 <Zap size={13} /> <span>Extra focus</span> <b>{hm(g.extraMs)}</b> <ChevronRight size={15} />

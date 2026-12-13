@@ -10,11 +10,15 @@
 @media (hover: hover) {
   .studio-icon-button:hover:not(:disabled) { background: var(--bg-elevated); color: var(--primary); }
 }
+/* The header on a phone: one button for the whole tree, so the title has room (Tailwind's hidden loses to the rule above). */
+@media (max-width: 639.98px) { .studio-wide-only { display: none; } }
+@media (min-width: 640px) { .studio-phone-only { display: none; } }
+@media (max-width: 399.98px) { .studio-title-first { display: none; } }
 .studio-header { display: flex; align-items: center; gap: 4px; padding: 10px 12px; border-bottom: 1px solid var(--border-subtle); background: var(--bg-surface); flex-shrink: 0; }
 .studio-header-title { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
 .studio-header-title > svg { color: var(--primary); }
 .studio-header h1 { font-size: 16px; font-weight: 700; letter-spacing: -.02em; white-space: nowrap; }
-.studio-header-title span { font-size: 11px; color: var(--text-secondary); }
+.studio-header-title > span { font-size: 11px; color: var(--text-secondary); }
 .studio-save { padding: 8px 12px; border-radius: 8px; color: var(--primary); background: var(--primary-soft); font-weight: 650 !important; }
 .studio-breadcrumb { display: flex; align-items: center; gap: 7px; padding: 12px 20px; overflow-x: auto; flex-shrink: 0; font-size: 12px; scrollbar-width: thin; color: var(--text-secondary); }
 .studio-breadcrumb > *, .studio-breadcrumb span { display: inline-flex; align-items: center; gap: 7px; flex-shrink: 0; white-space: nowrap; }

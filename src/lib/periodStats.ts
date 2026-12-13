@@ -146,24 +146,55 @@ function nextSlotEdge(ts: number): number {
  * the pause log matches the sitting's net focus (as splitSessionByLocalDate
  * does); otherwise the focus is spread over the sitting evenly.
  */
-export function splitSessionBySlot(s: Pick<TaskSession, 'startTime' | 'endTime' | 'pauses' | 'netFocusMs'>): { date: string; slot: TimeSlotId; ms: number }[] {
+export function splitSessionBySlot(s: Sitting): { date: string; slot: TimeSlotId; ms: number }[] {
+  return splitSession(s, nextSlotEdge).map(({ date, hour, ms }) => ({ date, slot: slotOf(hour), ms }));
+}
+
+type Sitting = Pick<TaskSession, 'startTime' | 'endTime' | 'pauses' | 'netFocusMs'>;
+
+const nextHourEdge = (ts: number) => {
+  const d = new Date(ts);
+  return ts + 3_600_000 - (d.getMinutes() * 60_000 + d.getSeconds() * 1000 + d.getMilliseconds());
+};
+
+function splitSession(s: Sitting, nextEdge: (ts: number) => number): { date: string; hour: number; ms: number }[] {
   const start = s.startTime;
   const end = clampSessionEnd(start, s.endTime);
   if (!(end > start)) return [];
   const wall = end - start;
   const target = Math.max(0, Math.min(Number.isFinite(s.netFocusMs) ? s.netFocusMs : 0, wall));
   const usePauses = (s.pauses?.length ?? 0) > 0 && Math.abs(wall - pauseOverlapMs(s.pauses, start, end) - target) < 1;
-  const out: { date: string; slot: TimeSlotId; ms: number }[] = [];
+  const out: { date: string; hour: number; ms: number }[] = [];
   let cursor = start;
   while (cursor < end) {
-    const stop = Math.min(end, nextSlotEdge(cursor));
+    const stop = Math.min(end, nextEdge(cursor));
     const span = stop - cursor;
     const ms = usePauses ? Math.max(0, span - pauseOverlapMs(s.pauses, cursor, stop)) : target * (span / wall);
     const at = new Date(cursor);
-    out.push({ date: localISODate(at), slot: slotOf(at.getHours()), ms });
+    out.push({ date: localISODate(at), hour: at.getHours(), ms });
     cursor = stop;
   }
   return out;
+}
+
+/** The two hours of the day with the most focus, as the hour they begin (23 is 11 pm – 1 am), or null with none. */
+export function bestHours(hourMs: number[]): number | null {
+  let best: number | null = null;
+  let bestMs = 0;
+  for (let h = 0; h < 24; h++) {
+    const ms = hourMs[h] + hourMs[(h + 1) % 24];
+    // On a tie, the pair whose first hour is the fuller one: focus from 2 to 3 pm reads 2–4 pm, not 1–3 pm.
+    if (ms > bestMs + 1 || (best !== null && ms > bestMs - 1 && hourMs[h] > hourMs[best] + 1)) { best = h; bestMs = ms; }
+  }
+  return best;
+}
+
+/** "2–4 pm", "11 am–1 pm": the two hours from `hour`. */
+export function twoHoursLabel(hour: number): string {
+  const end = (hour + 2) % 24;
+  const half = (h: number) => (h < 12 ? 'am' : 'pm');
+  const clock = (h: number) => h % 12 || 12;
+  return half(hour) === half(end) ? `${clock(hour)}–${clock(end)} ${half(end)}` : `${clock(hour)} ${half(hour)}–${clock(end)} ${half(end)}`;
 }
 
 export interface GoalShare { id: string | null; title: string; ms: number; share: number; /** The part from study quick tasks (Extra focus). */ extraMs: number }
@@ -177,11 +208,12 @@ export interface PeriodStats {
   daysAtBar: number;
   /** Days counted so far. */
   daysCounted: number;
-  longestRun: { days: number; start: string; end: string } | null;
   best: { date: string; ms: number } | null;
   sessions: number;
-  averageSittingMs: number;
-  longestSitting: { date: string; ms: number } | null;
+  /** Focus a day over the days counted, days without study included. */
+  averageDayMs: number;
+  /** The hour the best two hours begin, or null. */
+  bestHour: number | null;
   finished: number;
   slots: { id: TimeSlotId; ms: number; share: number }[];
   topSlot: TimeSlotId | null;
@@ -217,8 +249,8 @@ export function periodStats(
   const goalMs = new Map<string | null, number>();
   const extraMs = new Map<string | null, number>();
   const taskById = new Map(tasks.map((t) => [t.id, t]));
+  const hourMs = new Array<number>(24).fill(0);
   let sessions = 0;
-  let longestSitting: PeriodStats['longestSitting'] = null;
 
   for (const [taskId, list] of Object.entries(sessionHistory)) {
     for (const session of list) {
@@ -231,13 +263,15 @@ export function periodStats(
       }
       if (inside <= 0) continue;
       sessions++;
-      if (!longestSitting || inside > longestSitting.ms) longestSitting = { date: localISODate(new Date(session.startTime)), ms: inside };
       const task = taskById.get(session.taskId ?? taskId);
       const goal = rootGoalId(session, task, goals);
       goalMs.set(goal, (goalMs.get(goal) ?? 0) + inside);
       if (goal && extraGoalId(session, task, goals) === goal) extraMs.set(goal, (extraMs.get(goal) ?? 0) + inside);
-      for (const part of splitSessionBySlot(session)) {
-        if (inRange.has(part.date)) slotMs.set(part.slot, (slotMs.get(part.slot) ?? 0) + part.ms);
+      for (const part of splitSession(session, nextHourEdge)) {
+        if (!inRange.has(part.date)) continue;
+        hourMs[part.hour] += part.ms;
+        const slot = slotOf(part.hour);
+        slotMs.set(slot, (slotMs.get(slot) ?? 0) + part.ms);
       }
     }
   }
@@ -249,17 +283,6 @@ export function periodStats(
   const totalMs = byDay.reduce((sum, d) => sum + d.ms, 0);
   const counted = byDay.filter((d) => !d.future);
   const daysAtBar = counted.filter((d) => d.atBar).length;
-
-  let longestRun: PeriodStats['longestRun'] = null;
-  let runStart = '';
-  let run = 0;
-  for (const d of counted) {
-    if (d.atBar) {
-      if (run === 0) runStart = d.date;
-      run++;
-      if (!longestRun || run > longestRun.days) longestRun = { days: run, start: runStart, end: d.date };
-    } else run = 0;
-  }
 
   const best = counted.reduce<PeriodStats['best']>((top, d) => (d.ms > 0 && (!top || d.ms > top.ms) ? { date: d.date, ms: d.ms } : top), null);
 
@@ -305,11 +328,10 @@ export function periodStats(
     byDay,
     daysAtBar,
     daysCounted: counted.length,
-    longestRun,
     best,
     sessions,
-    averageSittingMs: sessions > 0 ? totalMs / sessions : 0,
-    longestSitting,
+    averageDayMs: counted.length > 0 ? totalMs / counted.length : 0,
+    bestHour: bestHours(hourMs),
     finished: finishedIds.size,
     slots,
     topSlot,
@@ -355,4 +377,11 @@ export function hm(ms: number): string {
   const m = minutes % 60;
   if (!h) return `${m}m`;
   return m ? `${h}h ${String(m).padStart(2, '0')}m` : `${h}h`;
+}
+
+/** The short form under a day of the month: "4:40", "3h", "50m". */
+export function hmShort(ms: number): string {
+  const minutes = Math.round(Math.max(0, ms) / 60_000);
+  const m = minutes % 60;
+  return minutes < 60 || !m ? hm(ms) : `${Math.floor(minutes / 60)}:${String(m).padStart(2, '0')}`;
 }
