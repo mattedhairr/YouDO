@@ -24,7 +24,8 @@ export default function CalendarDateDial({ value, today, onChange, monthOpen, on
       </button>
       <button type="button" onClick={() => onChange(today)} disabled={value === today}>Back to today</button>
     </div>
-    <div className="calendar-dial-row">
+    {/* no-swipe: a drag here changes the date, so it must never also swipe to another tab (tabSwipe.ts). */}
+    <div className="calendar-dial-row no-swipe">
       <button type="button" className="calendar-dial-arrow" aria-label="Previous day" onClick={() => select(-1)}><ChevronLeft size={17} /></button>
       <div className="calendar-dial-window" role="group" aria-label="Swipe or use arrow keys to change date" tabIndex={0}
         onKeyDown={(event) => {
