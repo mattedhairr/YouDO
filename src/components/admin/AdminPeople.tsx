@@ -12,6 +12,8 @@ import { HubAvatar } from '../hub/HubParts';
 import { useAvatarFacts } from './useAvatarFacts';
 import type { EmailStart } from './AdminEmail';
 import { LargeTitle, NumberStrip } from './AdminUI';
+import PhotoRemoveSheet from './PhotoRemoveSheet';
+import type { PhotoReason } from '../../lib/photoNotice';
 
 /** One tappable action row, like a contact card's (red for the ones that can't be taken back lightly). */
 function ActionRow({ icon: Icon, title, text, tone, disabled, onClick }: {
@@ -139,7 +141,7 @@ export function PersonPage({ id, role, selfId, onChanged, onDeleted, onEmail, on
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
   const [showEmail, setShowEmail] = useState(false);
-  const [confirm, setConfirm] = useState<'ban' | 'promote' | 'delete' | null>(null);
+  const [confirm, setConfirm] = useState<'ban' | 'promote' | 'delete' | 'photo' | null>(null);
   const [typed, setTyped] = useState('');
   const [fact, setFact] = useState<AvatarFact | undefined>();
   const loaded = useRef(onLoaded);
@@ -188,18 +190,18 @@ export function PersonPage({ id, role, selfId, onChanged, onDeleted, onEmail, on
     setConfirm(null); setBusy(false);
   };
 
-  const takeDownPhoto = async () => {
+  const takeDownPhoto = async (reason: PhotoReason, note: string | null) => {
     setBusy(true); setStatus('');
     try {
-      await removeProfilePhoto(person.id);
+      await removeProfilePhoto(person.id, reason, note);
       hapticWarn();
       setFact((current) => current && { ...current, avatarUrl: undefined });
-      setStatus('Photo removed. They are back to their emoji.');
+      setStatus('Photo removed. They are back to 🎓 and will see why on Today.');
       onChanged();
     } catch (caught) {
       setStatus(caught instanceof Error ? caught.message : 'Could not remove the photo.');
     }
-    setBusy(false);
+    setConfirm(null); setBusy(false);
   };
 
   const remove = async () => {
@@ -279,7 +281,11 @@ export function PersonPage({ id, role, selfId, onChanged, onDeleted, onEmail, on
                 ) : <ActionRow icon={Ban} tone="danger" disabled={busy} title="Ban…" onClick={() => setConfirm('ban')} />}
               </>
             )}
-            {photo && <ActionRow icon={ImageOff} disabled={busy} title="Remove photo" text="Back to their emoji" onClick={() => void takeDownPhoto()} />}
+            {photo && <ActionRow icon={ImageOff} disabled={busy} title="Remove photo…" text="Back to 🎓 · they’re told why" onClick={() => setConfirm('photo')} />}
+            {confirm === 'photo' && (
+              <PhotoRemoveSheet name={personLabel(person)} busy={busy} onCancel={() => setConfirm(null)}
+                onRemove={(reason, note) => void takeDownPhoto(reason, note)} />
+            )}
           </div>
           <p className="yd-note">Muted people can read but not post. Their own plans and focus stay untouched.</p>
         </section>

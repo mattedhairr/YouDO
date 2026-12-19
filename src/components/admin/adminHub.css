@@ -575,3 +575,18 @@ html.dark .ah-seg button[aria-pressed='true'] { background: color-mix(in srgb, v
 .ah-quiet-actions { display: flex; padding: 10px 14px 12px; }
 .ah-quiet-actions .ah-btn { flex: 1; justify-content: center; }
 .ah-alert-buttons .ah-alert-danger { color: var(--error); }
+
+/* Remove photo: pick a reason first (PhotoRemoveSheet.tsx). */
+.ah-photo-sheet { padding: 0 18px max(20px, env(safe-area-inset-bottom, 0px)); }
+.ah-photo-sheet h2 { margin: 14px 0 4px; color: var(--text-primary); font-size: 20px; font-weight: 750; }
+.ah-photo-lead { margin: 0 0 12px; color: var(--text-secondary); font-size: 13px; line-height: 1.45; }
+.ah-photo-reasons { display: flex; flex-direction: column; gap: 7px; }
+.ah-photo-reasons button { display: flex; align-items: center; justify-content: space-between; min-height: 46px; padding: 0 14px; border: 1px solid transparent; border-radius: 14px; background: var(--bg-fill); color: var(--text-primary); font-size: 14.5px; text-align: left; }
+.ah-photo-reasons button span { width: 20px; height: 20px; flex: none; border: 2px solid var(--text-muted); border-radius: 50%; }
+.ah-photo-reasons button.is-on { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 10%, var(--bg-fill)); }
+.ah-photo-reasons button.is-on span { border: 6px solid var(--primary); }
+.ah-photo-note { position: relative; display: block; margin: 10px 0 12px; }
+.ah-photo-note input { width: 100%; min-height: 44px; padding: 0 14px; border: 1px solid var(--border-subtle); border-radius: 14px; background: transparent; color: var(--text-primary); font-size: 14px; }
+.ah-photo-note small { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted); font-size: 11px; }
+.ah-photo-go { display: flex; width: 100%; min-height: 48px; align-items: center; justify-content: center; }
+.ah-photo-cancel { display: block; width: 100%; min-height: 44px; margin-top: 4px; color: var(--text-secondary); font-size: 14px; font-weight: 600; }
