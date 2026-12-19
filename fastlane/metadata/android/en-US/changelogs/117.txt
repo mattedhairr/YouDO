@@ -1,0 +1,1 @@
+On newer Android phones, New Quick Task and New Goal no longer jump up and down while you type, and the app no longer lags with the keyboard open. If the team removes your profile photo, Today now tells you why, with a button to choose another.

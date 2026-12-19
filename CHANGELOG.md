@@ -17,6 +17,14 @@ Guidance: keep 3–6 short, user-facing bullets. Group related small fixes under
 
 ---
 
+## [v9.9.2] - 2026-12-19 - A Steady Keyboard
+
+- **A steady keyboard** — On newer Android phones, New Quick Task and New Goal no longer jump up and down while you type, and the app no longer lags with the keyboard open.
+- **Know why your photo was removed** — If the team removes your profile photo, Today now tells you why, with a button to choose another.
+- **Android APK** — versionName **9.9.2**, versionCode **117**. Installs over v9.9.1 (116).
+
+---
+
 ## [v9.9.1] - 2026-12-13 - Your Month in Rings
 
 - **Your month in rings** — In Calendar's Month, each day is a ring that fills towards your daily bar, with the time you studied under it. A solid ring means you reached it.
