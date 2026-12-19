@@ -65,6 +65,7 @@ const GoalDestinationSheet = lazy(() => import('./components/GoalDestinationShee
 const RemindersGroup = lazy(() => import('./components/RemindersGroup'));
 const ExamToday = lazy(() => import('./components/ExamToday'));
 const EmailLandingCard = lazy(() => import('./components/EmailLandingCard'));
+const PhotoNoticeCard = lazy(() => import('./components/PhotoNoticeCard'));
 const BlueprintStudio = lazy(() => import('./components/BlueprintStudio'));
 const StepSliceSheet = lazy(() => import('./components/StepSliceSheet'));
 const CalendarView = lazy(() => import('./components/CalendarView'));
@@ -231,6 +232,8 @@ function AppInner() {
   const [settingsTab, setSettingsTab] = useState<'about' | undefined>(undefined);
   /** A page Settings opens on (the guide's Show me). */
   const [settingsPage, setSettingsPage] = useState<SettingsSubPage | undefined>(undefined);
+  /** Settings opens straight on Edit Profile ("Choose another" after a photo was removed). */
+  const [settingsEditProfile, setSettingsEditProfile] = useState(false);
   const [goalSheetOpen, setGoalSheetOpen] = useState(false);
   const [blueprintStudioOpen, setBlueprintStudioOpen] = useState(false);
   const [blueprintUndo, setBlueprintUndo] = useState<{ token: string; title: string } | null>(null);
@@ -733,6 +736,7 @@ function AppInner() {
     setSettingsFocus(null);
     setSettingsTab(undefined);
     setSettingsPage(undefined);
+    setSettingsEditProfile(false);
     if (window.history.state?.modal) window.history.back();
   }, []);
 
@@ -1580,6 +1584,7 @@ function AppInner() {
                   <p className="text-[12px] text-content-secondary px-1">{cloudHint}</p>
                 )}
                 {goals.some((g) => g.exam && !g.exam.outcome) && <Suspense fallback={null}><ExamToday onNewGoal={() => openAddGoal(null)} onShown={examShown} /></Suspense>}
+                {activityUser && <Suspense fallback={null}><PhotoNoticeCard onChooseAnother={() => { setSettingsEditProfile(true); openGuideAction('settings-account'); }} /></Suspense>}
                 {activityUser && <Suspense fallback={null}><EmailLandingCard folded={noticeFolded('email', shownNotices)} onShown={emailShown} /></Suspense>}
                 {revive && streakFolded && (
                   <button type="button" onClick={openReviveBacklog} className={`w-full text-left bg-surface rounded-[16px] pl-3.5 pr-3 py-[11px] flex items-center gap-2.5 ${legacyStyle ? 'border border-subtle' : 'shadow-card'}`}>
@@ -2108,6 +2113,7 @@ function AppInner() {
             focusSection={settingsFocus ?? undefined}
             initialTab={settingsTab}
             initialPage={settingsPage}
+            editProfile={settingsEditProfile}
             streakBarHours={streakMeta.barHours}
             onStreakBarHoursChange={setStreakBarHours}
             briefingStreak={{ current: streakStatus.current, best: streakStatus.best }}

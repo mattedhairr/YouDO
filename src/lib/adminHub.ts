@@ -1,4 +1,5 @@
 import { supabase, supabaseAnonKey, supabaseUrl } from './supabase';
+import type { PhotoReason } from './photoNotice';
 
 /**
  * The Admin Hub's people, staff, growth and cleanup (supabase/admin_hub.sql).
@@ -273,9 +274,11 @@ export async function setStaff(id: string, action: StaffAction): Promise<AdminPe
   return person;
 }
 
-/** Takes down someone's photo: they go back to the 🎓 emoji (supabase/profile_photos.sql). Never the owner's. */
-export async function removeProfilePhoto(id: string): Promise<void> {
-  const { error } = await supabase.rpc('admin_remove_profile_photo', { target: id });
+/** Takes down someone's photo: they go back to the 🎓 emoji and are told why (supabase/profile_photos.sql). Never the owner's. */
+export async function removeProfilePhoto(id: string, reason?: PhotoReason, note?: string | null): Promise<void> {
+  let { error } = await supabase.rpc('admin_remove_profile_photo', reason ? { target: id, reason, note: note ?? null } : { target: id });
+  // An older server has only the one-argument version: remove the photo without the reason.
+  if (reason && error?.message?.includes('Could not find the function')) ({ error } = await supabase.rpc('admin_remove_profile_photo', { target: id }));
   if (error) throw new Error(error.message?.includes('Could not find the function') ? 'Removing photos needs a server update first (profile_photos.sql).' : error.message || 'Could not remove the photo.');
 }
 

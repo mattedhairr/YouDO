@@ -146,6 +146,8 @@ interface Props {
   initialTab?: SettingsTab;
   /** Open straight on one page (the guide's Show me). */
   initialPage?: SettingsSubPage;
+  /** Open with Edit Profile already open ("Choose another" after a photo was removed). */
+  editProfile?: boolean;
   streakBarHours: number;
   onStreakBarHoursChange: (hours: number) => void;
   /** The current and best streak, so the briefing preview matches the real one. */
@@ -191,6 +193,7 @@ export default function SettingsSheet({
   focusSection,
   initialTab,
   initialPage: startPage,
+  editProfile: startEditProfile = false,
   streakBarHours,
   onStreakBarHoursChange,
   briefingStreak,
@@ -399,6 +402,26 @@ export default function SettingsSheet({
       setPage(startPage ?? initialPage(undefined, initialTab));
     }
   }, [open, initialTab, startPage]);
+
+  /** Opens Edit Profile with the account's current details (also straight away, from "Choose another" on Today). */
+  const beginEditProfile = async () => {
+    if (!user) return;
+    setEditName(user.user_metadata?.full_name || '');
+    setEditAvatar(user.user_metadata?.avatar_url || '🎓');
+    setEditProfileOpen(true);
+    setRestoreOpen(false);
+    setSecurityOpen(false);
+    setProfileLoading(true);
+    const profile = await fetchProfile(user.id);
+    setAccountProfile(profile);
+    setEditUsername(profile?.username || '');
+    setEditBio(profile?.bio || '');
+    setEditStatsPrivate(profile?.stats_private || false);
+    setProfileLoading(false);
+  };
+  useEffect(() => {
+    if (open && startEditProfile) void beginEditProfile();
+  }, [open, startEditProfile]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!open || !user || !restoreOpen) return;
@@ -1181,24 +1204,7 @@ export default function SettingsSheet({
                       type="button"
                       onClick={async () => {
                         if (!editProfileOpen) {
-                          setEditName(user.user_metadata?.full_name || '');
-                          setEditAvatar(user.user_metadata?.avatar_url || '🎓');
-                          setEditProfileOpen(true);
-                          setRestoreOpen(false);
-                          setSecurityOpen(false);
-                          setProfileLoading(true);
-                          const profile = await fetchProfile(user.id);
-                          setAccountProfile(profile);
-                          if (profile) {
-                            setEditUsername(profile.username || '');
-                            setEditBio(profile.bio || '');
-                            setEditStatsPrivate(profile.stats_private || false);
-                          } else {
-                            setEditUsername('');
-                            setEditBio('');
-                            setEditStatsPrivate(false);
-                          }
-                          setProfileLoading(false);
+                          await beginEditProfile();
                         } else {
                           setEditProfileOpen(false);
                         }

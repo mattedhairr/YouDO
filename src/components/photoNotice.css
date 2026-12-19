@@ -1,0 +1,21 @@
+/* "Your profile photo was removed" on Today (PhotoNoticeCard.tsx). Colours follow the accent. */
+.photo-notice {
+  position: relative;
+  padding: 14px 14px 14px 16px;
+  border-radius: 16px;
+  background:
+    radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--primary) 12%, transparent), transparent 60%),
+    var(--bg-surface);
+  box-shadow: var(--shadow-card);
+  border: 0.5px solid color-mix(in srgb, var(--primary) 22%, transparent);
+}
+.photo-notice-x { position: absolute; top: 8px; right: 8px; display: grid; width: 32px; height: 32px; place-items: center; border-radius: 50%; color: var(--text-muted); }
+.photo-notice-eb { margin: 0; color: var(--primary); font-size: 10.5px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; }
+.photo-notice h3 { margin: 6px 36px 4px 0; color: var(--text-primary); font-size: 16px; font-weight: 750; }
+.photo-notice > p:not(.photo-notice-eb) { margin: 0; color: var(--text-secondary); font-size: 13px; line-height: 1.45; }
+.photo-notice-why { margin-top: 10px; padding: 9px 12px; border-radius: 12px; background: color-mix(in srgb, var(--text-primary) 5%, transparent); color: var(--text-primary); font-size: 13px; line-height: 1.4; }
+.photo-notice-why small { display: block; margin-bottom: 2px; color: var(--text-muted); font-size: 11px; }
+.photo-notice-why span { display: block; }
+.photo-notice-actions { display: flex; gap: 8px; margin-top: 12px; }
+.photo-notice-actions button { flex: 1; min-height: 40px; border-radius: 12px; background: color-mix(in srgb, var(--text-primary) 7%, transparent); color: var(--text-secondary); font-size: 13.5px; font-weight: 700; }
+.photo-notice-actions button.is-primary { background: var(--primary); color: var(--on-primary); }

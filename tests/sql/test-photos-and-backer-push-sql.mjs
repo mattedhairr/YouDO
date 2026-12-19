@@ -96,6 +96,31 @@ try {
   await db.exec('reset role');
   check((await one('select avatar_url from public.profiles where id=$1', [id(2)])) === '🦉', 'an emoji is left alone');
 
+  // ---- Telling the person why ----
+  check(Number(await one('select count(*) from public.photo_removal_notices where user_id=$1', [id(2)])) === 0, 'no notice when there was no photo to remove');
+  check(Number(await one('select count(*) from public.photo_removal_notices where user_id=$1 and reason is null', [id(4)])) === 1, 'a removal without a reason (an older app) still tells the person');
+  await as(4);
+  check((await one('select public.my_photo_notice()')).reason === null, 'and they can read it');
+  await db.query('select public.dismiss_photo_notice()');
+  check((await one('select public.my_photo_notice()')) === null, 'closing the card removes it');
+  await fails('select * from public.photo_removal_notices', [], 'nobody reads the notices directly');
+  await db.exec('reset role');
+  await db.query("update public.profiles set avatar_url='https://example.test/a.webp' where id=$1", [id(4)]);
+  await as(2);
+  await fails("select public.admin_remove_profile_photo($1, 'rude')", [id(4)], 'an unknown reason is refused');
+  await fails("select public.admin_remove_profile_photo($1, 'other', $2)", [id(4), 'x'.repeat(81)], 'a note over 80 characters is refused');
+  await db.query("select public.admin_remove_profile_photo($1, 'contact', '  Remove the phone number.  ')", [id(4)]);
+  await as(4);
+  const notice = await one('select public.my_photo_notice()');
+  check(notice.reason === 'contact' && notice.note === 'Remove the phone number.', 'the person sees the reason and the note, trimmed');
+  await as(3);
+  check((await one('select public.my_photo_notice()'))?.reason === null, 'someone else sees only their own notice (Meera\'s, from the owner, without a reason)');
+  await db.exec('reset role');
+  check(Number(await one("select count(*) from public.community_audit_log where action='photo.removed' and reason='contact: Remove the phone number.'")) === 1, 'the log keeps the reason');
+  await as(0);
+  await fails('select public.my_photo_notice()', [], 'signed out, there is no notice to read');
+  await db.exec('reset role');
+
   // ---- Backer claim push ----
   check((await one("select column_default from information_schema.columns where table_name='push_preferences' and column_name='admin_backers'")) === 'true', 'the switch is on by default');
   check((await one("select private.backer_amount(50, 'INR')")) === '₹50', '₹50');
