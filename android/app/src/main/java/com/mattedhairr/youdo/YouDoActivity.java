@@ -54,6 +54,19 @@ public class YouDoActivity extends BridgeActivity {
     private boolean keyboardShown;
 
     /**
+     * The keyboard state the padding was last measured for (shown, and where
+     * the visible frame ends above the keyboard), and how many times it was changed
+     * for it. On WebView 161 the page's own resize lags behind ours, so measuring
+     * after every layout chased it: the padding flipped between two values
+     * without end and the page jumped up and down (reported by a user, Android
+     * 17). Now each keyboard state gets at most two changes: the first, and one
+     * correction once the window has resized.
+     */
+    private String paddedFor = "";
+    private int padChanges;
+    private static final int MAX_PAD_CHANGES = 2;
+
+    /**
      * The window's padding for the bars (left, top, right, bottom), on WebViews
      * older than 140 only: they cannot draw under the bars, so the window keeps
      * clear of them, as SystemBars does there. Zero on newer ones.
@@ -104,9 +117,15 @@ public class YouDoActivity extends BridgeActivity {
      */
     private void padForKeyboard(View view) {
         int bottom = barsPadding.bottom;
+        Rect visible = new Rect();
+        view.getWindowVisibleDisplayFrame(visible);
+        // Not the window's height: if Android resizes it back and forth, that must not reset the count.
+        String state = keyboardShown + ":" + visible.bottom;
+        if (!state.equals(paddedFor)) {
+            paddedFor = state;
+            padChanges = 0;
+        }
         if (keyboardShown) {
-            Rect visible = new Rect();
-            view.getWindowVisibleDisplayFrame(visible);
             int[] at = new int[2];
             View page = getBridge() == null ? null : getBridge().getWebView();
             if (page != null && page.isLaidOut() && page.getHeight() > 0) {
@@ -117,10 +136,14 @@ public class YouDoActivity extends BridgeActivity {
                 bottom = Math.max(0, at[1] + view.getHeight() - visible.bottom);
             }
         }
-        if (view.getPaddingLeft() != barsPadding.left || view.getPaddingTop() != barsPadding.top
-            || view.getPaddingRight() != barsPadding.right || view.getPaddingBottom() != bottom) {
-            view.setPadding(barsPadding.left, barsPadding.top, barsPadding.right, bottom);
-        }
+        boolean sides = view.getPaddingLeft() != barsPadding.left || view.getPaddingTop() != barsPadding.top
+            || view.getPaddingRight() != barsPadding.right;
+        // A pixel or two off is left as it is, so rounding can't start a loop either.
+        boolean bottomOff = Math.abs(view.getPaddingBottom() - bottom) > 2;
+        if (!sides && !bottomOff) return;
+        if (!sides && padChanges >= MAX_PAD_CHANGES) return;
+        padChanges++;
+        view.setPadding(barsPadding.left, barsPadding.top, barsPadding.right, bottomOff ? bottom : view.getPaddingBottom());
     }
 
     private int webViewMajorVersion() {

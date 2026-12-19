@@ -6,9 +6,13 @@ Last updated **2026-12-13**, just after releasing **v9.9.1** (versionCode 116, "
 
 ## The next release (on `fixes`)
 
-Nothing yet.
+**The page no longer jumps with the keyboard open** (reported by a user, Ben, on Telegram with a video: Android 17, WebView 161; New Quick Task and New Goal jumped up and down while typing and the whole app lagged, with every keyboard). Since v9.5.1 the keyboard padding was measured again after every layout (`padForKeyboard` in `YouDoActivity.java`); on WebView 140+ the page's own resize lags behind it, so the padding flipped between two values without end. Now each keyboard state (shown, and where the visible frame ends) gets at most two padding changes, the first and one correction once the window has resized, and a difference of 2 px or less is left alone. The owner's phone had WebView 134, which never takes this path. Java only: CI is its first compile. **Phone check:** with Android System WebView 140 or newer, open New Quick Task and New Goal and type: the sheet stays still above the keyboard; close the keyboard: full height again; on WebView 134 nothing changes (v9.5.1's fix stays).
 
 Set aside by the owner: poll results on the Admin Hub's broadcast row (`docs/mocks/poll-glance.png`, local), the broadcast preview, a tick from the task card with Undo for deletes, a helpful empty Today.
+
+After GATE (the owner, 2026-12-17): **tell people why their photo was removed.** Today Admin Hub → a person's card → Remove photo acts on the first tap and tells them nothing. Wanted: pick a reason first, then they see a card on Today ("Your photo was removed", the reason, Choose another) until they close it. Needs a mock, a small server change (`admin_remove_profile_photo` in `supabase/profile_photos.sql`) and a release. With it, the button's "Back to their emoji" becomes "Back to 🎓", as the old emoji isn't kept (`AdminPeople.tsx`, also its "Photo removed" line).
+
+After GATE (the owner, 2026-12-16): a desktop view of the website that switches by window width (side menu, wider pages; phones unchanged), which also serves as the Windows app through "Install app"; a separate `.exe` only if the website can't do something needed.
 
 ## v9.9.1 (versionCode 116, "Your Month in Rings"): what it contains
 
