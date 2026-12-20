@@ -364,5 +364,60 @@ html.yd-desk .cal-desk-sessions-h { padding: 0 2px 10px; }
 @media (max-width: 1279px) {
   html.yd-desk .calendar-workspace.is-day { grid-template-columns: 340px minmax(0, 1fr); column-gap: 20px; }
 }
-/* Week and Month read best at a column's width, not stretched across the window. */
-html.yd-desk .calendar-workspace:not(.is-day) { max-width: 820px; margin-inline: auto; }
+
+/* ---- Calendar's Week and Month as a dashboard: the total and three numbers on top, the chart and
+   when you focus side by side, where it went across the bottom (PeriodStats.tsx) ---- */
+html.yd-desk .ps-page .ps-top { justify-content: flex-start; gap: 8px; padding: 6px 2px 4px; }
+html.yd-desk .ps-page .ps-title { flex: 0 1 auto; order: -1; margin-right: 10px; text-align: left; }
+html.yd-desk .ps-page .ps-title b { font-size: 22px; }
+html.yd-desk .ps-page > div { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 14px; align-items: stretch; }
+html.yd-desk .ps-page > div > * { margin: 0; }
+html.yd-desk .ps-page .ps-empty { grid-column: 1 / -1; }
+html.yd-desk .ps-page .ps-hero {
+  grid-column: 1 / 6; grid-row: 1; display: flex; flex-direction: column; justify-content: center; align-items: flex-start;
+  padding: 18px 22px; border: 1px solid var(--border-subtle); border-radius: 20px; background: var(--bg-surface); box-shadow: var(--shadow-card); text-align: left;
+}
+html.yd-desk .ps-page .ps-hero:only-child { grid-column: 1 / -1; }
+html.yd-desk .ps-page .ps-hero b { font-size: 54px; }
+html.yd-desk .ps-page .ps-hero span { font-size: 13px; }
+html.yd-desk .ps-page .ps-sec.ps-trio { grid-column: 6 / 13; grid-row: 1; gap: 14px; padding: 0; border: 0; background: none; box-shadow: none; }
+html.yd-desk .ps-page .ps-trio > div {
+  display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 18px 20px; text-align: left;
+  border: 1px solid var(--border-subtle); border-radius: 20px; background: var(--bg-surface); box-shadow: var(--shadow-card);
+}
+html.yd-desk .ps-page .ps-trio b { font-size: 26px; font-weight: 750; letter-spacing: -0.02em; line-height: 1.1; }
+html.yd-desk .ps-page .ps-trio span { font-size: 12.5px; color: var(--text-secondary); }
+html.yd-desk .ps-page .ps-sec { padding: 18px 20px; }
+html.yd-desk .ps-page .ps-sec h3 { margin-bottom: 14px; font-size: 11px; }
+html.yd-desk .ps-page .ps-k-chart { grid-column: 1 / 8; grid-row: 2; }
+html.yd-desk .ps-page .ps-k-when { grid-column: 8 / 13; grid-row: 2; }
+html.yd-desk .ps-page .ps-k-where { grid-column: 1 / 13; }
+html.yd-desk .ps-page.is-month .ps-k-chart { grid-row: 2 / span 2; }
+html.yd-desk .ps-page.is-month .ps-k-weeks { grid-column: 8 / 13; grid-row: 3; }
+html.yd-desk .ps-page .ps-days { --ps-scale: 2.6; height: 250px; gap: 14px; }
+html.yd-desk .ps-page .ps-day u { font-size: 11.5px; }
+html.yd-desk .ps-page .ps-day em { font-size: 12px; }
+html.yd-desk .ps-page .ps-k-when .ps-cols { flex-direction: column; align-items: stretch; gap: 14px; height: auto; padding-top: 2px; }
+html.yd-desk .ps-page .ps-k-when .ps-col {
+  display: grid; grid-template-columns: 92px minmax(0, 1fr) 44px; grid-template-rows: auto auto; align-items: center; column-gap: 12px; height: auto;
+}
+html.yd-desk .ps-page .ps-k-when .ps-col em { grid-column: 1; grid-row: 1; margin: 0; font-size: 13.5px; font-weight: 600; color: var(--text-primary); }
+html.yd-desk .ps-page .ps-k-when .ps-col span { grid-column: 1; grid-row: 2; margin: 0; font-size: 11.5px; }
+html.yd-desk .ps-page .ps-k-when .ps-col i {
+  grid-column: 2; grid-row: 1 / 3; justify-self: start; width: max(4px, calc(var(--share, 0) * 100%)); height: 12px !important; border-radius: 6px;
+}
+html.yd-desk .ps-page .ps-k-when .ps-col u { grid-column: 3; grid-row: 1 / 3; margin: 0; font-size: 13px; text-align: right; }
+html.yd-desk .ps-page .ps-month { gap: 10px 8px; }
+html.yd-desk .ps-page .ps-mday > span { max-width: 58px; }
+html.yd-desk .ps-page .ps-mday b { font-size: 15px; }
+html.yd-desk .ps-page .ps-mday small { font-size: 11.5px; }
+html.yd-desk .ps-page .ps-k-weeks .ps-cols { --ps-scale: 1.9; height: 210px; }
+html.yd-desk .ps-page .ps-k-where .ps-stack { height: 20px; }
+html.yd-desk .ps-page .ps-k-where .ps-leg { display: grid; grid-template-columns: 1fr 1fr; column-gap: 40px; align-items: start; }
+html.yd-desk .ps-page .ps-k-where .ps-leg section + section { border-top: 0; }
+html.yd-desk .ps-page .ps-k-where .ps-goal { padding: 9px 0; font-size: 14px; border-bottom: 1px solid var(--border-subtle); }
+html.yd-desk .ps-page .ps-day:hover:not(:disabled) i, html.yd-desk .ps-page .ps-mday:hover:not(:disabled) > span { filter: brightness(1.15); }
+@media (max-width: 1279px) {
+  html.yd-desk .ps-page .ps-hero b { font-size: 44px; }
+  html.yd-desk .ps-page .ps-trio b { font-size: 21px; }
+}
