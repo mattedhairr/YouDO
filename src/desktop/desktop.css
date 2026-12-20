@@ -344,3 +344,25 @@ html.yd-desk .app-frame { overflow-x: clip; }
 /* Customize never runs off a short window: it scrolls inside instead. */
 .desk-custom { max-height: calc(100vh - 260px); overflow-y: auto; overscroll-behavior: contain; }
 .desk-opt { padding: 6px 8px; }
+
+/* ---- Calendar's Day: the date and the day on the left, its tasks on the right ---- */
+html.yd-desk .calendar-workspace.is-day {
+  display: grid;
+  grid-template-columns: 390px minmax(0, 1fr);
+  grid-template-areas: 'modes right' 'left right';
+  grid-template-rows: auto 1fr;
+  column-gap: 24px;
+  row-gap: 8px;
+  align-items: start;
+}
+html.yd-desk .calendar-workspace.is-day > .cal-modes { grid-area: modes; }
+html.yd-desk .calendar-workspace.is-day > .cal-col-left { grid-area: left; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+html.yd-desk .calendar-workspace.is-day > .cal-col-right { grid-area: right; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+html.yd-desk .calendar-workspace.is-day > .cal-col-right > .cal-heading { min-height: 44px; padding-top: 0; }
+html.yd-desk .cal-desk-only { display: block; }
+html.yd-desk .cal-desk-sessions-h { padding: 0 2px 10px; }
+@media (max-width: 1279px) {
+  html.yd-desk .calendar-workspace.is-day { grid-template-columns: 340px minmax(0, 1fr); column-gap: 20px; }
+}
+/* Week and Month read best at a column's width, not stretched across the window. */
+html.yd-desk .calendar-workspace:not(.is-day) { max-width: 820px; margin-inline: auto; }

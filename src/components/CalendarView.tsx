@@ -197,7 +197,7 @@ export default function CalendarView({ tasks, onAddTask, onJumpToGoal }: Props) 
   }
 
   return (
-    <div className="calendar-workspace">
+    <div className={`calendar-workspace ${mode === 'day' ? 'is-day' : ''}`}>
       <div className="cal-modes" role="tablist" aria-label="Calendar">
         {MODES.map((m) => (
           <button key={m.id} type="button" role="tab" aria-selected={m.id === mode} className={m.id === mode ? 'is-on' : ''} onClick={() => showMode(m.id)}>{m.label}</button>
@@ -207,6 +207,8 @@ export default function CalendarView({ tasks, onAddTask, onJumpToGoal }: Props) 
         <PeriodReview kind={mode} anchor={anchor} onAnchor={setAnchor} onOpenDay={openDay} sessionHistory={sessionHistory} tasks={tasks} goals={goals} barHours={barHours} today={todayStr} />
       )}
       {mode === 'day' && <>
+      {/* Two columns on a computer (desktop.css): the date and the day on the left, its tasks on the right. Phones ignore these wrappers. */}
+      <div className="cal-col cal-col-left">
       <CalendarDateDial value={shownDate} today={todayStr} onChange={selectDay} monthOpen={calendarOpen} onToggleMonth={() => { hapticTick(); setCalendarOpen((open) => !open); }} />
       {calendarOpen && <div id="calendar-month-grid" className="calendar-month-panel">
       {/* Month navigation */}
@@ -281,12 +283,22 @@ export default function CalendarView({ tasks, onAddTask, onJumpToGoal }: Props) 
           {daySessions.length > 0 && <DayRing key={shownDate} sessions={daySessions} date={shownDate} tasks={tasks} goals={goals} total={dayTotal} count={dayCount} bar={dayBar} />}
         </section>
       )}
+      {/* Only on a computer, where there is room beside the tasks: the day's sessions, as in Full stats. */}
+      {daySessions.length > 0 && (
+        <section className="cal-card cal-desk-only" aria-label="Sessions">
+          <div className="cal-heading cal-desk-sessions-h"><h3>Sessions</h3><span>{daySessions.length}</span></div>
+          <DaySessions sessions={daySessions} date={shownDate} tasks={tasks} goals={goals} onJumpToGoal={onJumpToGoal} />
+        </section>
+      )}
+      </div>
+      <div className="cal-col cal-col-right">
       <div className="cal-heading">
         <h3>Tasks</h3>
         {selectedTasks.length > 0 && <span>{selectedDone} of {selectedTasks.length} done</span>}
       </div>
       <DayTaskList key={shownDate} tasks={selectedTasks} date={shownDate} today={todayStr} goals={goals} sessionHistory={sessionHistory} onJumpToGoal={onJumpToGoal} />
       <button type="button" className="cal-add" onClick={() => onAddTask(shownDate)}><Plus size={15} /> Add a task for {shownDate === todayStr ? 'today' : dayMonth(shownDate)}</button>
+      </div>
       </>}
 
       {/* ── Daily Focus Stats & Efficiency Modal ── */}
