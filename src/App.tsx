@@ -2184,7 +2184,7 @@ function AppInner() {
       )}
       {adminHubOpen && activityUser && (
         <Suspense fallback={null}>
-          <AdminHubSheet userId={activityUser.id} onClose={closeAdminHub} />
+          <AdminHubSheet userId={activityUser.id} onClose={closeAdminHub} desk={desk} />
         </Suspense>
       )}
 

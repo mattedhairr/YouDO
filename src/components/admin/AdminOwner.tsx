@@ -42,10 +42,11 @@ export function GrowthPage({ growth }: { growth: GrowthReport }) {
   const steps = growthFunnel(growth);
   const drop = biggestDrop(steps);
   return (
-    <div className="ah-page">
+    <div className="ah-page ah-growth">
       <LargeTitle title="Growth" subtitle={opensSince ? `India time · counting since ${shortDay(opensSince)}` : 'India time · counting starts with v9'} />
-      <GrowthCard growth={growth} />
+      <div className="ah-growth-main"><GrowthCard growth={growth} /></div>
 
+      <div className="ah-growth-side">
       <section className="yd-section mt-5">
         <h3 className="yd-heading">From sign-up to habit</h3>
         <div className="yd-card">
@@ -74,6 +75,7 @@ export function GrowthPage({ growth }: { growth: GrowthReport }) {
         </div>
         <p className="yd-note">From GitHub: the website, in-app updates and Orion Store. APKs posted in Telegram aren’t counted. Each update counts again.</p>
       </section>
+      </div>
     </div>
   );
 }

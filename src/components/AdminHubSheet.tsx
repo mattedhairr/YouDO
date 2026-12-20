@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Crown, Home, Inbox, Loader2, RefreshCw, Sparkles, Users, type LucideIcon } from 'lucide-react';
+import { ChevronLeft, Crown, Home, Inbox, Loader2, RefreshCw, Sparkles, Users, type LucideIcon } from 'lucide-react';
 import Overlay from './Overlay';
 import { HubNavBar } from './hub/HubParts';
 import AdminBackersReviewModal from './AdminBackersReviewModal';
@@ -47,8 +47,16 @@ const TAB_TITLES: Record<Tab, string> = { home: 'Today', queue: 'Inbox', people:
  * Five tabs; the Owner tab and the owner-only parts show only for the owner,
  * and the server refuses them to anyone else (supabase/admin_hub.sql).
  */
-export default function AdminHubSheet({ userId, onClose }: { userId: string; onClose: () => void }) {
+export default function AdminHubSheet({ userId, onClose, desk = false }: {
+  userId: string;
+  onClose: () => void;
+  /** The computer layout: a side menu, and Today and People with a second column. */
+  desk?: boolean;
+}) {
   const { data, error, refreshing, refresh } = useAdminHubData(userId);
+  // On a computer: the card beside People, and what beside Today shows (the first thing waiting unless chosen).
+  const [deskPerson, setDeskPerson] = useState<string | null>(null);
+  const [deskSide, setDeskSide] = useState<{ kind: 'queue'; filter: QueueFilter } | { kind: 'stories' } | null>(null);
   const [tab, setTab] = useState<Tab>('home');
   // Pages open on top of each other, so Back goes one level up (Backers → a card → back to Backers).
   const [pages, setPages] = useState<Page[]>([]);
@@ -84,7 +92,7 @@ export default function AdminHubSheet({ userId, onClose }: { userId: string; onC
 
   if (!data) {
     return (
-      <Overlay open onClose={onClose} align="full" screen>
+      <Overlay open onClose={onClose} align="full" screen fullWidth={desk ? 'bleed' : undefined}>
         <div role="status" className="app-frame mx-auto flex h-full w-full max-w-md items-center justify-center gap-2 bg-base text-[12px] text-content-muted">
           {error ? <span className="px-6 text-center">{error}</span> : <><Loader2 size={16} className="animate-spin text-primary" /> Opening Admin Hub…</>}
         </div>
@@ -103,12 +111,26 @@ export default function AdminHubSheet({ userId, onClose }: { userId: string; onC
   const openEmail = (start?: EmailStart) => openPage({ kind: 'email', start, key: Date.now() });
   const backTo = inner?.label ?? (pages.length > 1 ? pageLabel(pages[pages.length - 2]) : page ? TAB_TITLES[tab] : undefined);
   // A card names its person once loaded, so a page opened from it can say "‹ Anjali".
+  // Today's second column on a computer: what was chosen, else the first thing waiting.
+  const side = deskSide ?? (counts.stories > 0 ? { kind: 'stories' as const }
+    : counts.all > 0 ? { kind: 'queue' as const, filter: (['reports', 'hashtags', 'appeals', 'backers'] as QueueFilter[]).find((key) => counts[key as keyof typeof counts] > 0) ?? 'all' }
+    : null);
+  const deskToday = desk && !page && tab === 'home';
+  const deskPeople = desk && !page && tab === 'people';
+  const home = role ? (
+    <AdminHome data={data} onQueue={(filter) => { if (desk) setDeskSide({ kind: 'queue', filter }); else { setQueueFilter(filter); setTab('queue'); } }}
+      onStories={() => (desk ? setDeskSide({ kind: 'stories' }) : openPage({ kind: 'community', page: 'stories' }))}
+      onBroadcast={() => (can(role, 'broadcast') ? openPage({ kind: 'community', page: 'broadcast' }) : setTab('community'))}
+      onOwner={(next) => { setTab('owner'); if (next) openPage({ kind: 'owner', page: next }); }} />
+  ) : null;
   const namePerson = (id: string, label: string) => setPages((list) => list.map((item) => (
     item.kind === 'person' && item.id === id && item.label !== label ? { ...item, label } : item)));
 
   return (
-    <Overlay open onClose={goBack} align="full" screen>
-      <div className="community-shell hub ah-apple app-frame mx-auto flex h-full w-full max-w-md flex-col overflow-hidden border-x border-subtle bg-base">
+    <Overlay open onClose={goBack} align="full" screen fullWidth={desk ? 'bleed' : undefined}>
+      <div className={desk
+        ? `community-shell hub ah-apple ah-desk flex h-full w-full overflow-hidden bg-base${!page && !inner ? ' is-top' : ''}`
+        : 'community-shell hub ah-apple app-frame mx-auto flex h-full w-full max-w-md flex-col overflow-hidden border-x border-subtle bg-base'}>
         <HubNavBar
           title=""
           subtitle={refreshing ? 'Refreshing…' : undefined}
@@ -142,19 +164,45 @@ export default function AdminHubSheet({ userId, onClose }: { userId: string; onC
                 <AdminBackers pendingClaims={data.pendingBackers} onReviewClaims={() => setBackersOpen(true)} onEmail={openEmail} onOpenPerson={openPerson} />
               )}
               {page?.kind === 'owner' && page.page !== 'backers' && <AdminOwner data={data} page={page.page} onPage={(next) => openPage({ kind: 'owner', page: next })} onOpenPerson={openPerson} onRefresh={reload} />}
-              {!page && tab === 'home' && (
-                <AdminHome data={data} onQueue={(filter) => { setQueueFilter(filter); setTab('queue'); }}
-                  onStories={() => openPage({ kind: 'community', page: 'stories' })}
-                  onBroadcast={() => (can(role, 'broadcast') ? openPage({ kind: 'community', page: 'broadcast' }) : setTab('community'))}
-                  onOwner={(next) => { setTab('owner'); if (next) openPage({ kind: 'owner', page: next }); }} />
+              {!page && tab === 'home' && !deskToday && home}
+              {deskToday && (
+                <div className={side ? 'ah-desk-split' : 'ah-desk-single'}>
+                  <div className="ah-desk-left">{home}</div>
+                  {side && (
+                    <section className="ah-desk-pane" aria-label="Needs you">
+                      <p className="ah-desk-eyebrow">Needs you</p>
+                      {side.kind === 'stories' ? (
+                        <>
+                          <LargeTitle title="Success stories" />
+                          <AdminCommunity data={data} selfId={userId} page="stories" onPage={(next) => openPage({ kind: 'community', page: next })} onRefresh={reload} onOpenPerson={openPerson} />
+                        </>
+                      ) : (
+                        <AdminQueue data={data} filter={side.filter} onFilter={(filter) => setDeskSide({ kind: 'queue', filter })} onRefresh={reload} onOpenBackers={() => setBackersOpen(true)} onOpenPerson={openPerson} onOpenStories={() => setDeskSide({ kind: 'stories' })} />
+                      )}
+                    </section>
+                  )}
+                </div>
               )}
               {!page && tab === 'queue' && <AdminQueue data={data} filter={queueFilter} onFilter={setQueueFilter} onRefresh={reload} onOpenBackers={() => setBackersOpen(true)} onOpenPerson={openPerson} onOpenStories={() => openPage({ kind: 'community', page: 'stories' })} />}
-              {!page && tab === 'people' && <PeopleList key={peopleKey} role={role} onOpen={openPerson} onEmail={() => openEmail()} />}
+              {!page && tab === 'people' && !deskPeople && <PeopleList key={peopleKey} role={role} onOpen={openPerson} onEmail={() => openEmail()} />}
+              {deskPeople && (
+                <div className="ah-desk-split is-people">
+                  <div className="ah-desk-left"><PeopleList key={peopleKey} role={role} onOpen={setDeskPerson} onEmail={() => openEmail()} selectedId={deskPerson} openFirst /></div>
+                  <section className="ah-desk-pane" aria-label="Their card">
+                    {deskPerson && (
+                      <PersonPage key={deskPerson} id={deskPerson} role={role} selfId={userId} onEmail={openEmail}
+                        onChanged={() => { setPeopleKey((key) => key + 1); void reload(); }}
+                        onDeleted={() => { setDeskPerson(null); setPeopleKey((key) => key + 1); void reload(); }} />
+                    )}
+                  </section>
+                </div>
+              )}
               {!page && tab === 'community' && <AdminCommunity data={data} selfId={userId} page={null} onPage={(next) => openPage({ kind: 'community', page: next })} onRefresh={reload} />}
               {!page && tab === 'owner' && <AdminOwner data={data} page={null} onPage={(next) => openPage({ kind: 'owner', page: next })} onOpenPerson={openPerson} onRefresh={reload} />}
             </main>
             </HubBackContext.Provider>
             <nav className="ah-tabs" role="tablist" aria-label="Admin Hub">
+              {desk && <p className="ah-desk-brand">Admin Hub</p>}
               {tabs.map(({ id, label, icon: Icon }) => {
                 const count = id === 'queue' ? counts.all : 0;
                 return (
@@ -167,6 +215,11 @@ export default function AdminHubSheet({ userId, onClose }: { userId: string; onC
                   </button>
                 );
               })}
+              {desk && (
+                <button type="button" className="ah-desk-leave" onClick={onClose}>
+                  <ChevronLeft size={16} aria-hidden /> Back to YouDO
+                </button>
+              )}
             </nav>
           </>
         )}

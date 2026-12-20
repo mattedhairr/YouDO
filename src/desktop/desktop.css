@@ -870,3 +870,121 @@ html.yd-desk .board-desk-chat.is-slide {
   height: calc(100vh - 176px);
   min-height: 520px;
 }
+
+/* ── The Admin Hub on a computer ──────────────────────────────────────── */
+/* Its own side menu (the tabs), the page beside it; Today and People get a second column. */
+html.yd-desk .ah-desk {
+  display: grid !important;
+  grid-template-columns: 236px minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+html.yd-desk .ah-desk > .hub-nav { grid-column: 2; grid-row: 1; padding: 18px 40px 0; border: 0; background: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+html.yd-desk .ah-desk > .hub-nav .hub-nav-title { text-align: left; }
+html.yd-desk .ah-desk.is-top > .hub-nav { grid-template-columns: minmax(0, 1fr) auto; }
+html.yd-desk .ah-desk.is-top > .hub-nav .hub-nav-back { display: none; }
+html.yd-desk .ah-desk > p { grid-column: 2; grid-row: 2; }
+html.yd-desk .ah-desk > .ah-body { grid-column: 2; grid-row: 3; padding: 0 40px 36px; scrollbar-width: thin; }
+html.yd-desk .ah-desk > .ah-body > .ah-page,
+html.yd-desk .ah-desk > .ah-body > .ah-desk-single { max-width: 1080px; }
+html.yd-desk .ah-desk > .ah-body > :not(.ah-desk-split):not(.ah-page):not(.ah-desk-single) { max-width: 760px; }
+html.yd-desk .ah-desk .ah-large h1 { font-size: 34px; }
+
+/* The tabs as a side menu. */
+html.yd-desk .ah-desk > .ah-tabs {
+  grid-column: 1;
+  grid-row: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 4px;
+  padding: 26px 14px 22px;
+  border-top: 0;
+  border-right: 0.5px solid var(--border-subtle);
+  background: color-mix(in srgb, var(--bg-surface) 45%, var(--bg-base));
+}
+html.yd-desk .ah-desk-brand { padding: 4px 12px 22px; font-size: 21px; font-weight: 800; letter-spacing: -0.02em; color: var(--text-primary); }
+html.yd-desk .ah-desk .ah-tab {
+  flex: none;
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 12px;
+  min-height: 46px;
+  padding: 0 14px;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+html.yd-desk .ah-desk .ah-tab:hover { background: color-mix(in srgb, var(--text-primary) 5%, transparent); }
+html.yd-desk .ah-desk .ah-tab[aria-selected='true'] { background: color-mix(in srgb, var(--primary) 14%, var(--bg-surface)); font-weight: 700; }
+html.yd-desk .ah-desk .ah-tab-count { position: static; margin-left: auto; }
+html.yd-desk .ah-desk-leave {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: auto;
+  padding: 10px 12px;
+  border-radius: 10px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+html.yd-desk .ah-desk-leave:hover { color: var(--text-primary); background: color-mix(in srgb, var(--text-primary) 5%, transparent); }
+html.yd-desk .ah-desk button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+/* Two columns: the list on the left, what it opens on the right. */
+html.yd-desk .ah-desk-split {
+  display: grid;
+  grid-template-columns: minmax(0, 400px) minmax(0, 1fr);
+  align-items: start;
+  gap: 28px;
+  max-width: 1080px;
+}
+html.yd-desk .ah-desk-split.is-people { grid-template-columns: minmax(0, 460px) minmax(0, 1fr); }
+html.yd-desk .ah-desk-pane {
+  position: sticky;
+  top: 0;
+  max-height: calc(100vh - 96px);
+  overflow-y: auto;
+  padding: 24px 24px 28px;
+  border-radius: 24px;
+  background: var(--bg-surface);
+  scrollbar-width: thin;
+}
+html.yd-desk .ah-desk-pane .yd-card { background: var(--bg-elevated); }
+html.yd-desk .ah-desk-pane .ah-page { padding: 0; }
+html.yd-desk .ah-desk-pane .ah-large h1 { font-size: 28px; }
+html.yd-desk .ah-desk-eyebrow {
+  display: inline-block;
+  margin: 0 4px 10px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--primary) 16%, transparent);
+  color: var(--primary);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+html.yd-desk .ah-desk .yd-row.is-active { background: color-mix(in srgb, var(--primary) 12%, var(--bg-surface)); }
+html.yd-desk .ah-desk button.yd-row:hover:not(.is-active) { background: color-mix(in srgb, var(--text-primary) 4%, var(--bg-surface)); }
+
+/* Growth: the chart on the left, the funnel and downloads on the right. */
+html.yd-desk .ah-desk .ah-growth {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  column-gap: 28px;
+  align-items: start;
+}
+html.yd-desk .ah-desk .ah-growth > .ah-large { grid-column: 1 / -1; }
+html.yd-desk .ah-desk .ah-growth-side > .yd-section:first-child { margin-top: 0 !important; }
+
+/* The top bar (back, role, refresh) lines up with the page under it. */
+html.yd-desk .ah-desk > .hub-nav { max-width: 1160px; box-sizing: border-box; }
+html.yd-desk .ah-desk { position: relative; }
+html.yd-desk .ah-desk.is-top > .hub-nav { position: absolute; z-index: 2; top: 8px; left: auto; right: max(40px, calc(100vw - 236px - 1120px)); width: auto; max-width: none; padding: 0; display: flex; pointer-events: none; }
+html.yd-desk .ah-desk.is-top > .hub-nav .hub-nav-actions { pointer-events: auto; }
+html.yd-desk .ah-desk.is-top > .ah-body { padding-top: 22px; }
+/* The second column starts level with the first one's content, under the page title. */
+html.yd-desk .ah-desk-split > .ah-desk-pane { margin-top: 62px; max-height: calc(100vh - 150px); }
