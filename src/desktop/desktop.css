@@ -193,3 +193,154 @@ html.yd-desk .sky-header:not(.has-photo) .sky-scene::after {
   html.yd-desk .sky-hello h1 { font-size: 40px; line-height: 46px; }
   html.yd-desk .sky-count-n { font-size: 52px; line-height: 54px; }
 }
+
+/* ---- Today with its panel: the list on the left, Reminders and the Quick view on the right ---- */
+html.yd-desk { --desk-panel: 324px; }
+@media (min-width: 1760px) { html.yd-desk { --desk-panel: 372px; } }
+@media (max-width: 1279px) { html.yd-desk { --desk-panel: 292px; } }
+html.yd-desk .app-frame.desk-has-side {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--desk-panel);
+  column-gap: 24px;
+  align-items: start;
+}
+html.yd-desk .app-frame.desk-has-side > * { grid-column: 1 / -1; }
+html.yd-desk .app-frame.desk-has-side > main { grid-column: 1; min-width: 0; }
+html.yd-desk .app-frame.desk-has-side > .desk-side { grid-column: 2; }
+
+.desk-side {
+  position: sticky;
+  top: 16px;
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 24px;
+}
+.desk-card {
+  padding: 14px 16px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 22px;
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-card);
+}
+.desk-card h4 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 10px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.desk-card h4 > span:first-child { display: inline-flex; align-items: center; gap: 6px; }
+.desk-card h4 svg { color: var(--primary); }
+.desk-card h4 button, .desk-card h4 > span:last-child:not(:first-child) {
+  font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--primary);
+  max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.desk-card h4 > span:last-child:not(:first-child) { color: var(--text-secondary); }
+.desk-card button { cursor: pointer; }
+.desk-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 40px;
+  padding: 6px 0;
+  border-top: 0.5px solid var(--border-subtle);
+  font-size: 14px;
+  color: var(--text-primary);
+}
+.desk-card h4 + .desk-row { border-top: 0; padding-top: 0; }
+.desk-row-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 550; }
+.desk-row small { display: inline-flex; align-items: center; gap: 5px; flex: none; font-size: 12px; color: var(--text-muted); }
+.desk-row.is-done .desk-row-t { color: var(--text-muted); text-decoration: line-through; text-decoration-thickness: 1px; }
+.desk-tick {
+  display: grid; place-items: center; flex: none; width: 19px; height: 19px; padding: 0;
+  border-radius: 50%; border: 1.8px solid var(--text-muted); background: none; color: var(--on-primary);
+}
+.desk-tick.is-on { border-color: var(--primary); background: var(--primary); }
+button.desk-tick:hover { border-color: var(--primary); }
+.desk-face { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 50%; font-size: 13px; font-weight: 700; color: #fff; }
+.desk-live { width: 8px; height: 8px; border-radius: 50%; background: #34c759; box-shadow: 0 0 0 3px color-mix(in srgb, #34c759 25%, transparent); }
+.desk-empty { margin: 0; font-size: 13px; color: var(--text-secondary); }
+.desk-empty button, .desk-more { color: var(--primary); font-weight: 600; }
+.desk-empty-qv { padding: 4px; }
+.desk-more { display: inline-flex; align-items: center; gap: 4px; margin-top: 8px; font-size: 13px; }
+.desk-big { display: flex; align-items: baseline; gap: 8px; font-size: 26px; font-weight: 800; letter-spacing: -0.02em; color: var(--text-primary); line-height: 1.15; }
+.desk-big small { font-size: 12.5px; font-weight: 600; letter-spacing: 0; color: var(--text-secondary); }
+.desk-goal-t { font-size: 18px; justify-content: space-between; }
+.desk-goal-t small { color: var(--primary); font-size: 15px; font-weight: 750; }
+.desk-bar { height: 7px; margin-top: 10px; border-radius: 9px; background: var(--bg-fill); overflow: hidden; }
+.desk-bar i { display: block; height: 100%; border-radius: 9px; background: var(--primary); }
+.desk-sub { margin: 8px 0 0; font-size: 12.5px; color: var(--text-secondary); }
+.desk-sub b { color: var(--text-primary); font-weight: 650; }
+.desk-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; margin-top: 12px; text-align: center; }
+.desk-week div { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; color: var(--text-muted); }
+.desk-week svg { width: 30px; height: 30px; }
+.desk-week div.is-today span { color: var(--primary); }
+.desk-week div.is-future { opacity: 0.45; }
+.desk-week b { min-height: 14px; font-size: 11px; font-weight: 650; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+
+.desk-qv-ring { padding-bottom: 12px; }
+.desk-qv-ring .day-ring, .desk-qv-ring svg[role='img'] { max-width: 296px; margin-inline: auto; display: block; }
+.desk-streak { display: flex; align-items: center; justify-content: center; gap: 4px; margin: 6px 0 0; font-size: 12.5px; color: var(--text-secondary); }
+.desk-streak svg { color: #ff8a3d; }
+.desk-streak b { color: var(--text-primary); font-weight: 650; }
+
+.desk-qv-anchor { position: relative; z-index: 3; }
+.desk-qv-head {
+  display: flex; align-items: center; justify-content: space-between; margin: 4px 4px -2px;
+  font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted);
+}
+.desk-qv-head button {
+  display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px; border-radius: 999px;
+  background: var(--bg-fill); color: var(--text-secondary); font-size: 12.5px; font-weight: 650; letter-spacing: 0; text-transform: none; cursor: pointer;
+}
+.desk-qv-head button:hover { color: var(--text-primary); }
+.desk-qv-head button.is-on { background: var(--primary); color: var(--on-primary); }
+
+.desk-custom {
+  position: absolute; left: -6px; right: -6px; top: calc(100% + 8px); z-index: 10;
+  padding: 16px; border-radius: 24px; background: var(--bg-elevated);
+  box-shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.55), 0 0 0 0.5px var(--border-subtle);
+}
+.desk-custom-h { display: flex; flex-direction: column; gap: 3px; margin: 0 4px 12px; }
+.desk-custom-h b { font-size: 17px; font-weight: 750; color: var(--text-primary); }
+.desk-custom-h span { font-size: 12.5px; color: var(--text-secondary); }
+.desk-opt { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 14px; }
+.desk-opt + .desk-opt { margin-top: 2px; }
+.desk-opt.is-on { background: color-mix(in srgb, var(--primary) 9%, transparent); cursor: grab; }
+.desk-opt.is-dragging { opacity: 0.5; }
+.desk-grip { display: grid; place-items: center; width: 14px; flex: none; color: var(--text-muted); }
+.desk-opt-ic { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 10px; background: var(--bg-fill); color: var(--primary); }
+.desk-opt.is-on .desk-opt-ic { background: color-mix(in srgb, var(--primary) 20%, transparent); }
+.desk-opt > div { flex: 1; min-width: 0; }
+.desk-opt b { display: block; font-size: 14px; font-weight: 650; color: var(--text-primary); }
+.desk-opt small { display: block; margin-top: 1px; font-size: 12px; color: var(--text-secondary); }
+.desk-switch { position: relative; flex: none; width: 40px; height: 24px; padding: 0; border-radius: 99px; background: var(--bg-fill); cursor: pointer; transition: background-color 0.2s ease; }
+.desk-switch::after {
+  content: ''; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); transition: left 0.2s ease;
+}
+.desk-switch[aria-checked='true'] { background: var(--primary); }
+.desk-switch[aria-checked='true']::after { left: 18px; }
+.desk-switch:disabled { opacity: 0.4; cursor: not-allowed; }
+.desk-custom-f {
+  display: flex; align-items: center; justify-content: space-between; margin: 12px 4px 0; padding-top: 12px;
+  border-top: 0.5px solid var(--border-subtle); font-size: 12px; color: var(--text-muted);
+}
+.desk-custom-f button { height: 34px; padding: 0 18px; border-radius: 999px; background: var(--primary); color: var(--on-primary); font-weight: 700; font-size: 13.5px; cursor: pointer; }
+.desk-side button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  .desk-switch, .desk-switch::after { transition: none; }
+}
+/* overflow-x: hidden would make the page its own scroller and stop the panel staying in view. */
+html.yd-desk .app-frame { overflow-x: clip; }
+/* Customize never runs off a short window: it scrolls inside instead. */
+.desk-custom { max-height: calc(100vh - 260px); overflow-y: auto; overscroll-behavior: contain; }
+.desk-opt { padding: 6px 8px; }

@@ -78,6 +78,7 @@ const AdminHubSheet = lazy(() => import('./components/AdminHubSheet'));
 const HelpCenterSheet = lazy(() => import('./components/HelpCenterSheet'));
 // The computer layout's side menu (and its styles) only load in a wide window.
 const DesktopNav = lazy(() => import('./desktop/DesktopNav'));
+const DesktopTodayPanel = lazy(() => import('./desktop/DesktopTodayPanel'));
 const StartTour = lazy(() => import('./components/StartTour'));
 const WhatsNew = lazy(() => import('./components/WhatsNew'));
 const UpdateInstaller = lazy(() => import('./components/UpdateInstaller'));
@@ -1333,7 +1334,9 @@ function AppInner() {
     [filteredTodayTasks, activeSession?.taskId],
   );
 
-  const showReminders = activeCategoryFilter === 'all' && todayReminders.length > 0;
+  // In the computer layout Reminders sit in the panel beside the list.
+  const showReminders = activeCategoryFilter === 'all' && todayReminders.length > 0 && !desk;
+  const deskSide = desk && view === 'tasks';
 
   // Sideways swipes (src/lib/tabSwipe.ts, loaded after the first screen):
   // back one level inside a goal, tabs from a tab's main screen, never inside
@@ -1456,7 +1459,7 @@ function AppInner() {
         />
       )}
       <div
-        className={`app-frame relative min-h-screen w-full max-w-md mx-auto px-4 ${legacyStyle ? 'pb-28' : 'pb-36'} overflow-x-hidden`}
+        className={`app-frame relative min-h-screen w-full max-w-md mx-auto px-4 ${legacyStyle ? 'pb-28' : 'pb-36'} overflow-x-hidden${deskSide ? ' desk-has-side' : ''}`}
         ref={frameRef}
       >
         {/* Header */}
@@ -2006,6 +2009,30 @@ function AppInner() {
             </Suspense>
           </div>
         </main>
+
+        {deskSide && (
+          <Suspense fallback={null}>
+            <DesktopTodayPanel
+              today={todayKey}
+              userId={activityUser?.id ?? null}
+              reminders={todayReminders}
+              tasks={liveTasks}
+              backlog={backlogTasks}
+              goals={liveGoals}
+              sessionHistory={sessionHistory}
+              focusByDate={streakByDate}
+              barHours={streakMeta.barHours}
+              streak={streakStatus.current}
+              onTick={advance}
+              onUntick={undo}
+              onAddTask={openAddTask}
+              onFullStats={() => handlePrimaryNavigate('calendar')}
+              onOpenBacklog={() => startTransition(() => setTodaySubTab('backlog'))}
+              onOpenHub={() => handlePrimaryNavigate('board')}
+              onOpenGoals={() => handlePrimaryNavigate('goals')}
+            />
+          </Suspense>
+        )}
 
         {/* FAB (the Undo bar stops beside it: addBeside); the side menu has its own button. */}
         {view === 'tasks' && !desk && (
