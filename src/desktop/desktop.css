@@ -1,0 +1,195 @@
+/* The computer layout (html.yd-desk, set by useDesktop): YouDO's website in a
+   wide window with a mouse. A side menu replaces the bottom bar and the page
+   is wider, centred in the space beside the menu. Phones never load this file.
+
+   Widths:
+   - 960–1279 px: the menu folded to icons (76 px), the page up to 1120 px;
+   - 1280–1759 px: the full menu (236 px), the page up to 1120 px;
+   - 1760 px and over: the page grows to 1300 px. */
+
+html.yd-desk {
+  --desk-menu: 236px;
+  --desk-max: 1120px;
+  --desk-gap: max(16px, (100vw - var(--desk-menu) - var(--desk-max)) / 2);
+}
+@media (min-width: 1760px) {
+  html.yd-desk { --desk-max: 1300px; }
+}
+@media (max-width: 1279px) {
+  html.yd-desk { --desk-menu: 76px; }
+}
+
+/* The page: beside the menu, centred in what is left, capped. */
+html.yd-desk .app-frame {
+  width: min(var(--desk-max), calc(100vw - var(--desk-menu) - 32px));
+  max-width: none;
+  margin-left: calc(var(--desk-menu) + var(--desk-gap));
+  margin-right: 0;
+  padding: 0 24px 48px;
+  box-sizing: border-box;
+}
+
+/* ---- The side menu ---- */
+.desk-nav {
+  position: fixed;
+  z-index: 40;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: var(--desk-menu);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px 14px;
+  box-sizing: border-box;
+  background: color-mix(in srgb, var(--bg-surface) 45%, var(--bg-base));
+  border-right: 0.5px solid var(--border-subtle);
+}
+.desk-logo {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  padding: 4px 12px 14px;
+  border: 0;
+  background: none;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+.desk-logo svg { margin-right: -2px; }
+.desk-logo-ou { color: var(--text-secondary); }
+
+.desk-tabs { display: flex; flex-direction: column; gap: 4px; }
+.desk-tab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  height: 46px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: var(--text-secondary);
+  font-size: 14.5px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.desk-tab:hover { background: color-mix(in srgb, var(--text-primary) 6%, transparent); color: var(--text-primary); }
+.desk-tab.is-active,
+.desk-tab.is-active:hover { color: var(--primary); background: color-mix(in srgb, var(--primary) 14%, transparent); }
+.desk-icon { position: relative; display: inline-flex; flex: none; }
+.desk-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.desk-badge {
+  margin-left: auto;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--error);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.desk-badge.is-quiet { background: var(--bg-fill); color: var(--text-secondary); }
+.desk-badge.is-accent { background: var(--primary); color: var(--on-primary); }
+.desk-dot { width: 8px; height: 8px; margin-left: auto; border-radius: 50%; background: var(--primary); }
+.desk-dot-icon { position: absolute; right: -3px; top: -2px; margin: 0; background: var(--error); box-shadow: 0 0 0 2px var(--bg-base); }
+.desk-dot-icon.is-warn { background: var(--warning); }
+
+/* Today's and Hub's two lists, under the open tab. */
+.desk-subs { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 6px 49px; }
+.desk-sub {
+  display: flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--text-secondary);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.desk-sub:hover { color: var(--text-primary); background: color-mix(in srgb, var(--text-primary) 5%, transparent); }
+.desk-sub.is-on { color: var(--text-primary); }
+.desk-sub.is-on::before { content: ''; width: 6px; height: 6px; margin: 0 9px 0 -15px; border-radius: 50%; background: var(--primary); }
+.desk-sub .desk-badge { height: 18px; min-width: 18px; font-size: 10.5px; }
+
+.desk-foot { margin-top: auto; display: flex; flex-direction: column; gap: 10px; }
+.desk-new {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 46px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-size: 14.5px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 10px 24px -12px color-mix(in srgb, var(--primary) 70%, transparent);
+  transition: filter 0.15s ease, transform 0.15s ease;
+}
+.desk-new:hover { filter: brightness(1.06); }
+.desk-new:active { transform: scale(0.98); }
+.desk-settings .admin-hold-ring { inset: -9px; width: 39px; height: 39px; }
+
+.desk-nav button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+/* Under 1280 px: the menu folds to icons. */
+@media (max-width: 1279px) {
+  .desk-nav { padding: 16px 12px; align-items: center; }
+  .desk-logo { padding: 4px 0 14px; justify-content: center; }
+  .desk-logo-word, .desk-label, .desk-subs { display: none; }
+  .desk-tabs { align-items: center; }
+  .desk-tab { width: 52px; height: 48px; padding: 0; justify-content: center; }
+  .desk-tab .desk-badge { position: absolute; top: 5px; right: 4px; margin: 0; transform: scale(0.85); }
+  .desk-new { width: 52px; height: 52px; padding: 0; justify-content: center; border-radius: 18px; }
+}
+
+/* ---- The header in a wide window ---- */
+html.yd-desk .sky-mark { display: none; }
+html.yd-desk .sky-top { justify-content: flex-end; }
+html.yd-desk .sky-hello-date {
+  display: block;
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.85);
+}
+html.yd-desk .sky-header:has(.sky-hello-date) .sky-date { display: none; }
+html.yd-desk .sky-content { left: 34px; right: 34px; }
+html.yd-desk .sky-mid { margin-top: 4px; align-items: center; }
+html.yd-desk .sky-hello small { font-size: 15px; }
+html.yd-desk .sky-hello h1 { font-size: 46px; line-height: 52px; }
+html.yd-desk .sky-sub { font-size: 14px; margin-top: 4px; }
+html.yd-desk .sky-count-n { font-size: 60px; line-height: 60px; }
+html.yd-desk .sky-count-l { font-size: 12px; line-height: 22px; margin-top: 4px; }
+html.yd-desk .sky-count-l b { padding: 3px 11px; }
+/* A soft shade at both ends keeps the words readable over a wide, bright sky. */
+html.yd-desk .sky-header:not(.has-photo) .sky-scene::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.3), transparent 34%, transparent 66%, rgba(0, 0, 0, 0.26));
+}
+@media (max-width: 1279px) {
+  html.yd-desk .sky-hello h1 { font-size: 40px; line-height: 46px; }
+  html.yd-desk .sky-count-n { font-size: 52px; line-height: 54px; }
+}

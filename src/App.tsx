@@ -21,6 +21,7 @@ import { shouldOfferSessionRecovery } from './lib/sessionStats';
 import Overlay from './components/Overlay';
 import TaskCard from './components/TaskCard';
 import CommandBar from './components/CommandBar';
+import { useDesktop } from './hooks/useDesktop';
 import { useLocalStorage } from './hooks/useLocalStorage';
 import { useReviveDeadlineLabel } from './hooks/useReviveCountdown';
 import TodayBriefingSheet from './components/TodayBriefingSheet';
@@ -75,6 +76,8 @@ const SkyHeader = lazy(() => import('./components/SkyHeader'));
 const AdminHubSheet = lazy(() => import('./components/AdminHubSheet'));
 // Only shown during a session; keeps its font and sound picker out of the first load.
 const HelpCenterSheet = lazy(() => import('./components/HelpCenterSheet'));
+// The computer layout's side menu (and its styles) only load in a wide window.
+const DesktopNav = lazy(() => import('./desktop/DesktopNav'));
 const StartTour = lazy(() => import('./components/StartTour'));
 const WhatsNew = lazy(() => import('./components/WhatsNew'));
 const UpdateInstaller = lazy(() => import('./components/UpdateInstaller'));
@@ -196,6 +199,8 @@ function AppInner() {
 
   const [{ darkMode }] = useTheme();
   const [{ legacyStyle }] = useUiPrefs();
+  // A wide window with a mouse: the side menu and wider pages (the default look only, for now).
+  const desk = useDesktop(!legacyStyle);
   const { user: activityUser, loading: authLoading } = useAuth();
   const firstName = typeof activityUser?.user_metadata?.full_name === 'string' && activityUser.user_metadata.full_name.trim() ? activityUser.user_metadata.full_name.trim().split(/\s+/)[0] : null;
   const { pacePrefs: activityPrefs } = useStore();
@@ -2002,8 +2007,8 @@ function AppInner() {
           </div>
         </main>
 
-        {/* FAB (the Undo bar stops beside it: addBeside) */}
-        {view === 'tasks' && (
+        {/* FAB (the Undo bar stops beside it: addBeside); the side menu has its own button. */}
+        {view === 'tasks' && !desk && (
           <button
             onClick={() => openAddTask()}
             className={legacyStyle ? 'fixed bottom-20 right-4 w-12 h-12 rounded-full text-on-primary grid place-items-center bg-primary shadow-elevated z-30' : 'fab'}
@@ -2014,8 +2019,34 @@ function AppInner() {
           </button>
         )}
 
-        {/* Bottom Command Bar */}
-        <CommandBar view={view}
+        {desk && (
+          <Suspense fallback={null}>
+            <DesktopNav
+              view={view}
+              onNavigate={handlePrimaryNavigate}
+              onSettings={openSettings}
+              onNewTask={() => openAddTask()}
+              onOpenGuide={() => openHelp()}
+              todaySubTab={todaySubTab}
+              onSetTodaySubTab={(tab) => startTransition(() => setTodaySubTab(tab))}
+              backlogCount={openBacklogCount}
+              hubSubTab={hubSubTab}
+              onSetHubSubTab={setHubSubTab}
+              showHubNavDot={showHubNavDot}
+              hubCommunityUnread={hubCommunityUnread}
+              hubPrivateAttention={privateHubAttention}
+              onOpenAdminHub={isCommunityAdmin ? openAdminHub : undefined}
+              adminPending={adminQueue.total}
+              todayCount={todayCount}
+              todayDone={todayDone}
+              goalsCount={liveGoals.length}
+              syncAttention={cloudSyncConflict}
+            />
+          </Suspense>
+        )}
+
+        {/* Bottom Command Bar (in the computer layout only for a selection or a paste) */}
+        {(!desk || batchSelectedIds.length > 0 || (clipboard.length > 0 && view === 'goals')) && <CommandBar view={view}
           onNavigate={handlePrimaryNavigate}
           onSettings={openSettings}
           todaySubTab={todaySubTab}
@@ -2056,7 +2087,7 @@ function AppInner() {
             onPaste: () => pasteGoalNode(goalPathIds.length > 0 ? goalPathIds[goalPathIds.length - 1] : null),
             onCancel: clearClipboard,
           } : undefined}
-        />
+        />}
       </div>
 
       {sheetOpen && <Suspense fallback={null}><AddTaskSheet open={sheetOpen} onClose={closeSheet} onAdd={addTask} initialDate={sheetInitialDate} goals={goals} editTask={editingTask} onSave={updateTask} /></Suspense>}

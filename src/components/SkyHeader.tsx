@@ -803,6 +803,8 @@ export default function SkyHeader({ view, name, quote, goals, focusMs, yesterday
             <div className="sky-hello">
               {kicker && <small>{kicker}</small>}
               <h1>{title}</h1>
+              {/* The computer layout shows the date here, as the Y moves to its side menu (desktop.css). */}
+              {today && <span className="sky-hello-date">{now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</span>}
               {!today && subtitle && <span className="sky-sub">{subtitle}</span>}
             </div>
             {countdown}
