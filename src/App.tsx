@@ -1986,6 +1986,7 @@ function AppInner() {
                 refreshSquadChat={refreshHubSquadChat}
                 dmsTabAttention={hubDmsTabAttention}
                 roomsTabAttention={hubRoomsTabAttention}
+                desk={desk}
               />
             ) : (
               <GoalView

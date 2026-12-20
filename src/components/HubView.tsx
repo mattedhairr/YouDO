@@ -23,6 +23,7 @@ export default function HubView({
   refreshSquadChat,
   dmsTabAttention,
   roomsTabAttention,
+  desk = false,
 }: {
   onOpenBoardSettings: () => void;
   activeTab?: 'social' | 'private';
@@ -35,6 +36,8 @@ export default function HubView({
   refreshSquadChat?: () => void;
   dmsTabAttention?: boolean;
   roomsTabAttention?: boolean;
+  /** The computer layout (website, wide window, mouse). */
+  desk?: boolean;
 }) {
   const { user } = useAuth();
   const [{ legacyStyle }] = useUiPrefs();
@@ -101,6 +104,7 @@ export default function HubView({
       <div key={activeTab} className="hub-screen-transition overflow-x-hidden">
         {activeTab === 'social' ? (
           <BoardView
+            desk={desk}
             onOpenBoardSettings={onOpenBoardSettings}
             onOpenProfile={(id, row, paceWindow) => {
               setProfileUserId(id);
@@ -122,6 +126,7 @@ export default function HubView({
             refreshSquadChat={refreshSquadChat}
             dmsTabAttention={dmsTabAttention}
             roomsTabAttention={roomsTabAttention}
+            desk={desk}
           />
         )}
       </div>

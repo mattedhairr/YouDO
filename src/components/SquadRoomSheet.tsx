@@ -1,6 +1,7 @@
-import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+import { useState, useRef, useEffect, useCallback, useMemo, useContext } from 'react';
 import { Info, Send, Reply, X } from 'lucide-react';
 import Overlay from './Overlay';
+import { OverlayDock } from './overlayDock';
 import SquadSettingsSheet from './SquadSettingsSheet';
 import { roomMemberLimit, deleteSquad, getSquadDetails, leaveSquad, type Squad, type SquadMember } from '../lib/squads';
 import { useAuth } from '../contexts/AuthContext';
@@ -80,6 +81,10 @@ export default function SquadRoomSheet({ open, onClose, squadId, personalPace }:
   const { user } = useAuth();
   const [paceWindow, setPaceWindow] = useState<PaceWindow>('today');
   const [activeTab, setActiveTab] = useState<'board' | 'chat'>('board');
+  // On a computer the room opens in a pane wide enough for Progress and Chat side by side.
+  const split = useContext(OverlayDock) !== null;
+  const boardVisible = split || activeTab === 'board';
+  const chatVisible = split || activeTab === 'chat';
   const [paceByUserId, setPaceByUserId] = useState<Record<string, PaceRow>>({});
   const [statuses, setStatuses] = useState<Record<string, FocusStatus>>({});
   const [message, setMessage] = useState('');
@@ -143,10 +148,10 @@ export default function SquadRoomSheet({ open, onClose, squadId, personalPace }:
 
   // Synced focus totals refresh while the board is open.
   useEffect(() => {
-    if (!open || !squadId || activeTab !== 'board') return;
+    if (!open || !squadId || !boardVisible) return;
     const id = window.setInterval(() => void fetchSquad(), 45_000);
     return () => window.clearInterval(id);
-  }, [open, squadId, activeTab, fetchSquad]);
+  }, [open, squadId, boardVisible, fetchSquad]);
 
   const acceptedIds = useMemo(
     () => members.filter((m) => m.status === 'accepted').map((m) => m.user_id).sort(),
@@ -195,21 +200,21 @@ export default function SquadRoomSheet({ open, onClose, squadId, personalPace }:
       }
     };
 
-    void loadMessages(activeTab === 'chat');
+    void loadMessages(chatVisible);
 
     const channel = supabase
       .channel('squad_' + squadId)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'squad_messages', filter: 'squad_id=eq.' + squadId }, () => {
-        void loadMessages(activeTab === 'chat');
+        void loadMessages(chatVisible);
       })
       .subscribe();
 
     return () => {
       void supabase.removeChannel(channel);
     };
-  }, [open, squadId, activeTab, user]);
+  }, [open, squadId, chatVisible, user]);
 
-  const chatUnread = activeTab === 'chat' ? 0 : roomUnreadCount(messages, user?.id, readAtIso);
+  const chatUnread = chatVisible ? 0 : roomUnreadCount(messages, user?.id, readAtIso);
 
   const openActions = useCallback((msg: Message) => {
     if (msg.system) return;
@@ -322,7 +327,7 @@ export default function SquadRoomSheet({ open, onClose, squadId, personalPace }:
               }
             />
 
-            <div className="hub-page-tabs">
+            {!split && <div className="hub-page-tabs">
               <div className="hub-segmented" role="tablist" aria-label="Room">
                 <button type="button" role="tab" aria-selected={activeTab === 'board'} onClick={() => setActiveTab('board')}>Progress</button>
                 <button type="button" role="tab" aria-selected={activeTab === 'chat'} onClick={() => setActiveTab('chat')}>
@@ -330,9 +335,10 @@ export default function SquadRoomSheet({ open, onClose, squadId, personalPace }:
                   {chatUnread > 0 && <span className="hub-segmented-count" aria-label={`${chatUnread} new ${chatUnread === 1 ? 'message' : 'messages'}`}>{chatUnread > 99 ? '99+' : chatUnread}</span>}
                 </button>
               </div>
-            </div>
+            </div>}
 
-            {activeTab === 'board' ? (
+            <div className={split ? 'hub-room-split' : 'contents'}>
+            {boardVisible && (
               <div className="hub-page-body">
                 <div className="hub-segmented mb-4" role="tablist" aria-label="Period">
                   {PACE_WINDOWS.map((tab) => (
@@ -385,7 +391,8 @@ export default function SquadRoomSheet({ open, onClose, squadId, personalPace }:
                   />
                 </div>
               </div>
-            ) : (
+            )}
+            {chatVisible && (
               <div className="yd-chat flex-1 min-h-0 relative">
                 <div className="yd-chat-scroll">
                   <ol className="yd-chat-list">
@@ -517,6 +524,7 @@ export default function SquadRoomSheet({ open, onClose, squadId, personalPace }:
                 />
               </div>
             )}
+            </div>
 
             <RoomInfoSheet
               open={infoOpen}

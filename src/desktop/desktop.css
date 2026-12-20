@@ -489,3 +489,384 @@ html.yd-desk .gv-desk.is-inside [data-gv-create]:hover { background: var(--bg-el
   html.yd-desk .gv-desk.is-inside .gv-body { grid-template-columns: 280px minmax(0, 1fr); }
   .gv-card-parts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* ── The Hub's Private side on a computer ─────────────────────────────── */
+/* One window: the list on the left, the open chat, room, Requests or Discover on the right. */
+html.yd-desk .hub-desk-split {
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  height: calc(100vh - 176px);
+  min-height: 560px;
+  margin-top: 12px;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  border-radius: 20px;
+  background: var(--bg-surface);
+}
+html.yd-desk .hub-desk-split.is-rail { grid-template-columns: 76px minmax(0, 1fr); }
+
+html.yd-desk .hub-desk-list {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 14px 8px 12px !important;
+  border-right: 1px solid var(--border-subtle);
+  scrollbar-width: thin;
+}
+html.yd-desk .hub-desk-list .hub-toolbar { padding: 0 2px 12px 6px; }
+html.yd-desk .hub-desk-list .hub-toolbar .hub-segmented { flex: 1; }
+/* Flat rows instead of cards: the window is the card. */
+html.yd-desk .hub-desk-list .hub-group {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  overflow: visible;
+}
+html.yd-desk .hub-desk-list .hub-section + .hub-section { margin-top: 14px; }
+html.yd-desk .hub-desk-list .hub-section-header { padding: 0 10px 6px; }
+html.yd-desk .hub-desk-list .hub-section-footer { padding: 6px 10px 0; font-size: 11px; }
+html.yd-desk .hub-desk-list .hub-row {
+  min-height: 0;
+  padding: 10px;
+  border-radius: 12px;
+  cursor: pointer;
+}
+html.yd-desk .hub-desk-list .hub-row + .hub-row { margin-top: 2px; }
+html.yd-desk .hub-desk-list .hub-row + .hub-row::before { display: none; }
+html.yd-desk .hub-desk-list button.hub-row:hover { background: color-mix(in srgb, var(--text-primary) 4%, transparent); }
+html.yd-desk .hub-desk-list .hub-row.is-active { background: var(--bg-elevated); }
+html.yd-desk .hub-desk-list .hub-row-title { font-size: 14px; }
+html.yd-desk .hub-desk-list .hub-row-subtitle { font-size: 12.5px; }
+html.yd-desk .hub-desk-list .hub-room-tile { width: 40px; height: 40px; font-size: 20px; }
+html.yd-desk .hub-desk-list .hub-chevron { display: none; }
+html.yd-desk .hub-desk-list .hub-row.is-compact { min-height: 44px; }
+html.yd-desk .hub-desk-list .hub-desk-discover-row.is-active { background: var(--bg-elevated); }
+/* The Friends row and the room list's end sit at the bottom. */
+html.yd-desk .hub-desk-list > .hub-section:last-child:not(:first-child) { margin-top: auto; padding-top: 14px; }
+
+/* While a room is open the list folds to a rail of room tiles. */
+html.yd-desk .hub-desk-list.is-rail { align-items: center; padding: 14px 0 12px !important; overflow-x: hidden; }
+html.yd-desk .hub-desk-railtop { display: flex; flex-direction: column; align-items: center; padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--border-subtle); width: 44px; }
+html.yd-desk .hub-desk-railtop .hub-icon-button { position: relative; width: 44px; height: 44px; border-radius: 14px; background: var(--bg-fill); color: var(--text-secondary); }
+html.yd-desk .hub-desk-railtop .hub-segmented-dot { position: absolute; top: 6px; right: 6px; margin: 0; }
+html.yd-desk .hub-desk-list.is-rail .hub-section-header,
+html.yd-desk .hub-desk-list.is-rail .hub-section-footer,
+html.yd-desk .hub-desk-list.is-rail .hub-room-closed,
+html.yd-desk .hub-desk-list.is-rail .hub-row-main,
+html.yd-desk .hub-desk-list.is-rail .hub-row-trailing .hub-avatar-stack,
+html.yd-desk .hub-desk-list.is-rail .hub-desk-discover-row .hub-row-trailing,
+html.yd-desk .hub-desk-list.is-rail .hub-pill-button { display: none; }
+html.yd-desk .hub-desk-list.is-rail .hub-section { width: 100%; margin: 0; padding: 0; }
+html.yd-desk .hub-desk-list.is-rail .hub-group { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+html.yd-desk .hub-desk-list.is-rail .hub-row {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  margin: 0;
+  justify-content: center;
+  border-radius: 16px;
+  background: none;
+}
+html.yd-desk .hub-desk-list.is-rail .hub-row .hub-room-tile { width: 48px; height: 48px; border-radius: 16px; font-size: 22px; background: var(--bg-elevated); }
+html.yd-desk .hub-desk-list.is-rail .hub-row.is-active { background: none; }
+html.yd-desk .hub-desk-list.is-rail .hub-row.is-active .hub-room-tile { box-shadow: 0 0 0 2px var(--primary); }
+html.yd-desk .hub-desk-list.is-rail .hub-row.is-active::after {
+  content: '';
+  position: absolute;
+  left: -14px;
+  top: 12px;
+  bottom: 12px;
+  width: 4px;
+  border-radius: 0 3px 3px 0;
+  background: var(--primary);
+}
+html.yd-desk .hub-desk-list.is-rail .hub-row-trailing { position: absolute; top: -5px; right: -5px; gap: 0; }
+html.yd-desk .hub-desk-list.is-rail .hub-row-trailing .hub-count { min-width: 18px; height: 18px; padding: 0 4px; font-size: 10.5px; box-shadow: 0 0 0 2px var(--bg-surface); }
+html.yd-desk .hub-desk-list.is-rail .hub-row-trailing svg { display: none; }
+html.yd-desk .hub-desk-list.is-rail .hub-section + .hub-section { margin-top: 10px; }
+html.yd-desk .hub-desk-list.is-rail .hub-desk-discover-row .hub-activity-icon { width: 48px; height: 48px; border-radius: 16px; }
+html.yd-desk .hub-desk-list.is-rail > .hub-section:last-of-type { margin-top: 10px; padding-top: 0; }
+html.yd-desk .hub-desk-railnew {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  margin-top: auto;
+  display: grid;
+  place-items: center;
+  border: 1.5px dashed var(--border);
+  border-radius: 16px;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+html.yd-desk .hub-desk-railnew:hover { color: var(--primary); border-color: var(--primary); }
+
+/* The right pane: full-screen pages open here instead of over the window. */
+html.yd-desk .hub-desk-pane {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  background: var(--bg-sheet);
+}
+html.yd-desk .overlay-dock-layer,
+html.yd-desk .overlay-dock-layer > .overlay-content { position: absolute; inset: 0; width: 100%; max-width: none; height: 100%; }
+html.yd-desk .hub-desk-pane .hub-page { --hub-content: 100%; --hub-gutter: 20px; background: var(--bg-sheet); }
+html.yd-desk .hub-desk-pane .hub-page > .yd-chat { max-width: none; }
+html.yd-desk .hub-desk-pane .hub-nav {
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding: 12px 14px 12px 20px;
+  background: var(--bg-surface);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-bottom: 1px solid var(--border-subtle);
+}
+html.yd-desk .hub-desk-pane .hub-nav-back { display: none; }
+html.yd-desk .hub-desk-pane .hub-nav-title { text-align: left; }
+html.yd-desk .hub-desk-pane .hub-nav-title strong { font-size: 15px; font-weight: 700; }
+html.yd-desk .hub-desk-pane .hub-nav-title span { font-size: 11.5px; color: var(--text-muted); }
+html.yd-desk .hub-desk-pane .yd-chat-scroll { padding: 18px 8% 12px; }
+html.yd-desk .hub-desk-pane .yd-chat-composer { padding: 10px 20px 14px; background: var(--bg-surface); backdrop-filter: none; box-shadow: none; }
+html.yd-desk .hub-desk-pane-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--text-muted);
+  font-size: 13.5px;
+}
+html.yd-desk .hub-desk-requests { position: absolute; inset: 0; overflow-y: auto; padding: 18px 24px; }
+
+/* A room: its progress and its chat side by side. */
+html.yd-desk .hub-room-split {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+}
+html.yd-desk .hub-room-split > .hub-page-body {
+  padding: 18px 22px 24px;
+  border-right: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  scrollbar-width: thin;
+}
+html.yd-desk .hub-room-split > .yd-chat .yd-chat-scroll { padding: 16px 18px 12px; }
+html.yd-desk .hub-room-split > .yd-chat .yd-chat-composer { padding: 10px 16px 14px; }
+
+/* Discover: the open rooms as a grid of cards. */
+html.yd-desk .hub-desk-discover { position: absolute; inset: 0; overflow-y: auto; padding: 22px 26px 26px; scrollbar-width: thin; }
+html.yd-desk .hub-desk-discover-head h2 { margin: 0; font-size: 20px; font-weight: 700; color: var(--text-primary); }
+html.yd-desk .hub-desk-discover-head p { margin: 4px 0 18px; max-width: 560px; font-size: 12.5px; line-height: 1.45; color: var(--text-muted); }
+html.yd-desk .hub-desk-discover .hub-section-header { padding: 0 2px 8px; }
+html.yd-desk .hub-desk-discover .hub-discover-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+  gap: 12px;
+}
+html.yd-desk .hub-desk-discover .hub-discover-list > * { margin: 0; }
+/* The tab already says Chats; Discover's page title already says Discover. */
+html.yd-desk .hub-desk-list.is-chats .hub-section-header { display: none; }
+html.yd-desk .hub-desk-discover > .hub-section:first-of-type > .hub-section-header .hub-section-title { visibility: hidden; }
+
+/* ── The Public Board on a computer ───────────────────────────────────── */
+/* The Board in one card; Community docked beside it when the window is wide enough. */
+html.yd-desk .board-desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  margin-top: 12px;
+}
+html.yd-desk .board-desk.is-docked {
+  grid-template-columns: minmax(0, 1fr) 368px;
+  height: calc(100vh - 176px);
+  min-height: 560px;
+}
+html.yd-desk .board-desk > .board-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: start;
+  column-gap: 16px;
+  row-gap: 10px;
+  min-height: 0;
+  padding: 22px 24px 24px !important;
+  overflow-y: auto;
+  border: 1px solid var(--border-subtle);
+  border-radius: 20px;
+  background: var(--bg-surface);
+  scrollbar-width: thin;
+}
+html.yd-desk .board-desk > .board-workspace > * { grid-column: 1 / -1; }
+html.yd-desk .board-desk > .board-workspace > .board-heading { grid-column: 1; padding: 0; }
+html.yd-desk .board-desk > .board-workspace > .board-heading + div { grid-column: 2; align-self: end; width: 280px; }
+html.yd-desk .board-heading-eyebrow { font-size: 22px; color: var(--text-primary); }
+html.yd-desk .board-heading-eyebrow svg { color: var(--primary); }
+html.yd-desk .board-heading-titleline { justify-content: flex-start; gap: 10px; }
+html.yd-desk .board-heading-titleline p { text-align: left; font-size: 12.5px; }
+html.yd-desk .board-heading-titleline .board-heading-tagline { font-size: 12.5px; color: var(--text-secondary); font-weight: 600; }
+
+/* Each person's picture. */
+html.yd-desk .board-person-avatar { display: grid; place-items: center; }
+
+/* The field (and your own place) as one table: rank, picture, name, bar, time. */
+html.yd-desk .board-desk .board-person {
+  min-height: 0;
+  padding: 10px 16px;
+  border-radius: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+html.yd-desk .board-desk .board-person > .pointer-events-none { display: none; }
+html.yd-desk .board-desk .board-person-layout {
+  grid-template-columns: 30px 30px minmax(0, 1fr) 170px 76px;
+  align-items: center;
+  column-gap: 12px;
+}
+html.yd-desk .board-desk .board-person-layout > span:first-child { height: auto; width: 30px; align-items: flex-end; }
+html.yd-desk .board-desk .board-person-layout > span:first-child > span { display: none; }
+html.yd-desk .board-desk .board-person-content { grid-column: 3; grid-row: 1; }
+html.yd-desk .board-desk .board-person-meta { margin-top: 1px; font-size: 11px; line-height: 15px; }
+html.yd-desk .board-desk .board-person-content > p:nth-child(2) { display: none; }
+html.yd-desk .board-desk .board-person-heading::after { content: none; }
+html.yd-desk .board-desk .board-person-progress { grid-column: 4; grid-row: 1; grid-template-columns: 1fr; gap: 4px; margin: 0; }
+html.yd-desk .board-desk .board-person-progress .board-bar-label { font-size: 10.5px; }
+html.yd-desk .board-desk .board-person-score { grid-column: 5; grid-row: 1; display: flex; flex-direction: column; align-items: flex-end; }
+html.yd-desk .board-desk .board-person-score .board-appreciation { height: 22px; min-width: 0; padding: 0; }
+html.yd-desk .board-desk .board-field,
+html.yd-desk .board-desk ol[aria-label='Your Board position'],
+html.yd-desk .board-desk ol[aria-label='Aspirants waiting for the Board'] {
+  border-radius: 16px;
+  background: var(--bg-elevated);
+  overflow: hidden;
+}
+html.yd-desk .board-desk .board-field > li + li { border-top: 1px solid var(--border-subtle); }
+html.yd-desk .board-desk .board-person button,
+html.yd-desk .board-desk .board-person [role='button'] { cursor: pointer; }
+html.yd-desk .board-desk .board-person:has([role='button']:hover) { background: color-mix(in srgb, var(--text-primary) 3%, transparent); }
+
+/* The top three as a podium: first in the middle, a little taller. */
+html.yd-desk .board-desk .board-podium {
+  display: grid;
+  grid-template-columns: 1fr 1.08fr 1fr;
+  align-items: end;
+  gap: 12px;
+  margin: 6px 0 6px;
+}
+html.yd-desk .board-podium > li:nth-child(1) { order: 2; }
+html.yd-desk .board-podium > li:nth-child(2) { order: 1; }
+html.yd-desk .board-podium > li:nth-child(3) { order: 3; }
+html.yd-desk .board-desk .board-podium > .board-person {
+  padding: 18px 16px 14px;
+  border-radius: 16px;
+  background: var(--bg-elevated);
+}
+html.yd-desk .board-desk .board-podium > .board-person:first-child {
+  padding-top: 26px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--primary) 18%, var(--bg-elevated)), var(--bg-elevated) 70%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 35%, transparent);
+}
+html.yd-desk .board-desk .board-podium .board-person-layout {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+html.yd-desk .board-desk .board-podium .board-person-layout > span:first-child {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 800;
+  color: #1a1408;
+  background: #d19a6a;
+}
+html.yd-desk .board-desk .board-podium > li:nth-child(1) .board-person-layout > span:first-child { background: #e2c26a; }
+html.yd-desk .board-desk .board-podium > li:nth-child(2) .board-person-layout > span:first-child { background: #c9ccd3; }
+html.yd-desk .board-desk .board-podium .board-person-avatar .hub-avatar { width: 52px; height: 52px; font-size: 22px; }
+html.yd-desk .board-desk .board-podium .board-person-content { width: 100%; margin-top: 10px; }
+html.yd-desk .board-desk .board-podium .board-person-heading { justify-content: center; }
+html.yd-desk .board-desk .board-podium .board-person-content > p:nth-child(2) { display: block; margin-top: 4px; }
+html.yd-desk .board-desk .board-podium .board-person-score { order: 3; align-items: center; margin-top: 8px; }
+html.yd-desk .board-desk .board-podium .board-person-score > p { font-size: 26px; letter-spacing: -0.02em; }
+html.yd-desk .board-desk .board-podium > li:nth-child(1) .board-person-score > p { font-size: 30px; }
+html.yd-desk .board-desk .board-podium .board-person-content { order: 2; }
+html.yd-desk .board-desk .board-podium .board-person-meta { margin-top: 2px; }
+html.yd-desk .board-desk .board-podium .board-person-progress { order: 4; width: 100%; margin-top: 10px; }
+html.yd-desk .board-desk .board-podium .board-person-progress .board-bar-label { text-align: center; }
+html.yd-desk .board-desk .board-podium .board-empty-rank { min-height: 180px; }
+
+/* Community: docked, or sliding in from the right on a narrower window. */
+html.yd-desk .board-desk-chat {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  border-radius: 20px;
+  background: var(--bg-base);
+}
+html.yd-desk .board-desk-chat .community-shell { max-width: none; border: 0; }
+html.yd-desk .board-desk-chat.is-slide {
+  position: fixed;
+  z-index: 45;
+  top: 12px;
+  right: 12px;
+  bottom: 12px;
+  width: 380px;
+  box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.55);
+  transform: translateX(calc(100% + 24px));
+  transition: transform 0.28s var(--ease-out, ease);
+}
+html.yd-desk .board-desk-chat.is-slide.is-open { transform: none; }
+html.yd-desk .board-desk-chat:not(.is-open) { visibility: hidden; }
+html.yd-desk .board-desk-chat.is-slide.is-open { visibility: visible; }
+html.yd-desk .board-desk.is-docked [aria-label='Close community'] { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  html.yd-desk .board-desk-chat.is-slide { transition: none; }
+}
+html.yd-desk .board-desk-chat .community-shell { width: 100%; height: 100%; margin: 0; padding: 0; max-width: none; border: 0; }
+html.yd-desk .board-person-avatar .hub-avatar { background: var(--bg-fill); }
+html.yd-desk .board-desk .board-podium .board-person-avatar .hub-avatar { width: 52px; height: 52px; font-size: 22px; }
+/* The exam tag as a small chip beside the name. */
+html.yd-desk .board-desk .board-person-content {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 8px;
+  align-items: center;
+}
+html.yd-desk .board-desk .board-person-content > p:nth-child(2) {
+  display: inline-flex;
+  justify-self: start;
+  align-items: center;
+  height: 20px;
+  margin: 0;
+  padding: 0 7px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 13%, transparent);
+}
+html.yd-desk .board-desk .board-person-content > p:nth-child(2).text-content-muted { color: var(--text-muted); background: var(--bg-fill); }
+html.yd-desk .board-desk .board-person-meta { grid-column: 1 / -1; }
+html.yd-desk .board-desk .board-podium .board-person-content { display: flex; flex-direction: column; align-items: center; }
+html.yd-desk .board-desk .board-podium .board-person-content > p:nth-child(2) { margin-top: 5px; }
+html.yd-desk .board-desk .board-podium .board-person-heading p { font-size: 14.5px; }
+/* The Hub page animates in with a transform, so the slide-in is anchored to the Board, not the window. */
+html.yd-desk .board-desk { position: relative; }
+html.yd-desk .board-desk-chat.is-slide {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: auto;
+  height: calc(100vh - 176px);
+  min-height: 520px;
+}

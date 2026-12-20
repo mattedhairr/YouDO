@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useContext, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { OverlayDock } from './overlayDock';
 import { createPortal } from 'react-dom';
 import { registerOverlayCloser } from '../lib/overlayNavigation';
 
@@ -35,11 +36,13 @@ export default function Overlay({
   screen = false,
 }: OverlayProps) {
   const layerRef = useRef<HTMLDivElement>(null);
+  const dock = useContext(OverlayDock);
+  const docked = Boolean(dock) && align === 'full';
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
 
   useLayoutEffect(() => {
-    if (!open) return;
+    if (!open || docked) return;
     const layer = layerRef.current;
     if (!layer) return;
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -90,12 +93,12 @@ export default function Overlay({
       window.removeEventListener('keydown', onKey);
       if (wasTop && previousFocus?.isConnected) previousFocus.focus({ preventScroll: true });
     };
-  }, [open, screen]);
+  }, [open, screen, docked]);
 
   // Chromium often skips backdrop-filter on the first portal paint until a later
   // compositor update (e.g. a button re-render). Re-apply the filter on the next frame.
   useLayoutEffect(() => {
-    if (!open || !scrim) return;
+    if (!open || !scrim || docked) return;
     const el = layerRef.current;
     if (!el) return;
     el.style.setProperty('backdrop-filter', 'none');
@@ -105,9 +108,18 @@ export default function Overlay({
       el.style.removeProperty('-webkit-backdrop-filter');
     });
     return () => cancelAnimationFrame(id);
-  }, [open, scrim]);
+  }, [open, scrim, docked]);
 
   if (!open) return null;
+
+  if (docked && dock) {
+    return createPortal(
+      <div className="overlay-dock-layer">
+        <div className="overlay-content">{children}</div>
+      </div>,
+      dock,
+    );
+  }
 
   const rootClass = [
     'overlay-layer',
