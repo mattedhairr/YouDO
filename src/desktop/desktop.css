@@ -421,3 +421,71 @@ html.yd-desk .ps-page .ps-day:hover:not(:disabled) i, html.yd-desk .ps-page .ps-
   html.yd-desk .ps-page .ps-hero b { font-size: 44px; }
   html.yd-desk .ps-page .ps-trio b { font-size: 21px; }
 }
+
+/* ── Goals on a computer ──────────────────────────────────────────── */
+/* Top level: goals as large cards, Pinned in a column on the right. */
+html.yd-desk .gv-desk.is-top { display: grid; grid-template-columns: minmax(0, 1fr) var(--desk-panel); column-gap: 24px; align-items: start; }
+html.yd-desk .gv-desk.is-top > * { grid-column: 1 / -1; min-width: 0; }
+html.yd-desk .gv-desk.is-top > .gv-pinned { grid-column: 2; grid-row: 2; position: sticky; top: 76px; margin: 0; }
+html.yd-desk .gv-desk.is-top > .gv-body { display: block; grid-column: 1; grid-row: 2; }
+html.yd-desk .gv-desk.is-top .gv-main { display: block; }
+.gv-cards { display: flex; flex-direction: column; gap: 14px; }
+.gv-card { display: block; width: 100%; padding: 20px 22px; text-align: left; border: 1px solid var(--border-subtle); border-radius: 24px; background: var(--bg-surface); box-shadow: var(--shadow-card); transition: background-color .15s; }
+.gv-card:hover { background: var(--bg-elevated); }
+.gv-card:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.gv-card-top { display: flex; align-items: center; gap: 18px; }
+.gv-card-ring { position: relative; width: 92px; height: 92px; flex: none; display: grid; place-items: center; }
+.gv-card-ring svg { position: absolute; inset: 0; }
+.gv-card-ring b { font-size: 21px; font-weight: 800; letter-spacing: -.02em; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.gv-card-head { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.gv-card-title { font-size: 22px; font-weight: 750; letter-spacing: -.02em; color: var(--text-primary); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.gv-card-line { font-size: 13.5px; color: var(--text-secondary); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.gv-card-line em { font-style: normal; font-weight: 700; color: var(--primary); }
+.gv-card-line em[data-tone='overdue'] { color: var(--error, #e5484d); }
+.gv-card-line b { font-weight: 600; color: var(--text-primary); }
+.gv-card-go { flex: none; color: var(--text-muted); }
+.gv-card-parts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 22px; margin-top: 18px; padding-top: 16px; border-top: .5px solid var(--border-subtle); }
+.gv-card-part { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 8px; font-size: 13px; color: var(--text-primary); }
+.gv-card-part span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.gv-card-part b { font-weight: 700; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.gv-card-part i { grid-column: 1 / -1; height: 6px; border-radius: 9px; background: var(--bg-fill); overflow: hidden; }
+.gv-card-part u { display: block; height: 100%; border-radius: 9px; background: var(--primary); }
+html.yd-desk .gv-desk.is-top [data-gv-create] { margin-top: 14px; }
+
+/* Inside a goal: the parts in a column, the open one's contents beside it. */
+html.yd-desk .gv-desk.is-inside .gv-body { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 16px; align-items: start; }
+html.yd-desk .gv-desk.is-inside .gv-main { display: block; min-width: 0; border: 1px solid var(--border-subtle); border-radius: 22px; background: var(--bg-surface); box-shadow: var(--shadow-card); overflow: hidden; }
+.gv-colnav { position: sticky; top: 76px; padding: 8px; border: 1px solid var(--border-subtle); border-radius: 22px; background: var(--bg-surface); box-shadow: var(--shadow-card); max-height: calc(100vh - 100px); overflow-y: auto; }
+.gv-colnav-head { display: flex; align-items: center; gap: 10px; padding: 10px 12px 12px; margin-bottom: 6px; border-bottom: .5px solid var(--border-subtle); }
+.gv-colnav-head small { display: block; font-size: 10.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--text-muted); }
+.gv-colnav-head b { display: block; font-size: 15px; font-weight: 700; color: var(--text-primary); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.gv-colnav-head em { margin-left: auto; font-style: normal; font-weight: 800; font-size: 14px; color: var(--primary); font-variant-numeric: tabular-nums; }
+.gv-colnav-item { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 12px; border-radius: 14px; text-align: left; color: var(--text-muted); transition: background-color .15s; }
+.gv-colnav-item:hover { background: var(--bg-elevated); }
+.gv-colnav-item:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.gv-colnav-item.is-on { background: color-mix(in srgb, var(--primary) 16%, transparent); color: var(--primary); }
+.gv-colnav-item.is-on::before { content: ''; position: absolute; left: -8px; top: 12px; bottom: 12px; width: 4px; border-radius: 4px; background: var(--primary); }
+.gv-mini { position: relative; width: 38px; height: 38px; flex: none; display: grid; place-items: center; font-size: 10.5px; font-weight: 800; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.gv-mini svg { position: absolute; inset: 0; }
+.gv-colnav-item.is-on .gv-mini { color: var(--primary); }
+.gv-colnav-txt { flex: 1; min-width: 0; }
+.gv-colnav-txt b { display: block; font-size: 14.5px; font-weight: 650; color: var(--text-primary); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.gv-colnav-txt span { display: block; margin-top: 2px; font-size: 12px; color: var(--text-muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+/* The open part's card becomes the header of the right column, with a ring. */
+html.yd-desk .gv-desk.is-inside .gv-head { display: grid; grid-template-columns: 76px minmax(0, 1fr); column-gap: 18px; align-items: center; margin: 0; padding: 20px 24px; border: 0; border-bottom: .5px solid var(--border-subtle); border-radius: 0; box-shadow: none; background: linear-gradient(180deg, color-mix(in srgb, var(--primary) 9%, transparent), transparent); }
+html.yd-desk .gv-desk.is-inside .gv-head > * { grid-column: 2; min-width: 0; }
+html.yd-desk .gv-desk.is-inside .gv-head > .gv-head-ring { grid-column: 1; grid-row: 1 / span 12; align-self: start; position: relative; display: grid; place-items: center; width: 76px; height: 76px; }
+.gv-head-ring svg { position: absolute; inset: 0; }
+.gv-head-ring b { font-size: 18px; font-weight: 800; letter-spacing: -.02em; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+html.yd-desk .gv-desk.is-inside .gv-head-pct,
+html.yd-desk .gv-desk.is-inside .gv-head-bar { display: none; }
+html.yd-desk .gv-desk.is-inside .goal-head-title { font-size: 21px; }
+html.yd-desk .gv-desk.is-inside .gv-list { border: 0; border-radius: 0; background: none; }
+html.yd-desk .gv-desk.is-inside [data-gv-create] { margin: 0; height: 54px; border-radius: 0; box-shadow: none; border-top: .5px solid var(--border-subtle); background: transparent; }
+html.yd-desk .gv-desk.is-inside [data-gv-create]:hover { background: var(--bg-elevated); }
+
+@media (max-width: 1279px) {
+  html.yd-desk .gv-desk.is-inside .gv-body { grid-template-columns: 280px minmax(0, 1fr); }
+  .gv-card-parts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

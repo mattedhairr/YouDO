@@ -300,3 +300,7 @@
 .fg-entry.is-legacy { border: 1px solid var(--border-subtle); box-shadow: none; }
 .fg-entry b { flex: 1; font-size: 14px; font-weight: 600; color: var(--text-primary); }
 .fg-entry span.fg-count { font-size: 13px; color: var(--text-secondary); display: inline-flex; align-items: center; gap: 2px; }
+
+/* Wrappers the computer layout uses (src/desktop/desktop.css); on phones they add nothing. */
+.gv-body, .gv-main { display: contents; }
+.gv-head-ring { display: none; }

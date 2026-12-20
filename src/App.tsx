@@ -2004,6 +2004,7 @@ function AppInner() {
                 onNavigateToPath={navigateToGoalPath}
                 onOpenStudio={openBlueprintStudio}
                 onOpenDescription={openDescriptionModal}
+                desk={desk}
               />
             )}
             </Suspense>
