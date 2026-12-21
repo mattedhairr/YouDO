@@ -38,7 +38,6 @@ import {
   netFocusByLocalDateOverlapping,
   reconcileStreakMeta,
 } from './lib/focusTrends';
-import AddGoalSheet from './components/AddGoalSheet';
 import { SessionStopDialog } from './components/SessionStopDialog';
 import { useTheme } from './hooks/useTheme';
 import { useClockIntegrity } from './hooks/useClockIntegrity';
@@ -80,6 +79,7 @@ const HelpCenterSheet = lazy(() => import('./components/HelpCenterSheet'));
 // The computer layout's side menu (and its styles) only load in a wide window.
 const DesktopNav = lazy(() => import('./desktop/DesktopNav'));
 const DesktopTodayPanel = lazy(() => import('./desktop/DesktopTodayPanel'));
+const AddGoalSheet = lazy(() => import('./components/AddGoalSheet'));
 const StartTour = lazy(() => import('./components/StartTour'));
 const WhatsNew = lazy(() => import('./components/WhatsNew'));
 const UpdateInstaller = lazy(() => import('./components/UpdateInstaller'));
@@ -656,6 +656,8 @@ function AppInner() {
   } | null>(null);
   // Loaded on first use and kept mounted, so its close animation still plays.
   const destinationUsed = useRef(false);
+  const goalSheetUsed = useRef(false);
+  if (goalSheetOpen) goalSheetUsed.current = true;
   if (destinationSheet) destinationUsed.current = true;
 
   const closeDestinationSheet = useCallback(() => {
@@ -2128,7 +2130,7 @@ function AppInner() {
       </div>
 
       {sheetOpen && <Suspense fallback={null}><AddTaskSheet open={sheetOpen} onClose={closeSheet} onAdd={addTask} initialDate={sheetInitialDate} goals={goals} editTask={editingTask} onSave={updateTask} /></Suspense>}
-      <AddGoalSheet
+      {goalSheetUsed.current && <Suspense fallback={null}><AddGoalSheet
         open={goalSheetOpen}
         parentId={goalParentId}
         editing={editingNode}
@@ -2137,7 +2139,7 @@ function AppInner() {
         onAddChild={addChildNode}
         onUpdateNode={updateGoalNode}
         onDeleteNode={(id) => { for (const root of goals) deleteGoalNode(root.id, id); }}
-      />
+      /></Suspense>}
       {destinationUsed.current && <Suspense fallback={null}><GoalDestinationSheet
         open={Boolean(destinationSheet?.open)}
         onClose={closeDestinationSheet}

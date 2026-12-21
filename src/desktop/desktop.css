@@ -3,12 +3,12 @@
    is wider, centred in the space beside the menu. Phones never load this file.
 
    Widths:
-   - 960–1279 px: the menu folded to icons (76 px), the page up to 1120 px;
-   - 1280–1759 px: the full menu (236 px), the page up to 1120 px;
+   - 960–1279 px: the menu folded to icons (88 px with its margin), the page up to 1120 px;
+   - 1280–1759 px: the full menu (248 px with its margin), the page up to 1120 px;
    - 1760 px and over: the page grows to 1300 px. */
 
 html.yd-desk {
-  --desk-menu: 236px;
+  --desk-menu: 248px;
   --desk-max: 1120px;
   --desk-gap: max(16px, (100vw - var(--desk-menu) - var(--desk-max)) / 2);
 }
@@ -16,7 +16,7 @@ html.yd-desk {
   html.yd-desk { --desk-max: 1300px; }
 }
 @media (max-width: 1279px) {
-  html.yd-desk { --desk-menu: 76px; }
+  html.yd-desk { --desk-menu: 88px; }
 }
 
 /* The page: beside the menu, centred in what is left, capped. Full-screen pages (Settings, New email)
@@ -30,27 +30,109 @@ html.yd-desk :where(#root) .app-frame {
   box-sizing: border-box;
 }
 
-/* ---- The side menu ---- */
+/* ---- The side menu: a floating piece of the phone bar's Liquid Glass (motion.css) ---- */
 .desk-nav {
   position: fixed;
   z-index: 40;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: var(--desk-menu);
+  top: 12px;
+  bottom: 12px;
+  left: 12px;
+  width: calc(var(--desk-menu) - 12px);
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 18px 14px;
+  padding: 16px 12px 12px;
   box-sizing: border-box;
-  background: color-mix(in srgb, var(--bg-surface) 45%, var(--bg-base));
-  border-right: 0.5px solid var(--border-subtle);
+  border-radius: 32px;
+  isolation: isolate;
+  background: var(--bg-elevated);
+  border: 0.5px solid var(--border-subtle);
+  --off: color-mix(in srgb, var(--text-primary) 76%, transparent);
+  --on-tab: color-mix(in srgb, var(--primary) 40%, var(--text-primary));
+  --spring: cubic-bezier(0.3, 1.45, 0.5, 1);
 }
+html.light-dusky .desk-nav { --off: color-mix(in srgb, var(--text-primary) 68%, transparent); --on-tab: color-mix(in srgb, var(--primary) 45%, var(--text-primary)); }
+/* Nothing passes under a side menu, so the glass is lit by the accent and its scene instead. Being solid, it needs
+   no live blur, and gives the travelling lens something to bend. */
+.desk-glass { display: none; }
+html[data-liquid-glass='true'] .desk-nav {
+  background: none;
+  border-color: transparent;
+  box-shadow: 0 14px 34px -10px rgba(0, 0, 0, 0.6);
+}
+html.light-dusky[data-liquid-glass='true'] .desk-nav { box-shadow: 0 14px 34px -12px rgba(0, 0, 0, 0.28); }
+html[data-liquid-glass='true'] .desk-glass {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  border-radius: inherit;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 -1px 1px rgba(255, 255, 255, 0.08);
+}
+html[data-liquid-glass='true'] .desk-glass::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.02) 45%, transparent),
+    linear-gradient(color-mix(in srgb, rgba(22, 22, 24, 0.62) 92%, var(--primary)) 0 0),
+    linear-gradient(175deg, color-mix(in srgb, var(--primary) 62%, #000), color-mix(in srgb, var(--primary) 26%, #000) 38%, color-mix(in srgb, var(--accent-tick) 34%, #000) 74%, color-mix(in srgb, var(--primary) 30%, #000));
+  filter: saturate(1.8);
+}
+html.light-dusky[data-liquid-glass='true'] .desk-glass {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 -1px 1px rgba(0, 0, 0, 0.04);
+}
+html.light-dusky[data-liquid-glass='true'] .desk-glass::after {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.2) 50%, rgba(255, 255, 255, 0.12)),
+    linear-gradient(color-mix(in srgb, rgba(255, 255, 255, 0.3) 94%, var(--primary)) 0 0),
+    linear-gradient(175deg, color-mix(in srgb, var(--primary) 52%, #fff), color-mix(in srgb, var(--primary) 18%, #fff) 40%, color-mix(in srgb, var(--accent-tick) 26%, #fff) 78%, color-mix(in srgb, var(--primary) 30%, #fff));
+}
+/* The rim that catches the light, on the menu and on New quick task. */
+html[data-liquid-glass='true'] :is(.desk-glass, .desk-new)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  padding: 1.5px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(140deg, rgba(255, 255, 255, 0.85), rgba(170, 205, 255, 0.45) 14%, rgba(255, 255, 255, 0.06) 40%, transparent 58%, rgba(255, 214, 170, 0.35) 82%, rgba(255, 255, 255, 0.7));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+html.light-dusky[data-liquid-glass='true'] .desk-glass::before {
+  background: linear-gradient(140deg, #fff, rgba(190, 215, 255, 0.8) 16%, rgba(255, 255, 255, 0.2) 45%, transparent 60%, rgba(255, 220, 180, 0.6) 84%, #fff);
+}
+/* The scene's own land at the foot (an accent from a photo shows the fields, as the header does). */
+.desk-land {
+  position: absolute;
+  inset: auto 0 0;
+  height: 250px;
+  opacity: 0.85;
+  -webkit-mask: linear-gradient(transparent, #000 45%);
+  mask: linear-gradient(transparent, #000 45%);
+}
+.desk-land::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url('../assets/scenes/plains.webp') 38% bottom / auto 100% no-repeat;
+  filter: brightness(0.62) saturate(0.85);
+}
+html[data-accent='slate'] .desk-land::before { background-image: url('../assets/scenes/himalaya.webp'); background-position-x: 3%; }
+html[data-accent='sage'] .desk-land::before { background-image: url('../assets/scenes/ghats.webp'); background-position-x: 70%; }
+.desk-land::after { content: ''; position: absolute; inset: 0; background: linear-gradient(color-mix(in srgb, var(--primary) 10%, transparent), rgba(0, 0, 0, 0.78) 88%); }
+html.light-dusky .desk-land::before { filter: none; opacity: 0.5; }
+html.light-dusky .desk-land::after { background: linear-gradient(transparent, color-mix(in srgb, var(--bg-base) 72%, transparent) 85%); }
+
 .desk-logo {
   display: flex;
   align-items: center;
   gap: 1px;
-  padding: 4px 12px 14px;
+  padding: 4px 12px 20px;
   border: 0;
   background: none;
   font-family: var(--font-display);
@@ -60,106 +142,183 @@ html.yd-desk :where(#root) .app-frame {
   cursor: pointer;
 }
 .desk-logo svg { margin-right: -2px; }
-.desk-logo-ou { color: var(--text-secondary); }
+.desk-logo path { stroke-dasharray: 30; }
+.desk-logo:hover path { animation: desk-draw 0.7s var(--ease-out); }
+.desk-logo-ou { color: var(--off); }
+@keyframes desk-draw { from { stroke-dashoffset: 30; } }
 
-.desk-tabs { display: flex; flex-direction: column; gap: 4px; }
-.desk-tab {
+.desk-glide-list { position: relative; display: flex; flex-direction: column; gap: 4px; }
+.desk-pill { background: var(--bg-fill-strong); }
+.desk-glide {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 999px;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    radial-gradient(130px circle at var(--x, 50%) 50%, rgba(255, 255, 255, 0.15), transparent 75%),
+    color-mix(in srgb, var(--tab-pill-fill, var(--bg-fill)) 45%, transparent);
+  box-shadow: inset 0 0 0 0.5px var(--tab-pill-edge, transparent);
+  transition: transform 0.38s var(--spring), width 0.3s var(--ease-out), height 0.25s var(--ease-out), opacity 0.2s ease;
+}
+html.light-dusky .desk-glide { background: color-mix(in srgb, var(--tab-pill-fill, var(--bg-fill)) 62%, transparent); }
+.desk-glide.is-on { opacity: 1; }
+
+.desk-tab,
+.desk-list {
   position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
-  gap: 14px;
   width: 100%;
-  height: 46px;
-  padding: 0 14px;
   border: 0;
-  border-radius: 14px;
+  border-radius: 999px;
   background: none;
-  color: var(--text-secondary);
-  font-size: 14.5px;
   font-weight: 600;
   text-align: left;
+  color: var(--off);
   cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition: transform 0.25s var(--ease-out);
 }
-.desk-tab:hover { background: color-mix(in srgb, var(--text-primary) 6%, transparent); color: var(--text-primary); }
-.desk-tab.is-active,
-.desk-tab.is-active:hover { color: var(--primary); background: color-mix(in srgb, var(--primary) 14%, transparent); }
+html[data-liquid-glass='true']:not(.light-dusky) :is(.desk-tab, .desk-list) { text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3); }
+.desk-tab { height: 46px; gap: 14px; padding: 0 12px 0 14px; font-size: 14.5px; }
+/* The accent rides with the pill (SidePill sets --pill-mix each frame). */
+.desk-tabs .desk-tab { color: color-mix(in srgb, var(--on-tab) calc(var(--pill-mix, 0) * 100%), var(--off)); }
+.desk-nav :is(.desk-tab:not(.is-active), .desk-list):hover, .desk-list.is-on { color: var(--text-primary); }
+.desk-tab:active, .desk-list:active { transform: scale(0.97); }
 .desk-icon { position: relative; display: inline-flex; flex: none; }
-.desk-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.desk-icon svg { overflow: visible; }
+.desk-label { white-space: nowrap; }
+.desk-word { display: inline-block; transition: transform 0.35s var(--spring); }
+:is(.desk-tab, .desk-list):hover .desk-word { transform: translateX(3px); }
 .desk-badge {
   margin-left: auto;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 6px;
+  min-width: 24px;
+  height: 22px;
+  padding: 0 7px;
   display: grid;
   place-items: center;
   border-radius: 999px;
-  background: var(--error);
-  color: #fff;
-  font-size: 11px;
-  font-weight: 650;
+  background: rgba(255, 255, 255, 0.13);
+  color: var(--text-primary);
+  font-size: 11.5px;
+  font-weight: 700;
+  text-shadow: none;
   font-variant-numeric: tabular-nums;
+  transition: transform 0.35s var(--spring);
 }
-.desk-badge.is-quiet { background: var(--bg-fill); color: var(--text-secondary); }
-.desk-badge.is-accent { background: var(--primary); color: var(--on-primary); }
+html.light-dusky .desk-badge { background: rgba(0, 0, 0, 0.08); }
+.desk-badge.is-late { background: rgba(255, 105, 97, 0.24); color: #ff8f88; }
+html.light-dusky .desk-badge.is-late { background: rgba(201, 42, 33, 0.14); color: #b3221a; }
+:is(.desk-tab, .desk-list):hover .desk-badge { transform: scale(1.1); }
 .desk-dot { width: 8px; height: 8px; margin-left: auto; border-radius: 50%; background: var(--primary); }
-.desk-dot-icon { position: absolute; right: -3px; top: -2px; margin: 0; background: var(--error); box-shadow: 0 0 0 2px var(--bg-base); }
+.desk-dot-icon { position: absolute; right: -3px; top: -2px; margin: 0; background: var(--error); box-shadow: 0 0 0 2px var(--bg-surface); }
 .desk-dot-icon.is-warn { background: var(--warning); }
 
-/* Today's and Hub's two lists, under the open tab. */
-.desk-subs { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 6px 49px; }
-.desk-sub {
-  display: flex;
-  align-items: center;
-  height: 34px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 10px;
-  background: none;
-  color: var(--text-secondary);
-  font-size: 13.5px;
-  font-weight: 600;
-  text-align: left;
-  cursor: pointer;
+/* Today's and Hub's two lists hang from a line; the dot slides to the open one. */
+.desk-subs { position: relative; display: flex; flex-direction: column; margin: 2px 0 8px; padding-left: 44px; animation: desk-open 0.4s var(--ease-out); }
+@keyframes desk-open { from { opacity: 0; } }
+.desk-list { height: 36px; padding: 0 12px; font-size: 13.5px; }
+.desk-subs::before { content: ''; position: absolute; left: 24px; top: 4px; bottom: 18px; width: 2px; border-radius: 2px; background: color-mix(in srgb, var(--text-primary) 20%, transparent); }
+.desk-subs::after {
+  content: '';
+  position: absolute;
+  left: 21px;
+  top: 14px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--primary);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 24%, transparent);
+  transform: translateY(calc(var(--on, 0) * 36px));
+  transition: transform 0.45s var(--spring);
 }
-.desk-sub:hover { color: var(--text-primary); background: color-mix(in srgb, var(--text-primary) 5%, transparent); }
-.desk-sub.is-on { color: var(--text-primary); }
-.desk-sub.is-on::before { content: ''; width: 6px; height: 6px; margin: 0 9px 0 -15px; border-radius: 50%; background: var(--primary); }
-.desk-sub .desk-badge { height: 18px; min-width: 18px; font-size: 10.5px; }
 
-.desk-foot { margin-top: auto; display: flex; flex-direction: column; gap: 10px; }
+.desk-foot { margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
 .desk-new {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 12px;
-  height: 46px;
-  padding: 0 16px;
+  height: 48px;
+  padding: 0 15px;
   border: 0;
-  border-radius: 14px;
+  border-radius: 999px;
   background: var(--primary);
   color: var(--on-primary);
   font-size: 14.5px;
   font-weight: 700;
   cursor: pointer;
-  box-shadow: 0 10px 24px -12px color-mix(in srgb, var(--primary) 70%, transparent);
-  transition: filter 0.15s ease, transform 0.15s ease;
+  box-shadow: 0 12px 26px -14px var(--primary);
+  transition: transform 0.3s var(--spring), box-shadow 0.3s ease;
 }
-.desk-new:hover { filter: brightness(1.06); }
-.desk-new:active { transform: scale(0.98); }
+html[data-liquid-glass='true'] .desk-new { background: linear-gradient(180deg, rgba(255, 255, 255, 0.26), transparent 55%), var(--primary); }
+.desk-new::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.38) 50%, transparent 65%) 160% 0 / 250% 100% no-repeat;
+}
+.desk-new:hover { transform: translateY(-2px); box-shadow: 0 18px 32px -12px var(--primary); }
+.desk-new:hover::after { background-position: -60% 0; transition: background-position 0.8s var(--ease-out); }
+.desk-new:active { transform: scale(0.97); }
+.desk-new svg { transition: transform 0.5s var(--spring); }
+.desk-new:hover svg { transform: rotate(90deg); }
 /* Tailwind caps an svg at its parent's width: this ring is wider than the gear it goes round. */
-.desk-settings .admin-hold-ring { inset: -9px; width: 39px; height: 39px; max-width: none; }
+.desk-settings .admin-hold-ring { inset: -9px; width: 40px; height: 40px; max-width: none; }
+
+/* Each icon moves the way it means. */
+.desk-i-ring { transform: rotate(-90deg); transform-origin: 12px 12px; transition: stroke-dasharray 0.6s var(--ease-out); }
+.desk-i-tick { stroke-dasharray: 12; }
+.desk-tab:hover .desk-i-tick { animation: desk-tick 0.5s 0.05s var(--ease-out) backwards; }
+@keyframes desk-tick { from { stroke-dashoffset: 12; } }
+.desk-i-goals circle { transform-origin: 12px 12px; }
+.desk-tab:hover .desk-i-goals circle { animation: desk-aim 0.55s var(--spring) backwards; }
+.desk-tab:hover .desk-i-goals circle:nth-child(2) { animation-delay: 0.06s; }
+.desk-tab:hover .desk-i-goals circle:nth-child(3) { animation-delay: 0.12s; }
+@keyframes desk-aim { from { opacity: 0; transform: scale(1.5); } }
+.desk-i-day { stroke-width: 2.4; }
+.desk-tab:hover .desk-i-day { animation: desk-day 0.4s var(--spring) backwards; }
+@keyframes desk-day { from { opacity: 0; transform: translateY(-3px); } }
+.desk-i-pins, .desk-i-near, .desk-i-far { transition: transform 0.4s var(--spring); }
+.desk-tab:hover .desk-i-pins { transform: translateY(-2px); }
+.desk-tab:hover .desk-i-near { transform: translateX(-1.5px); }
+.desk-tab:hover .desk-i-far { transform: translate(1.5px, -1.5px); }
+.desk-i-gear { transition: transform 0.7s var(--ease-out); }
+.desk-tab:hover .desk-i-gear { transform: rotate(75deg); }
 
 .desk-nav button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 
-/* Under 1280 px: the menu folds to icons. */
+/* Under 1280 px: the menu folds to icons, and a name slides out beside the one under the mouse. */
 @media (max-width: 1279px) {
-  .desk-nav { padding: 16px 12px; align-items: center; }
-  .desk-logo { padding: 4px 0 14px; justify-content: center; }
-  .desk-logo-word, .desk-label, .desk-subs { display: none; }
-  .desk-tabs { align-items: center; }
-  .desk-tab { width: 52px; height: 48px; padding: 0; justify-content: center; }
-  .desk-tab .desk-badge { position: absolute; top: 5px; right: 4px; margin: 0; transform: scale(0.85); }
-  .desk-new { width: 52px; height: 52px; padding: 0; justify-content: center; border-radius: 18px; }
+  .desk-nav { align-items: center; border-radius: 38px; }
+  .desk-logo { padding: 4px 0 18px; }
+  .desk-logo-word, .desk-subs { display: none; }
+  .desk-tab, .desk-new { width: 52px; height: 52px; padding: 0; justify-content: center; }
+  .desk-land { height: 170px; }
+  .desk-tab .desk-badge { position: absolute; top: 3px; right: 1px; min-width: 18px; height: 18px; margin: 0; padding: 0 5px; font-size: 10.5px; background: var(--primary); color: var(--on-primary); }
+  .desk-label {
+    position: absolute;
+    left: 60px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: var(--bg-elevated);
+    color: var(--text-primary);
+    font-size: 13px;
+    font-weight: 650;
+    text-shadow: none;
+    box-shadow: 0 10px 26px -8px rgba(0, 0, 0, 0.6);
+    pointer-events: none;
+    opacity: 0;
+    transform: translateX(-10px) scale(0.94);
+    transform-origin: left;
+    transition: opacity 0.15s ease, transform 0.35s var(--spring);
+  }
+  :is(.desk-tab, .desk-new):is(:hover, :focus-visible) .desk-label { opacity: 1; transform: none; }
+  .desk-label .desk-word { transform: none !important; }
 }
 
 /* ---- The header in a wide window ---- */
@@ -279,7 +438,7 @@ button.desk-tick:hover { border-color: var(--primary); }
 .desk-goal-t small { color: var(--primary); font-size: 15px; font-weight: 750; }
 .desk-bar { height: 7px; margin-top: 10px; border-radius: 9px; background: var(--bg-fill); overflow: hidden; }
 .desk-bar i { display: block; height: 100%; border-radius: 9px; background: var(--primary); }
-.desk-sub { margin: 8px 0 0; font-size: 12.5px; color: var(--text-secondary); }
+.desk-sub { display: flex; align-items: center; height: 34px; margin: 8px 0 0; padding: 0 12px; font-size: 12.5px; font-weight: 600; color: var(--text-secondary); }
 .desk-sub b { color: var(--text-primary); font-weight: 650; }
 .desk-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; margin-top: 12px; text-align: center; }
 .desk-week div { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; color: var(--text-muted); }
