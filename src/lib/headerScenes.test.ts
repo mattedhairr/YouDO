@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SCENES, SCENE_OF_ACCENT, sceneForAccent, sceneLand, type SceneId } from './headerScenes';
+import { ART_CLEAN, SCENES, SCENE_OF_ACCENT, sceneForAccent, sceneLand, type SceneId } from './headerScenes';
 import { skyColors } from './headerSky';
 import { weatherColors } from './weather';
 
@@ -8,6 +8,29 @@ const day = { sunrise: 6.4, sunset: 17.5, noon: 11.95 } as Parameters<typeof sky
 // The header's scene heights (SkyHeader.tsx: HEIGHT + OFFSET).
 const TODAY = 214;
 const TAB = 150;
+
+describe('a computer\'s wide header', () => {
+  const ids = Object.keys(SCENES) as SceneId[];
+  it('fills the card with nearly the whole picture and leaves out the patch at its right edge', () => {
+    for (const id of ids) for (const width of [820, 1100, 1600, 2200]) for (const today of [true, false]) {
+      const height = today ? 300 : 200;
+      const land = sceneLand(id, width, height, today);
+      expect(land.x).toBeCloseTo(0);
+      expect(land.w * ART_CLEAN).toBeCloseTo(width);
+      expect(land.y + land.h).toBeGreaterThanOrEqual(height - 0.01);
+      expect(land.y).toBeGreaterThan(0);
+      expect(land.horizonY).toBeGreaterThan(land.y);
+      expect(land.horizonY).toBeLessThanOrEqual(height - 8);
+    }
+  });
+  it('keeps the phone framing below its width', () => {
+    for (const id of ids) {
+      const land = sceneLand(id, 819, 300, true);
+      expect(land.w).toBeCloseTo(819 * SCENES[id].art.today.zoom);
+      expect(land.horizonY).toBeCloseTo(land.y + land.h * 0.3);
+    }
+  });
+});
 
 describe('header scenes', () => {
   it('give each accent its own landscape; a photo colour shows the fields', () => {

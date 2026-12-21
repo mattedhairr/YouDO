@@ -155,6 +155,8 @@ interface Props {
   /** Admins only: the Admin Hub row (the backup to holding the Settings button). */
   onOpenAdminHub?: () => void;
   adminPending?: number;
+  /** The computer layout: the list as a side menu, the open page beside it. */
+  desk?: boolean;
 }
 
 function SectionLabel({ children, icon }: { children: React.ReactNode; icon?: React.ReactNode }) {
@@ -199,6 +201,7 @@ export default function SettingsSheet({
   briefingStreak,
   onOpenAdminHub,
   adminPending = 0,
+  desk = false,
 }: Props) {
   const {
     exportBackup,
@@ -242,8 +245,12 @@ export default function SettingsSheet({
   const [reducedEffects, setReducedEffects] = useReducedEffects();
   const [{ legacyStyle, liquidGlass }, setUiPref] = useUiPrefs();
   const publicBoardRef = useRef<HTMLElement>(null);
-  const [activeTab, setActiveTab] = useState<SettingsTab>(focusSection === 'public-board' ? 'board' : startPage ? PAGE_TAB[startPage] : (initialTab ?? 'account'));
-  const [page, setPage] = useState<SettingsPage>(() => startPage ?? initialPage(focusSection, initialTab));
+  const twoPane = desk && !legacyStyle;
+  const [openTab, setActiveTab] = useState<SettingsTab>(focusSection === 'public-board' ? 'board' : startPage ? PAGE_TAB[startPage] : (initialTab ?? 'account'));
+  const [openedPage, setPage] = useState<SettingsPage>(() => startPage ?? initialPage(focusSection, initialTab));
+  // Beside its menu there is always a page open: the account, until another is chosen.
+  const page: SettingsPage = twoPane && openedPage === 'home' ? 'account' : openedPage;
+  const activeTab = twoPane && page !== 'home' ? PAGE_TAB[page] : openTab;
   const [ambientAutoOpen, setAmbientAutoOpenState] = useState(ambientAutoOpenEnabled);
   const [ambientSky, setAmbientSkyState] = useState(ambientSkyEnabled);
   const [ambientPlanet, setAmbientPlanetState] = useState(ambientPlanetEnabled);
@@ -552,7 +559,7 @@ export default function SettingsSheet({
     if (editProfileOpen) { setEditProfileOpen(false); return true; }
     if (legacyStyle) return false;
     if (trashOpen) { setTrashOpen(false); return true; }
-    if (page !== 'home') { openPage('home'); return true; }
+    if (!twoPane && page !== 'home') { openPage('home'); return true; }
     return false;
   };
   useEffect(() => {
@@ -674,11 +681,90 @@ export default function SettingsSheet({
     reader.readAsText(file);
   };
 
+  const homeNav = () => {
+    const name = user ? (user.user_metadata?.full_name || user.email?.split('@')[0] || 'Aspirant') : 'Offline workspace';
+    const handle = normalizeUsername(accountProfile?.username);
+    const avatar = user?.user_metadata?.avatar_url;
+    const rows: { title: string; items: { id: string; label: string; icon: typeof Bell; onClick: () => void; badge?: React.ReactNode }[] }[] = [
+      { title: 'Your day', items: [
+        { id: 'appearance', label: 'Appearance', icon: Palette, onClick: () => openPage('appearance') },
+        { id: 'notifications', label: 'Notifications', icon: Bell, onClick: () => openPage('notifications') },
+        { id: 'focus', label: 'Focus and streak', icon: Flame, onClick: () => openPage('focus') },
+      ] },
+      { title: 'People and data', items: [
+        { id: 'board', label: 'Board and Hub', icon: Users, onClick: () => openPage('board') },
+        { id: 'data', label: 'Backup and data', icon: Database, onClick: () => openPage('data') },
+      ] },
+      { title: 'YouDO', items: [
+        ...(onOpenAdminHub ? [{ id: 'admin', label: 'Admin Hub', icon: ShieldCheck, onClick: onOpenAdminHub,
+          badge: adminPending > 0 ? <span className="settings-home-count" aria-label={`${adminPending} waiting`}>{adminPending > 99 ? '99+' : adminPending}</span> : undefined }] : []),
+        { id: 'about', label: 'About and updates', icon: Info, onClick: () => openPage('about'),
+          badge: availableUpdate ? <span className="size-2.5 shrink-0 rounded-full bg-error" aria-label="Update available" /> : undefined },
+      ] },
+    ];
+    return (
+      <nav aria-label="Settings" className="settings-home -mt-1">
+        <button
+          type="button"
+          className={`settings-home-profile ${twoPane && page === 'account' ? 'is-open' : ''}`}
+          onClick={() => openPage('account')}
+        >
+          <span className={`yd-arc ${isBacker ? 'is-backer' : ''}`} aria-hidden>
+            {/* A Founding Backer's arc closes into a full gold ring, with the heart seal. */}
+            <svg viewBox="0 0 72 72"><path d={isBacker ? 'M36 5a31 31 0 1 1 0 62a31 31 0 1 1 0-62' : 'M12.5 56.5a31 31 0 1 1 47 0'} /></svg>
+            {isBacker && <BackerSeal />}
+            <span className="settings-home-avatar">
+              {!user ? <WifiOff size={24} />
+                : avatar && /^https?:/.test(String(avatar)) ? <img src={String(avatar)} alt="" className="size-full object-cover" />
+                  : avatar ? String(avatar)
+                    : name.trim().split(/s+/).slice(0, 2).map((w: string) => w[0]?.toUpperCase() ?? '').join('')}
+            </span>
+          </span>
+          <span className="min-w-0 flex-1 text-left">
+            <span className="block truncate text-[18px] font-semibold text-content-primary">{name}</span>
+            <span className="block truncate text-[13px] text-content-secondary">
+              {!user ? 'Stored on this device' : handle ? `@${handle} · Account and sync` : 'Account and sync'}
+            </span>
+          </span>
+          {cloudSyncConflict && <span className="size-2 shrink-0 rounded-full bg-warning" aria-label="Sync conflict requires review" />}
+          <ChevronRight size={18} className="shrink-0 text-content-muted" aria-hidden />
+        </button>
+        {rows.map((group) => (
+          <section key={group.title} className="yd-section" aria-label={group.title}>
+            <h2 className="yd-heading">{group.title}</h2>
+            <div className="yd-card">
+              {group.items.map((row) => {
+                const Icon = row.icon;
+                return (
+                  <button key={row.id} type="button" className={`yd-row ${twoPane && page === row.id ? 'is-open' : ''}`} aria-current={twoPane && page === row.id ? 'page' : undefined} onClick={row.onClick}>
+                    <span className="yd-tile" aria-hidden><Icon size={19} strokeWidth={1.8} /></span>
+                    <span className="yd-row-main yd-row-title">{row.label}</span>
+                    {row.badge}
+                    <ChevronRight size={17} className="shrink-0 text-content-muted" aria-hidden />
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        ))}
+      </nav>
+    );
+  };
+
   return (
-    <Overlay open={open} onClose={onClose} align="full" screen>
+    <Overlay open={open} onClose={onClose} align="full" screen fullWidth={twoPane ? 'bleed' : undefined}>
     <div
-      className={legacyStyle ? 'settings-shell app-frame h-full w-full max-w-md mx-auto bg-base page-slide-in flex flex-col overflow-hidden border-x border-subtle' : 'settings-shell app-frame h-full w-full max-w-md mx-auto bg-base page-slide-in flex flex-col overflow-hidden'}
+      className={twoPane ? 'settings-shell settings-desk h-full w-full bg-base' : legacyStyle ? 'settings-shell app-frame h-full w-full max-w-md mx-auto bg-base page-slide-in flex flex-col overflow-hidden border-x border-subtle' : 'settings-shell app-frame h-full w-full max-w-md mx-auto bg-base page-slide-in flex flex-col overflow-hidden'}
     >
+      {twoPane && (
+        <aside className="settings-desk-menu">
+          <p className="settings-desk-brand">Settings</p>
+          {homeNav()}
+          <button type="button" className="settings-desk-leave" onClick={onClose}>
+            <ChevronLeft size={16} aria-hidden /> Back to YouDO
+          </button>
+        </aside>
+      )}
       {/* ── 1. Clean Top Bar ── */}
       <div
         className={legacyStyle ? 'settings-header flex items-center gap-3 px-4 border-b border-subtle shrink-0 bg-elevated' : 'settings-header flex items-center gap-2 px-3 shrink-0'}
@@ -686,7 +772,7 @@ export default function SettingsSheet({
           ? { paddingTop: 'max(1rem, var(--safe-area-top))', paddingBottom: '0.875rem' }
           : { paddingTop: 'max(0.75rem, var(--safe-area-top))', paddingBottom: '0.75rem' }}
       >
-        <button
+        {(!twoPane || trashOpen) && <button
           onClick={
             trashOpen
               ? () => setTrashOpen(false)
@@ -698,7 +784,7 @@ export default function SettingsSheet({
           aria-label="Back"
         >
           {legacyStyle ? <ArrowLeft size={20} /> : <ChevronLeft size={30} strokeWidth={2.2} />}
-        </button>
+        </button>}
         <div className="min-w-0">
           {legacyStyle && <p className="text-[9px] font-semibold uppercase tracking-[0.18em] text-primary">YouDO</p>}
           <h1 className={legacyStyle ? 'text-[18px] leading-5 font-bold text-content-primary tracking-tight' : 'font-display text-[28px] leading-[34px] font-bold text-content-primary tracking-tight'}>
@@ -851,75 +937,7 @@ export default function SettingsSheet({
           </div>
         )}
 
-        {!legacyStyle && page === 'home' && (() => {
-          const name = user ? (user.user_metadata?.full_name || user.email?.split('@')[0] || 'Aspirant') : 'Offline workspace';
-          const handle = normalizeUsername(accountProfile?.username);
-          const avatar = user?.user_metadata?.avatar_url;
-          const rows: { title: string; items: { id: string; label: string; icon: typeof Bell; onClick: () => void; badge?: React.ReactNode }[] }[] = [
-            { title: 'Your day', items: [
-              { id: 'appearance', label: 'Appearance', icon: Palette, onClick: () => openPage('appearance') },
-              { id: 'notifications', label: 'Notifications', icon: Bell, onClick: () => openPage('notifications') },
-              { id: 'focus', label: 'Focus and streak', icon: Flame, onClick: () => openPage('focus') },
-            ] },
-            { title: 'People and data', items: [
-              { id: 'board', label: 'Board and Hub', icon: Users, onClick: () => openPage('board') },
-              { id: 'data', label: 'Backup and data', icon: Database, onClick: () => openPage('data') },
-            ] },
-            { title: 'YouDO', items: [
-              ...(onOpenAdminHub ? [{ id: 'admin', label: 'Admin Hub', icon: ShieldCheck, onClick: onOpenAdminHub,
-                badge: adminPending > 0 ? <span className="settings-home-count" aria-label={`${adminPending} waiting`}>{adminPending > 99 ? '99+' : adminPending}</span> : undefined }] : []),
-              { id: 'about', label: 'About and updates', icon: Info, onClick: () => openPage('about'),
-                badge: availableUpdate ? <span className="size-2.5 shrink-0 rounded-full bg-error" aria-label="Update available" /> : undefined },
-            ] },
-          ];
-          return (
-            <nav aria-label="Settings" className="settings-home -mt-1">
-              <button
-                type="button"
-                className="settings-home-profile"
-                onClick={() => openPage('account')}
-              >
-                <span className={`yd-arc ${isBacker ? 'is-backer' : ''}`} aria-hidden>
-                  {/* A Founding Backer's arc closes into a full gold ring, with the heart seal. */}
-                  <svg viewBox="0 0 72 72"><path d={isBacker ? 'M36 5a31 31 0 1 1 0 62a31 31 0 1 1 0-62' : 'M12.5 56.5a31 31 0 1 1 47 0'} /></svg>
-                  {isBacker && <BackerSeal />}
-                  <span className="settings-home-avatar">
-                    {!user ? <WifiOff size={24} />
-                      : avatar && /^https?:/.test(String(avatar)) ? <img src={String(avatar)} alt="" className="size-full object-cover" />
-                        : avatar ? String(avatar)
-                          : name.trim().split(/s+/).slice(0, 2).map((w: string) => w[0]?.toUpperCase() ?? '').join('')}
-                  </span>
-                </span>
-                <span className="min-w-0 flex-1 text-left">
-                  <span className="block truncate text-[18px] font-semibold text-content-primary">{name}</span>
-                  <span className="block truncate text-[13px] text-content-secondary">
-                    {!user ? 'Stored on this device' : handle ? `@${handle} · Account and sync` : 'Account and sync'}
-                  </span>
-                </span>
-                {cloudSyncConflict && <span className="size-2 shrink-0 rounded-full bg-warning" aria-label="Sync conflict requires review" />}
-                <ChevronRight size={18} className="shrink-0 text-content-muted" aria-hidden />
-              </button>
-              {rows.map((group) => (
-                <section key={group.title} className="yd-section" aria-label={group.title}>
-                  <h2 className="yd-heading">{group.title}</h2>
-                  <div className="yd-card">
-                    {group.items.map((row) => {
-                      const Icon = row.icon;
-                      return (
-                        <button key={row.id} type="button" className="yd-row" onClick={row.onClick}>
-                          <span className="yd-tile" aria-hidden><Icon size={19} strokeWidth={1.8} /></span>
-                          <span className="yd-row-main yd-row-title">{row.label}</span>
-                          {row.badge}
-                          <ChevronRight size={17} className="shrink-0 text-content-muted" aria-hidden />
-                        </button>
-                      );
-                    })}
-                  </div>
-                </section>
-              ))}
-            </nav>
-          );
-        })()}
+        {!legacyStyle && !twoPane && page === 'home' && homeNav()}
 
         {/* ── TAB PANEL: ACCOUNT ── */}
         <div

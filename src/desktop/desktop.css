@@ -19,8 +19,9 @@ html.yd-desk {
   html.yd-desk { --desk-menu: 76px; }
 }
 
-/* The page: beside the menu, centred in what is left, capped. */
-html.yd-desk .app-frame {
+/* The page: beside the menu, centred in what is left, capped. Full-screen pages (Settings, New email)
+   open outside #root and have no menu beside them, so none of this is theirs. */
+html.yd-desk :where(#root) .app-frame {
   width: min(var(--desk-max), calc(100vw - var(--desk-menu) - 32px));
   max-width: none;
   margin-left: calc(var(--desk-menu) + var(--desk-gap));
@@ -145,7 +146,8 @@ html.yd-desk .app-frame {
 }
 .desk-new:hover { filter: brightness(1.06); }
 .desk-new:active { transform: scale(0.98); }
-.desk-settings .admin-hold-ring { inset: -9px; width: 39px; height: 39px; }
+/* Tailwind caps an svg at its parent's width: this ring is wider than the gear it goes round. */
+.desk-settings .admin-hold-ring { inset: -9px; width: 39px; height: 39px; max-width: none; }
 
 .desk-nav button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 
@@ -874,6 +876,7 @@ html.yd-desk .board-desk-chat.is-slide {
 /* ── The Admin Hub on a computer ──────────────────────────────────────── */
 /* Its own side menu (the tabs), the page beside it; Today and People get a second column. */
 html.yd-desk .ah-desk {
+  --ah-max: 1300px;
   display: grid !important;
   grid-template-columns: 236px minmax(0, 1fr);
   grid-template-rows: auto auto minmax(0, 1fr);
@@ -885,8 +888,8 @@ html.yd-desk .ah-desk.is-top > .hub-nav .hub-nav-back { display: none; }
 html.yd-desk .ah-desk > p { grid-column: 2; grid-row: 2; }
 html.yd-desk .ah-desk > .ah-body { grid-column: 2; grid-row: 3; padding: 0 40px 36px; scrollbar-width: thin; }
 html.yd-desk .ah-desk > .ah-body > .ah-page,
-html.yd-desk .ah-desk > .ah-body > .ah-desk-single { max-width: 1080px; }
-html.yd-desk .ah-desk > .ah-body > :not(.ah-desk-split):not(.ah-page):not(.ah-desk-single) { max-width: 760px; }
+html.yd-desk .ah-desk > .ah-body > .ah-desk-single { max-width: var(--ah-max); margin-inline: auto; }
+html.yd-desk .ah-desk > .ah-body > :not(.ah-desk-split):not(.ah-page):not(.ah-desk-single) { max-width: 760px; margin-inline: auto; }
 html.yd-desk .ah-desk .ah-large h1 { font-size: 34px; }
 
 /* The tabs as a side menu. */
@@ -939,7 +942,8 @@ html.yd-desk .ah-desk-split {
   grid-template-columns: minmax(0, 400px) minmax(0, 1fr);
   align-items: start;
   gap: 28px;
-  max-width: 1080px;
+  max-width: var(--ah-max);
+  margin-inline: auto;
 }
 html.yd-desk .ah-desk-split.is-people { grid-template-columns: minmax(0, 460px) minmax(0, 1fr); }
 html.yd-desk .ah-desk-pane {
@@ -981,9 +985,9 @@ html.yd-desk .ah-desk .ah-growth > .ah-large { grid-column: 1 / -1; }
 html.yd-desk .ah-desk .ah-growth-side > .yd-section:first-child { margin-top: 0 !important; }
 
 /* The top bar (back, role, refresh) lines up with the page under it. */
-html.yd-desk .ah-desk > .hub-nav { max-width: 1160px; box-sizing: border-box; }
+html.yd-desk .ah-desk > .hub-nav { width: 100%; max-width: calc(var(--ah-max) + 80px); margin-inline: auto; box-sizing: border-box; }
 html.yd-desk .ah-desk { position: relative; }
-html.yd-desk .ah-desk.is-top > .hub-nav { position: absolute; z-index: 2; top: 8px; left: auto; right: max(40px, calc(100vw - 236px - 1120px)); width: auto; max-width: none; padding: 0; display: flex; pointer-events: none; }
+html.yd-desk .ah-desk.is-top > .hub-nav { position: absolute; z-index: 2; top: 8px; left: auto; right: max(40px, calc((100vw - 236px - var(--ah-max)) / 2)); width: auto; max-width: none; padding: 0; display: flex; pointer-events: none; }
 html.yd-desk .ah-desk.is-top > .hub-nav .hub-nav-actions { pointer-events: auto; }
 html.yd-desk .ah-desk.is-top > .ah-body { padding-top: 22px; }
 /* The second column starts level with the first one's content, under the page title. */
@@ -1014,3 +1018,34 @@ html.yd-desk .cal-task, html.yd-desk .cal-session { cursor: pointer; }
 html.yd-desk .cal-task:hover .cal-arrow, html.yd-desk .cal-session:hover .cal-arrow { color: var(--primary); }
 html.yd-desk .cal-session:not(.is-open):hover { border-color: color-mix(in srgb, var(--primary) 45%, transparent); }
 html.yd-desk .app-frame [data-task-id] { cursor: pointer; }
+
+/* ── Settings on a computer: its list as a side menu, the open page beside it ── */
+.settings-desk { display: grid; grid-template-columns: 320px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); overflow: hidden; }
+.settings-desk-menu {
+  grid-column: 1;
+  grid-row: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  padding: 26px 16px 22px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  border-right: 0.5px solid var(--border-subtle);
+  background: color-mix(in srgb, var(--bg-surface) 45%, var(--bg-base));
+}
+.settings-desk-brand { padding: 4px 10px 20px; font-size: 21px; font-weight: 800; letter-spacing: -0.02em; color: var(--text-primary); }
+.settings-desk-menu .settings-home-profile { padding: 10px; margin-bottom: 16px; border-radius: 16px; cursor: pointer; }
+.settings-desk-menu .yd-card { background: none; border: 0; box-shadow: none; overflow: visible; }
+.settings-desk-menu .yd-row { min-height: 50px; padding: 6px 10px; border: 0; border-radius: 12px; background: none; cursor: pointer; }
+.settings-desk-menu .yd-row::before, .settings-desk-menu .yd-row::after { display: none; }
+.settings-desk-menu .yd-row > svg, .settings-desk-menu .settings-home-profile > svg { display: none; }
+.settings-desk-menu .yd-row:hover, .settings-desk-menu .settings-home-profile:hover { background: color-mix(in srgb, var(--text-primary) 5%, transparent); }
+.settings-desk-menu .yd-row.is-open, .settings-desk-menu .settings-home-profile.is-open { background: color-mix(in srgb, var(--primary) 14%, var(--bg-surface)); }
+.settings-desk-leave { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; margin-top: auto; padding: 10px 12px; border-radius: 10px; color: var(--text-secondary); font-size: 14px; font-weight: 600; cursor: pointer; }
+.settings-desk-leave:hover { color: var(--text-primary); background: color-mix(in srgb, var(--text-primary) 5%, transparent); }
+.settings-desk-menu button:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.settings-desk > :not(.settings-desk-menu) { grid-column: 2; padding-inline: max(32px, calc((100% - 720px) / 2)); }
+.settings-desk > .settings-header { padding-top: 30px !important; background: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+@media (max-width: 1279px) { .settings-desk { grid-template-columns: 280px minmax(0, 1fr); } }
+
+/* New email opens full screen: a comfortable writing width, not a phone's. */
+html.yd-desk .ah-apple.app-frame { max-width: 760px; }

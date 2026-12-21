@@ -2187,6 +2187,7 @@ function AppInner() {
             briefingStreak={{ current: streakStatus.current, best: streakStatus.best }}
             onOpenAdminHub={isCommunityAdmin ? openAdminHub : undefined}
             adminPending={adminQueue.total}
+            desk={desk}
           />
         </Suspense>
       )}
