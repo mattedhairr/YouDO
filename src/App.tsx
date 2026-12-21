@@ -22,6 +22,7 @@ import Overlay from './components/Overlay';
 import TaskCard from './components/TaskCard';
 import CommandBar from './components/CommandBar';
 import { useDesktop } from './hooks/useDesktop';
+import { firstRun } from './lib/firstRun';
 import { useLocalStorage } from './hooks/useLocalStorage';
 import { useReviveDeadlineLabel } from './hooks/useReviveCountdown';
 import TodayBriefingSheet from './components/TodayBriefingSheet';
@@ -181,6 +182,7 @@ function AppInner() {
     setStreakBarHours,
     publishPublicPace,
     cloudSyncConflict,
+    cloudCheckedFor,
     workspaceStorageError,
     reminders,
   } = useStore();
@@ -274,6 +276,8 @@ function AppInner() {
   const helpAwayRef = useRef(false);
   // A day with nothing in it gets no briefing full of zeros.
   const emptyWorkspace = goals.length === 0 && tasks.length === 0;
+  const nothingHere = emptyWorkspace && Object.values(sessionHistory).every((rows) => rows.length === 0);
+  const startedEmptyRef = useRef(nothingHere);
   /** Opaque hold while a stored session waits for the recovery check (avoids Today flash). */
   const [sessionBootHold, setSessionBootHold] = useState(() => Boolean(activeSession) || !nativeSessionReady);
   const [cloudHint, setCloudHint] = useState<string | null>(null);
@@ -1375,11 +1379,15 @@ function AppInner() {
   useEffect(() => {
     if (hasSeenHelp || recoverySessionPrompt || helpOpen) return;
     if (firstHelpRef.current) return;
+    // A new account gets the welcome tour; a device that already holds a plan, the guide.
+    // An account whose plan arrives from the cloud is not new: neither.
+    const next = firstRun({ authLoading, userId: activityUser?.id ?? null, cloudCheckedFor, empty: nothingHere, startedEmpty: startedEmptyRef.current });
+    if (next === 'wait') return;
     firstHelpRef.current = true;
-    // A fresh install gets the welcome tour; a device that already holds a plan, the guide.
-    if (emptyWorkspace) setTourOpen(true);
-    else openHelp();
-  }, [hasSeenHelp, recoverySessionPrompt, helpOpen, openHelp, emptyWorkspace]);
+    if (next === 'tour') setTourOpen(true);
+    else if (next === 'guide') openHelp();
+    else { setHasSeenHelp(true); markWhatsNewSeen(); }
+  }, [hasSeenHelp, setHasSeenHelp, recoverySessionPrompt, helpOpen, openHelp, nothingHere, authLoading, activityUser?.id, cloudCheckedFor]);
 
   // What's new waits for a quiet moment: nothing else open (the briefing, a session, a sheet).
   useEffect(() => {

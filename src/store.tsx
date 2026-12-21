@@ -266,6 +266,8 @@ interface Store {
   /** Sync current state to Supabase cloud metadata */
   syncToCloud: (opts?: CloudSyncOptions) => Promise<CloudSyncResult>;
   cloudSyncConflict: boolean;
+  /** The account whose cloud copy a sync has checked since YouDO opened (firstRun.ts). */
+  cloudCheckedFor: string | null;
   workspaceStorageError: string;
   /** Restore state from Supabase cloud metadata */
   restoreFromCloud: () => Promise<boolean>;
@@ -379,6 +381,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   );
   const [pacePrefs, setPacePrefs] = useLocalStorage<PacePrefs>(STORAGE_KEYS.pacePrefs, defaultPacePrefs(), { ...atomicStorage, validate: isRecord });
   const [cloudSyncConflict, setCloudSyncConflict] = useState(false);
+  const [cloudCheckedFor, setCloudCheckedFor] = useState<string | null>(null);
   const [workspaceStorageError, setWorkspaceStorageError] = useState('');
   const [workspaceRecoveryBlocked, setWorkspaceRecoveryBlocked] = useState(false);
 
@@ -2077,6 +2080,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return result.raced && retries > 0 ? attempt(retries - 1) : result;
     };
     const run = syncQueueRef.current.then(() => attempt(2), () => attempt(2)).then(async (result) => {
+      if (result.ok && syncOwner && syncOwner === userIdRef.current) setCloudCheckedFor(syncOwner);
       if (result.unchanged && Date.now() - lastEvidenceAtRef.current < IDLE_EVIDENCE_MS) return result;
       if (result.ok) lastEvidenceAtRef.current = Date.now();
       if (result.ok && syncOwner && syncOwner === userIdRef.current && pacePrefsRef.current.optedIn) {
@@ -2342,7 +2346,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       reorderGoalNodes, moveGoalNode, moveGoalNodes: moveGoalNodesAction, copyGoalNodesToTarget: copyGoalNodesToTargetAction, toggleNodeCompletion,
       planTask, planBatch, unlinkTask, toggleGoalStep, togglePin,
       copyGoalNode, copyGoalNodes, pasteGoalNode, clipboard, clearClipboard, deleteGoalNodes,
-      exportBackup, importBackup, syncToCloud, cloudSyncConflict, workspaceStorageError, clearCloudData, restoreFromCloud, restoreFromVisitSnapshot, listCloudRestorePoints,
+      exportBackup, importBackup, syncToCloud, cloudSyncConflict, cloudCheckedFor, workspaceStorageError, clearCloudData, restoreFromCloud, restoreFromVisitSnapshot, listCloudRestorePoints,
       sessionHistory,
       completeSessionSteps,
       streakMeta,
@@ -2358,7 +2362,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       reorderGoalNodes, moveGoalNode, moveGoalNodesAction, copyGoalNodesToTargetAction, toggleNodeCompletion,
       planTask, planBatch, unlinkTask, toggleGoalStep, togglePin,
       copyGoalNode, copyGoalNodes, pasteGoalNode, clipboard, clearClipboard,
-      exportBackup, importBackup, syncToCloud, cloudSyncConflict, workspaceStorageError, clearCloudData, restoreFromCloud, restoreFromVisitSnapshot, listCloudRestorePoints,
+      exportBackup, importBackup, syncToCloud, cloudSyncConflict, cloudCheckedFor, workspaceStorageError, clearCloudData, restoreFromCloud, restoreFromVisitSnapshot, listCloudRestorePoints,
       sessionHistory, completeSessionSteps, streakMeta, setStreakMeta, setStreakBarHours,
       pacePrefs, updatePacePrefs, publishPublicPace],
   );
