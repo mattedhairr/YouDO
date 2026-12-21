@@ -41,7 +41,15 @@ try {
     alter default privileges in schema public grant all on tables to anon, authenticated;
     create publication supabase_realtime;
   `);
-  for (const name of ['user_backups', 'cloud_backup_revisions', 'public_pace', 'board_evidence', 'full_hub_rooms_setup', 'full_hub_rooms_setup']) {
+  for (const name of ['user_backups', 'cloud_backup_revisions', 'public_pace', 'board_evidence', 'full_hub_rooms_setup', 'older policies', 'full_hub_rooms_setup']) {
+    if (name === 'older policies') { // as the live project had them on 2026-12-21
+      await db.exec(`
+        create policy "Users can send friend requests" on public.friendships for insert to authenticated with check (auth.uid() = requester_id);
+        create policy "Users can update received or sent friendships" on public.friendships for update to authenticated using (auth.uid() = requester_id or auth.uid() = receiver_id);
+        grant all on public.friendships to anon, authenticated;
+      `);
+      continue;
+    }
     await db.exec((await readFile(new URL(`../../supabase/${name}.sql`, import.meta.url), 'utf8')).replace('create extension if not exists pgcrypto;', ''));
   }
   await db.exec('reset role');

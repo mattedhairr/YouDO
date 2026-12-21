@@ -219,6 +219,10 @@ create policy "Users view own friendships" on public.friendships for select usin
   auth.uid() = requester_id or auth.uid() = receiver_id
 );
 
+-- The live project also had these under older names; any one policy that allows an action is enough.
+drop policy if exists "Users can send friend requests" on public.friendships;
+drop policy if exists "Users can update received or sent friendships" on public.friendships;
+
 drop policy if exists "Users can insert friendships" on public.friendships;
 create policy "Users can insert friendships" on public.friendships for insert with check (
   -- A friendship always starts as a request.
