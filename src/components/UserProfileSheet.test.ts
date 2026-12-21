@@ -9,7 +9,7 @@ vi.mock('../contexts/AuthContext', () => ({
 
 vi.mock('../lib/profiles', () => ({
   fetchProfile: vi.fn().mockResolvedValue(null),
-  checkFriendshipStatus: vi.fn().mockResolvedValue('none'),
+  checkFriendshipStatus: vi.fn().mockResolvedValue({ state: 'none' }),
   sendFriendRequest: vi.fn().mockResolvedValue({ ok: true }),
   removeFriend: vi.fn().mockResolvedValue(true),
   normalizeUsername: (raw: unknown) => (typeof raw === 'string' ? raw.toLowerCase().trim() : null),

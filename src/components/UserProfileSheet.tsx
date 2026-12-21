@@ -5,8 +5,12 @@ import {
   fetchProfile,
   checkFriendshipStatus,
   sendFriendRequest,
+  withdrawFriendRequest,
+  acceptFriendRequest,
+  rejectFriendRequest,
   removeFriend,
   normalizeUsername,
+  type Friendship,
   type Profile,
 } from '../lib/profiles';
 import { fetchPaceRowForUser } from '../lib/paceCloud';
@@ -42,7 +46,7 @@ export default function UserProfileSheet({
 }: Props) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(false);
-  const [friendship, setFriendship] = useState<'none' | 'pending' | 'friends'>('none');
+  const [friendship, setFriendship] = useState<Friendship>({ state: 'none' });
   const [actionBusy, setActionBusy] = useState(false);
   const [friendRequestNote, setFriendRequestNote] = useState('');
   const [friendRequestError, setFriendRequestError] = useState('');
@@ -61,7 +65,7 @@ export default function UserProfileSheet({
   useEffect(() => {
     if (!userId) {
       setProfile(null);
-      setFriendship('none');
+      setFriendship({ state: 'none' });
       setPaceRow(null);
       return;
     }
@@ -73,7 +77,7 @@ export default function UserProfileSheet({
     setPaceRow(boardPreview?.userId === userId ? boardPreview : null);
     void (async () => {
       const data = await fetchProfile(userId);
-      let status: 'none' | 'pending' | 'friends' = 'none';
+      let status: Friendship = { state: 'none' };
       if (user?.id && userId !== user.id && normalizeUsername(data?.username)) {
         status = await checkFriendshipStatus(user.id, userId);
       }
@@ -110,7 +114,7 @@ export default function UserProfileSheet({
     setActionBusy(true);
     const res = await sendFriendRequest(user.id, userId, note);
     if (res.ok) {
-      setFriendship('pending');
+      setFriendship({ state: 'sent' });
       setFriendRequestNote('');
       onFriendshipChange?.();
     } else {
@@ -119,12 +123,36 @@ export default function UserProfileSheet({
     setActionBusy(false);
   };
 
+  const handleWithdraw = async () => {
+    if (!user?.id || !userId) return;
+    setFriendRequestError('');
+    setActionBusy(true);
+    const res = await withdrawFriendRequest(user.id, userId);
+    if (res.ok) setFriendship({ state: 'none' });
+    else {
+      if (res.accepted) setFriendship({ state: 'friends' });
+      setFriendRequestError(res.error ?? '');
+    }
+    if (res.ok || res.accepted) onFriendshipChange?.();
+    setActionBusy(false);
+  };
+
+  const handleAnswer = async (requestId: string, accept: boolean) => {
+    setFriendRequestError('');
+    setActionBusy(true);
+    if (await (accept ? acceptFriendRequest(requestId) : rejectFriendRequest(requestId))) {
+      setFriendship({ state: accept ? 'friends' : 'none' });
+      onFriendshipChange?.();
+    } else setFriendRequestError('That did not work. Try again.');
+    setActionBusy(false);
+  };
+
   const handleRemoveFriend = async () => {
     if (!user?.id || !userId) return;
     if (!window.confirm('Remove this friend?')) return;
     setActionBusy(true);
     await removeFriend(user.id, userId);
-    setFriendship('none');
+    setFriendship({ state: 'none' });
     onFriendshipChange?.();
     setActionBusy(false);
     onClose();
@@ -216,7 +244,7 @@ export default function UserProfileSheet({
               {/* Social Actions (Friends / Message / Add) */}
               {!isSelf && user && canUsePrivateHub && (
                 <div className="space-y-2">
-                  {friendship === 'friends' ? (
+                  {friendship.state === 'friends' ? (
                     <div className="flex gap-2">
                       {onMessage && (
                         <button
@@ -238,10 +266,40 @@ export default function UserProfileSheet({
                         <UserMinus size={17} strokeWidth={2.5} />
                       </button>
                     </div>
-                  ) : friendship === 'pending' ? (
-                    <div className="w-full bg-elevated/70 text-content-muted h-11 rounded-[14px] text-[13px] font-semibold border border-subtle flex items-center justify-center gap-2">
-                      <span className="size-2 rounded-full bg-primary animate-pulse" />
-                      Friend request pending
+                  ) : friendship.state === 'sent' ? (
+                    <div className="w-full bg-elevated/70 text-content-muted h-11 rounded-[14px] pl-3.5 pr-1.5 text-[13px] font-semibold border border-subtle flex items-center gap-2">
+                      <span className="size-2 rounded-full bg-primary animate-pulse motion-reduce:animate-none" />
+                      <span className="flex-1">Request sent</span>
+                      <button
+                        type="button"
+                        disabled={actionBusy}
+                        onClick={() => void handleWithdraw()}
+                        className="h-8 min-w-[88px] rounded-[10px] bg-primary-soft px-3.5 text-primary flex items-center justify-center active:scale-[0.97] transition-all disabled:opacity-50"
+                      >
+                        {actionBusy ? <Loader2 className="animate-spin" size={14} /> : 'Withdraw'}
+                      </button>
+                    </div>
+                  ) : friendship.state === 'received' ? (
+                    <div className="space-y-2">
+                      <p className="px-0.5 text-[13px] font-semibold text-content-secondary">Wants to be your friend</p>
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          disabled={actionBusy}
+                          onClick={() => void handleAnswer(friendship.requestId, true)}
+                          className="flex-1 bg-primary text-on-primary h-11 rounded-[14px] text-[13.5px] font-bold active:scale-[0.98] transition-all disabled:opacity-50"
+                        >
+                          Accept
+                        </button>
+                        <button
+                          type="button"
+                          disabled={actionBusy}
+                          onClick={() => void handleAnswer(friendship.requestId, false)}
+                          className="flex-1 bg-elevated text-content-primary h-11 rounded-[14px] text-[13.5px] font-semibold border border-subtle active:scale-[0.98] transition-all disabled:opacity-50"
+                        >
+                          Decline
+                        </button>
+                      </div>
                     </div>
                   ) : (
                     <div className="rounded-[20px] border border-subtle bg-elevated/40 p-3.5 space-y-2.5">
@@ -256,9 +314,6 @@ export default function UserProfileSheet({
                         placeholder="Say hello or introduce what you're focusing on..."
                         className="w-full resize-none rounded-[14px] border border-subtle bg-surface px-3 py-2 text-[12.5px] text-content-primary placeholder:text-content-muted/60 outline-none focus:border-primary transition-colors"
                       />
-                      {friendRequestError && (
-                        <p className="text-[11px] text-error font-medium px-0.5">{friendRequestError}</p>
-                      )}
                       <button
                         type="button"
                         disabled={actionBusy || !friendRequestNote.trim()}
@@ -269,6 +324,9 @@ export default function UserProfileSheet({
                         Send Request
                       </button>
                     </div>
+                  )}
+                  {friendRequestError && (
+                    <p className={`text-[12px] font-medium px-0.5 ${friendship.state === 'friends' ? 'text-content-secondary' : 'text-error'}`} role="alert">{friendRequestError}</p>
                   )}
                 </div>
               )}

@@ -5,6 +5,7 @@ import { HubAvatar } from '../hub/HubParts';
 import { acceptFriendRequest, sendFriendRequest } from '../../lib/profiles';
 import { fetchRoomMembers, filterRoomMembers, roomMemberAction, type RoomMember } from '../../lib/roomMembers';
 import { hapticSuccess } from '../../lib/haptics';
+import { PRIVATE_HUB_SYNC_EVENT } from '../../lib/privateHubSync';
 
 /**
  * An exam hashtag room's members: friends first, then the most active. Add a
@@ -39,7 +40,14 @@ export default function RoomMembersSheet({ open, roomId, roomLabel, founderId, u
     fetchRoomMembers(roomId)
       .then((result) => { if (live) { setMembers(result.members); setTotal(result.total); } })
       .catch((caught) => { if (live) setError(caught instanceof Error ? caught.message : 'Could not load the members.'); });
-    return () => { live = false; };
+    // A request withdrawn or answered on someone's profile card shows here too.
+    const refresh = (event: Event) => {
+      const { reason } = (event as CustomEvent<{ reason: string }>).detail;
+      if (reason !== 'pending' && reason !== 'friends') return;
+      fetchRoomMembers(roomId).then((result) => { if (live) { setMembers(result.members); setTotal(result.total); } }).catch(() => {});
+    };
+    window.addEventListener(PRIVATE_HUB_SYNC_EVENT, refresh);
+    return () => { live = false; window.removeEventListener(PRIVATE_HUB_SYNC_EVENT, refresh); };
   }, [open, roomId]);
 
   const shown = useMemo(() => filterRoomMembers(members ?? [], search), [members, search]);
