@@ -51,7 +51,10 @@ create table if not exists public.friendships (
 
 alter table public.friendships add column if not exists request_message text not null default '';
 
-grant select, insert, update, delete on table public.friendships to authenticated;
+-- Answering a request changes only its status: never who sent it or who got it.
+grant select, insert, delete on table public.friendships to authenticated;
+revoke update on table public.friendships from anon, authenticated;
+grant update (status, updated_at) on table public.friendships to authenticated;
 
 -- ============================================================================
 -- 3. Squads Table (Private & Semi-Private Rooms)
@@ -218,12 +221,16 @@ create policy "Users view own friendships" on public.friendships for select usin
 
 drop policy if exists "Users can insert friendships" on public.friendships;
 create policy "Users can insert friendships" on public.friendships for insert with check (
-  auth.uid() = requester_id
+  -- A friendship always starts as a request.
+  auth.uid() = requester_id and status = 'pending'
 );
 
 drop policy if exists "Users can update own friendships" on public.friendships;
 create policy "Users can update own friendships" on public.friendships for update using (
-  auth.uid() = requester_id or auth.uid() = receiver_id
+  -- Only the person who got the request can accept it.
+  auth.uid() = receiver_id and status = 'pending'
+) with check (
+  auth.uid() = receiver_id and status = 'accepted'
 );
 
 drop policy if exists "Participants can delete friendships" on public.friendships;

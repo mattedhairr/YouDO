@@ -594,23 +594,6 @@ export async function removeFriend(userId1: string, userId2: string) {
   }
 }
 
-
-export async function addFriend(requesterId: string, receiverId: string) {
-  try {
-    const { error } = await supabase
-      .from('friendships')
-      .insert({
-        requester_id: requesterId,
-        receiver_id: receiverId,
-        status: 'accepted'
-      });
-    if (!error) dispatchPrivateHubSync('friends');
-    return { ok: !error, error: error?.message };
-  } catch (err: unknown) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Failed' };
-  }
-}
-
 export type Friendship = { state: 'none' | 'sent' | 'friends' } | { state: 'received'; requestId: string };
 
 /** How two people stand, seen from the first: a request they sent, or one waiting for their answer. */
