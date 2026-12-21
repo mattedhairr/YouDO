@@ -1723,12 +1723,12 @@ function AppInner() {
                 {todaySubTab === 'today' ? (<>
                   {sortedTasks.length === 0 && <EmptyState onAdd={() => openAddTask()} />}
                   {(sortedTasks.length > 0 || showReminders) && (
-                    <div className="space-y-2.5 fade-in">
+                    <div className="space-y-2.5 fade-in desk-cards">
                       {/* One keyed list, so a card keeps its state when it moves to Done today. */}
                       {insertAt(sortedTasks.map((t) => {
                         const isOtherTaskDimmed = activeSession !== null && activeSession.taskId !== t.id;
                         return (
-                          <div key={t.id} className={isOtherTaskDimmed ? 'card-dimmed transition-all' : 'transition-all'}>
+                          <div key={t.id} className={isOtherTaskDimmed ? 'card-dimmed transition-all' : activeSession ? 'transition-all desk-full' : 'transition-all'}>
                             <TaskCard
                               task={t}
                               stepDone={stepStatesFor(t)}
@@ -1768,7 +1768,7 @@ function AppInner() {
                           </div>
                         ),
                         doneFrom < sortedTasks.length && (doneFrom > 0 || showReminders) && (
-                          <div key="done-title" className={legacyStyle ? '!-mb-2.5 px-1 pt-2 pb-1 flex justify-between text-[11px] font-semibold uppercase tracking-wider text-content-muted' : '!-mb-2.5 today-list-title today-done-title'}>
+                          <div key="done-title" className={legacyStyle ? '!-mb-2.5 px-1 pt-2 pb-1 flex justify-between text-[11px] font-semibold uppercase tracking-wider text-content-muted' : '!-mb-2.5 today-list-title today-done-title desk-full'}>
                             <span>Done today</span><span>{sortedTasks.length - doneFrom}</span>
                           </div>
                         ),
@@ -1878,7 +1878,7 @@ function AppInner() {
                           </span>
                           <div className="flex-1 h-px bg-border/60" />
                         </div>
-                        <div className="space-y-2">
+                        <div className="space-y-2 desk-cards">
                           {reviveSaveTasks
                             .filter((t) => t.id !== activeSession?.taskId)
                             .map((t) => (
@@ -1932,7 +1932,7 @@ function AppInner() {
                         </div>
 
                         {/* Task cards */}
-                        <div className="space-y-2">
+                        <div className="space-y-2 desk-cards">
                           {groupTasks.map((t) => {
                             const isOtherTaskDimmed = activeSession !== null && activeSession.taskId !== t.id;
                             return (

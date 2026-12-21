@@ -1,9 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useSyncExternalStore, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import { Plus, Settings } from 'lucide-react';
 import type { View } from '../types';
 import { useAdminHold } from '../components/CommandBar';
 import { useUiPrefs } from '../hooks/useUiPrefs';
-import { HEADER_BACKGROUND_EVENT, loadHeaderBackground } from '../lib/headerBackground';
+import DeskScene from './DeskScene';
+import { useOwnPhotoHeader } from './useOwnPhotoHeader';
 import SidePill from './SidePill';
 import { CalendarIcon, GoalsIcon, HubIcon, TodayIcon } from './SideIcons';
 import './desktop.css';
@@ -41,12 +42,6 @@ function warmUp() {
 }
 
 const count = (n: number) => (n > 99 ? '99+' : String(n));
-
-const subscribeHeader = (notify: () => void) => {
-  window.addEventListener(HEADER_BACKGROUND_EVENT, notify);
-  return () => window.removeEventListener(HEADER_BACKGROUND_EVENT, notify);
-};
-const headerMode = () => loadHeaderBackground().mode;
 
 /** A list with one soft light that glides to whatever the mouse is on. */
 function GlideList({ className = '', children }: { className?: string; children: ReactNode }) {
@@ -125,7 +120,7 @@ export default function DesktopNav({
     return () => window.clearTimeout(timer);
   }, []);
   const [{ liquidGlass }] = useUiPrefs();
-  const ownPhoto = useSyncExternalStore(subscribeHeader, headerMode, () => 'sky') === 'photo';
+  const ownPhoto = useOwnPhotoHeader();
   const left = Math.max(0, todayCount - todayDone);
   const tabs: { id: View; label: string; icon: ReactNode; badge?: number; dot?: boolean }[] = [
     { id: 'tasks', label: 'Today', icon: <TodayIcon done={todayDone} total={todayCount} />, badge: left || undefined },
@@ -141,6 +136,8 @@ export default function DesktopNav({
   );
 
   return (
+    <>
+    <DeskScene />
     <nav className="desk-nav no-swipe" aria-label="Primary navigation">
       <div className="desk-glass" aria-hidden="true">{!ownPhoto && <span className="desk-land" />}</div>
       <button type="button" className="desk-logo" onClick={onOpenGuide} aria-label="Open YouDO guide" title="Guide">
@@ -222,5 +219,6 @@ export default function DesktopNav({
         </button></GlideList>
       </div>
     </nav>
+    </>
   );
 }

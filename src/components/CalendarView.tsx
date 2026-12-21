@@ -283,13 +283,6 @@ export default function CalendarView({ tasks, onAddTask, onJumpToGoal }: Props) 
           {daySessions.length > 0 && <DayRing key={shownDate} sessions={daySessions} date={shownDate} tasks={tasks} goals={goals} total={dayTotal} count={dayCount} bar={dayBar} />}
         </section>
       )}
-      {/* Only on a computer, where there is room beside the tasks: the day's sessions, as in Full stats. */}
-      {daySessions.length > 0 && (
-        <section className="cal-card cal-desk-only" aria-label="Sessions">
-          <div className="cal-heading cal-desk-sessions-h"><h3>Sessions</h3><span>{daySessions.length}</span></div>
-          <DaySessions sessions={daySessions} date={shownDate} tasks={tasks} goals={goals} onJumpToGoal={onJumpToGoal} />
-        </section>
-      )}
       </div>
       <div className="cal-col cal-col-right">
       <div className="cal-heading">
@@ -299,6 +292,13 @@ export default function CalendarView({ tasks, onAddTask, onJumpToGoal }: Props) 
       <DayTaskList key={shownDate} tasks={selectedTasks} date={shownDate} today={todayStr} goals={goals} sessionHistory={sessionHistory} onJumpToGoal={onJumpToGoal} />
       <button type="button" className="cal-add" onClick={() => onAddTask(shownDate)}><Plus size={15} /> Add a task for {shownDate === todayStr ? 'today' : dayMonth(shownDate)}</button>
       </div>
+      {/* Only on a computer, where there is room beside the tasks: the day's sessions, as in Full stats. */}
+      {daySessions.length > 0 && (
+        <section className="cal-card cal-desk-only cal-col-sessions" aria-label="Sessions">
+          <div className="cal-heading cal-desk-sessions-h"><h3>Sessions</h3><span>{daySessions.length}</span></div>
+          <DaySessions sessions={daySessions} date={shownDate} tasks={tasks} goals={goals} onJumpToGoal={onJumpToGoal} />
+        </section>
+      )}
       </>}
 
       {/* ── Daily Focus Stats & Efficiency Modal ── */}

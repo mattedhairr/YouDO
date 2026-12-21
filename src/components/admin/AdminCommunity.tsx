@@ -19,8 +19,8 @@ const AdminQuietRooms = lazy(() => import('./AdminQuietRooms'));
 
 const ago = (iso: string) => new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
-function Row({ icon: Icon, tone, title, text, value, onClick }: {
-  icon: typeof Hash; tone?: 'green' | 'amber' | 'grey'; title: string; text?: string; value?: string; onClick?: () => void;
+function Row({ icon: Icon, tone, title, text, value, active, onClick }: {
+  icon: typeof Hash; tone?: 'green' | 'amber' | 'grey'; title: string; text?: string; value?: string; active?: boolean; onClick?: () => void;
 }) {
   const body = <>
     <span className={`yd-tile ${tone ? `is-${tone}` : ''}`} aria-hidden><Icon size={16} strokeWidth={2} /></span>
@@ -28,7 +28,7 @@ function Row({ icon: Icon, tone, title, text, value, onClick }: {
     {value && <span className="ah-value">{value}</span>}
   </>;
   return onClick
-    ? <button type="button" className="yd-row" onClick={onClick}>{body}<ChevronRight size={17} className="ah-chev" aria-hidden /></button>
+    ? <button type="button" className={`yd-row${active ? ' is-active' : ''}`} aria-current={active ? 'true' : undefined} onClick={onClick}>{body}<ChevronRight size={17} className="ah-chev" aria-hidden /></button>
     : <div className="yd-row">{body}</div>;
 }
 
@@ -55,10 +55,12 @@ export function AuditLog({ data, selfId, limit }: { data: AdminHubData; selfId: 
   );
 }
 
-export default function AdminCommunity({ data, selfId, page, onPage, onRefresh, onOpenPerson }: {
+export default function AdminCommunity({ data, selfId, page, current, onPage, onRefresh, onOpenPerson }: {
   data: AdminHubData;
   selfId: string;
   page: CommunityPage | null;
+  /** On a computer: the page open beside this list. */
+  current?: CommunityPage;
   onPage: (page: CommunityPage) => void;
   onRefresh: () => Promise<void>;
   onOpenPerson?: (id: string) => void;
@@ -133,17 +135,17 @@ export default function AdminCommunity({ data, selfId, page, onPage, onRefresh, 
       <section className="yd-section">
         <h3 className="yd-heading">Manage</h3>
         <div className="yd-card">
-          {owner && <Row icon={Megaphone} title="Board broadcast" text={broadcast ? `“${broadcast.slice(0, 60)}${broadcast.length > 60 ? '…' : ''}”` : 'Nothing live'} onClick={() => onPage('broadcast')} />}
-          <Row icon={Hash} tone="green" title="Hashtag rooms" value={activeTags.length ? String(activeTags.length) : 'None yet'} onClick={() => onPage('hashtags')} />
-          <Row icon={Quote} tone="amber" title="Header quotes" value={liveQuotes ? String(liveQuotes) : 'Built-in'} onClick={() => onPage('quotes')} />
-          {owner && quietCount !== null && <Row icon={Moon} tone="grey" title="Quiet rooms" text="Study rooms unused for 30+ days" value={quietCount ? String(quietCount) : 'None'} onClick={() => onPage('quiet-rooms')} />}
+          {owner && <Row icon={Megaphone} title="Board broadcast" active={current === 'broadcast'} text={broadcast ? `“${broadcast.slice(0, 60)}${broadcast.length > 60 ? '…' : ''}”` : 'Nothing live'} onClick={() => onPage('broadcast')} />}
+          <Row icon={Hash} tone="green" title="Hashtag rooms" active={current === 'hashtags'} value={activeTags.length ? String(activeTags.length) : 'None yet'} onClick={() => onPage('hashtags')} />
+          <Row icon={Quote} tone="amber" title="Header quotes" active={current === 'quotes'} value={liveQuotes ? String(liveQuotes) : 'Built-in'} onClick={() => onPage('quotes')} />
+          {owner && quietCount !== null && <Row icon={Moon} tone="grey" title="Quiet rooms" active={current === 'quiet-rooms'} text="Study rooms unused for 30+ days" value={quietCount ? String(quietCount) : 'None'} onClick={() => onPage('quiet-rooms')} />}
         </div>
       </section>
-      <StoriesSection data={data} onPage={onPage} />
+      <StoriesSection data={data} onPage={onPage} current={current} />
       <section className="yd-section">
         <h3 className="yd-heading">History</h3>
         <div className="yd-card">
-          <Row icon={History} tone="grey" title="Activity log" text={latestText} onClick={() => onPage('log')} />
+          <Row icon={History} tone="grey" title="Activity log" active={current === 'log'} text={latestText} onClick={() => onPage('log')} />
         </div>
       </section>
       {status && <p role="status" className="ah-status">{status}</p>}

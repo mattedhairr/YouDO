@@ -8,6 +8,8 @@ import { can } from '../lib/adminHub';
 import { ADMIN_QUEUE_EVENT } from '../hooks/useAdminHubCounts';
 import { useAdminHubData } from './admin/useAdminHubData';
 import AdminQueue from './admin/AdminQueue';
+import AdminInboxDesk from './admin/AdminInboxDesk';
+import DeskScene from '../desktop/DeskScene';
 import { PeopleList, PersonPage } from './admin/AdminPeople';
 import AdminCommunity from './admin/AdminCommunity';
 import AdminOwner from './admin/AdminOwner';
@@ -15,7 +17,7 @@ import AdminHome from './admin/AdminHome';
 import AdminEmail, { type EmailStart } from './admin/AdminEmail';
 import AdminBackers from './admin/AdminBackers';
 import { COMMUNITY_PAGE_TITLES, OWNER_PAGE_TITLES, queueCounts, type CommunityPage, type OwnerPage, type QueueFilter } from './admin/adminHubShared';
-import { LargeTitle } from './admin/AdminUI';
+import { AllCaughtUp, LargeTitle } from './admin/AdminUI';
 import { HubBackContext, type HubBack } from './admin/hubBack';
 import '../signature.css';
 import './community/community.css';
@@ -50,18 +52,30 @@ const TAB_TITLES: Record<Tab, string> = { home: 'Today', queue: 'Inbox', people:
 export default function AdminHubSheet({ userId, onClose, desk = false }: {
   userId: string;
   onClose: () => void;
-  /** The computer layout: a side menu, and Today and People with a second column. */
+  /** The computer layout: a side menu, and in every tab a list with what is picked open beside it. */
   desk?: boolean;
 }) {
   const { data, error, refreshing, refresh } = useAdminHubData(userId);
   // On a computer: the card beside People, and what beside Today shows (the first thing waiting unless chosen).
   const [deskPerson, setDeskPerson] = useState<string | null>(null);
   const [deskSide, setDeskSide] = useState<{ kind: 'queue'; filter: QueueFilter } | { kind: 'stories' } | null>(null);
+  const [deskCommunity, setDeskCommunity] = useState<CommunityPage | null>(null);
+  const [deskOwner, setDeskOwner] = useState<OwnerPage>('growth');
   const [tab, setTab] = useState<Tab>('home');
   // Pages open on top of each other, so Back goes one level up (Backers → a card → back to Backers).
   const [pages, setPages] = useState<Page[]>([]);
   const page = pages.length ? pages[pages.length - 1] : null;
-  const openPage = (next: Page) => setPages((list) => [...list, next]);
+  const openPage = (next: Page) => {
+    // On a computer these open beside their tab's list, not on top of it.
+    if (desk && next.kind !== 'email') {
+      if (next.kind === 'community') { setTab('community'); setDeskCommunity(next.page); }
+      if (next.kind === 'owner') { setTab('owner'); setDeskOwner(next.page); }
+      if (next.kind === 'person') { setTab('people'); setDeskPerson(next.id); }
+      setPages([]);
+      return;
+    }
+    setPages((list) => [...list, next]);
+  };
   const closePage = useCallback(() => setPages((list) => list.slice(0, -1)), []);
   const [queueFilter, setQueueFilter] = useState<QueueFilter>('all');
   const [backersOpen, setBackersOpen] = useState(false);
@@ -117,6 +131,13 @@ export default function AdminHubSheet({ userId, onClose, desk = false }: {
     : null);
   const deskToday = desk && !page && tab === 'home';
   const deskPeople = desk && !page && tab === 'people';
+  const communityPage: CommunityPage = deskCommunity ?? (counts.stories > 0 ? 'stories' : can(role, 'broadcast') ? 'broadcast' : 'hashtags');
+  const backers = <AdminBackers pendingClaims={data.pendingBackers} onReviewClaims={() => setBackersOpen(true)} onEmail={openEmail} onOpenPerson={openPerson} />;
+  const refreshButton = (
+    <button type="button" className="hub-icon-button" disabled={refreshing} onClick={() => void reload()} aria-label="Refresh">
+      <RefreshCw size={16} className={refreshing ? 'animate-spin' : ''} />
+    </button>
+  );
   const home = role ? (
     <AdminHome data={data} onQueue={(filter) => { if (desk) setDeskSide({ kind: 'queue', filter }); else { setQueueFilter(filter); setTab('queue'); } }}
       onStories={() => (desk ? setDeskSide({ kind: 'stories' }) : openPage({ kind: 'community', page: 'stories' }))}
@@ -138,12 +159,11 @@ export default function AdminHubSheet({ userId, onClose, desk = false }: {
           backLabel={backTo ? `Back to ${backTo}` : 'Close Admin Hub'}
           backText={backTo}
           actions={<>
-            {role && !page && <span className="ah-role">{role === 'owner' ? 'Owner' : 'Admin'}</span>}
-            <button type="button" className="hub-icon-button" disabled={refreshing} onClick={() => void reload()} aria-label="Refresh">
-              <RefreshCw size={16} className={refreshing ? 'animate-spin' : ''} />
-            </button>
+            {role && !page && !desk && <span className="ah-role">{role === 'owner' ? 'Owner' : 'Admin'}</span>}
+            {!desk && refreshButton}
           </>}
         />
+        {desk && <DeskScene />}
         {error && <p role="status" className="mx-4 mt-2 text-[12px] text-error">{error}</p>}
         {!data.context.isAdmin || !role ? (
           <p className="ah-empty">Admin access is not available for this account.</p>
@@ -160,49 +180,64 @@ export default function AdminHubSheet({ userId, onClose, desk = false }: {
               )}
               {page?.kind === 'community' && <AdminCommunity data={data} selfId={userId} page={page.page} onPage={(next) => openPage({ kind: 'community', page: next })} onRefresh={reload} onOpenPerson={openPerson} />}
               {page?.kind === 'email' && <AdminEmail key={page.key} role={role} selfId={userId} start={page.start} />}
-              {page?.kind === 'owner' && page.page === 'backers' && (
-                <AdminBackers pendingClaims={data.pendingBackers} onReviewClaims={() => setBackersOpen(true)} onEmail={openEmail} onOpenPerson={openPerson} />
-              )}
+              {page?.kind === 'owner' && page.page === 'backers' && backers}
               {page?.kind === 'owner' && page.page !== 'backers' && <AdminOwner data={data} page={page.page} onPage={(next) => openPage({ kind: 'owner', page: next })} onOpenPerson={openPerson} onRefresh={reload} />}
               {!page && tab === 'home' && !deskToday && home}
               {deskToday && (
-                <div className={side ? 'ah-desk-split' : 'ah-desk-single'}>
+                <div className="ah-desk-split">
                   <div className="ah-desk-left">{home}</div>
-                  {side && (
-                    <section className="ah-desk-pane" aria-label="Needs you">
-                      <p className="ah-desk-eyebrow">Needs you</p>
-                      {side.kind === 'stories' ? (
-                        <>
-                          <LargeTitle title="Success stories" />
-                          <AdminCommunity data={data} selfId={userId} page="stories" onPage={(next) => openPage({ kind: 'community', page: next })} onRefresh={reload} onOpenPerson={openPerson} />
-                        </>
-                      ) : (
-                        <AdminQueue data={data} filter={side.filter} onFilter={(filter) => setDeskSide({ kind: 'queue', filter })} onRefresh={reload} onOpenBackers={() => setBackersOpen(true)} onOpenPerson={openPerson} onOpenStories={() => setDeskSide({ kind: 'stories' })} />
-                      )}
-                    </section>
-                  )}
-                </div>
-              )}
-              {!page && tab === 'queue' && <AdminQueue data={data} filter={queueFilter} onFilter={setQueueFilter} onRefresh={reload} onOpenBackers={() => setBackersOpen(true)} onOpenPerson={openPerson} onOpenStories={() => openPage({ kind: 'community', page: 'stories' })} />}
-              {!page && tab === 'people' && !deskPeople && <PeopleList key={peopleKey} role={role} onOpen={openPerson} onEmail={() => openEmail()} />}
-              {deskPeople && (
-                <div className="ah-desk-split is-people">
-                  <div className="ah-desk-left"><PeopleList key={peopleKey} role={role} onOpen={setDeskPerson} onEmail={() => openEmail()} selectedId={deskPerson} openFirst /></div>
-                  <section className="ah-desk-pane" aria-label="Their card">
-                    {deskPerson && (
-                      <PersonPage key={deskPerson} id={deskPerson} role={role} selfId={userId} onEmail={openEmail}
-                        onChanged={() => { setPeopleKey((key) => key + 1); void reload(); }}
-                        onDeleted={() => { setDeskPerson(null); setPeopleKey((key) => key + 1); void reload(); }} />
+                  <section className="ah-desk-pane" aria-label="Needs you">
+                    {side && <p className="ah-desk-eyebrow">Needs you</p>}
+                    {!side ? <AllCaughtUp /> : side.kind === 'stories' ? (
+                      <>
+                        <LargeTitle title="Success stories" />
+                        <AdminCommunity data={data} selfId={userId} page="stories" onPage={(next) => openPage({ kind: 'community', page: next })} onRefresh={reload} onOpenPerson={openPerson} />
+                      </>
+                    ) : (
+                      <AdminQueue data={data} filter={side.filter} onFilter={(filter) => setDeskSide({ kind: 'queue', filter })} onRefresh={reload} onOpenBackers={() => setBackersOpen(true)} onOpenPerson={openPerson} onOpenStories={() => setDeskSide({ kind: 'stories' })} />
                     )}
                   </section>
                 </div>
               )}
-              {!page && tab === 'community' && <AdminCommunity data={data} selfId={userId} page={null} onPage={(next) => openPage({ kind: 'community', page: next })} onRefresh={reload} />}
-              {!page && tab === 'owner' && <AdminOwner data={data} page={null} onPage={(next) => openPage({ kind: 'owner', page: next })} onOpenPerson={openPerson} onRefresh={reload} />}
+              {!page && tab === 'queue' && desk && <AdminInboxDesk data={data} onRefresh={reload} onOpenBackers={() => setBackersOpen(true)} onOpenPerson={openPerson} />}
+              {!page && tab === 'queue' && !desk && <AdminQueue data={data} filter={queueFilter} onFilter={setQueueFilter} onRefresh={reload} onOpenBackers={() => setBackersOpen(true)} onOpenPerson={openPerson} onOpenStories={() => openPage({ kind: 'community', page: 'stories' })} />}
+              {!page && tab === 'people' && !deskPeople && <PeopleList key={peopleKey} role={role} onOpen={openPerson} onEmail={() => openEmail()} />}
+              {deskPeople && (
+                <div className="ah-desk-split is-people">
+                  <div className="ah-desk-left"><PeopleList key={peopleKey} role={role} onOpen={setDeskPerson} onEmail={() => openEmail()} selectedId={deskPerson} openFirst /></div>
+                  {deskPerson && (
+                    <section className="ah-desk-pane" aria-label="Their card">
+                      <PersonPage key={deskPerson} id={deskPerson} role={role} selfId={userId} onEmail={openEmail}
+                        onChanged={() => { setPeopleKey((key) => key + 1); void reload(); }}
+                        onDeleted={() => { setDeskPerson(null); setPeopleKey((key) => key + 1); void reload(); }} />
+                    </section>
+                  )}
+                </div>
+              )}
+              {!page && tab === 'community' && desk && (
+                <div className="ah-desk-split">
+                  <div className="ah-desk-left"><AdminCommunity data={data} selfId={userId} page={null} current={communityPage} onPage={setDeskCommunity} onRefresh={reload} /></div>
+                  <section key={communityPage} className="ah-desk-pane" aria-label={COMMUNITY_PAGE_TITLES[communityPage]}>
+                    <LargeTitle title={COMMUNITY_PAGE_TITLES[communityPage]} />
+                    <AdminCommunity data={data} selfId={userId} page={communityPage} onPage={setDeskCommunity} onRefresh={reload} onOpenPerson={openPerson} />
+                  </section>
+                </div>
+              )}
+              {!page && tab === 'owner' && desk && (
+                <div className="ah-desk-split">
+                  <div className="ah-desk-left"><AdminOwner data={data} page={null} current={deskOwner} onPage={setDeskOwner} onOpenPerson={openPerson} onRefresh={reload} /></div>
+                  <section key={deskOwner} className="ah-desk-pane" aria-label={OWNER_PAGE_TITLES[deskOwner]}>
+                    {deskOwner !== 'growth' && <LargeTitle title={OWNER_PAGE_TITLES[deskOwner]} />}
+                    {deskOwner === 'backers' ? backers : <AdminOwner data={data} page={deskOwner} onPage={setDeskOwner} onOpenPerson={openPerson} onRefresh={reload} />}
+                  </section>
+                </div>
+              )}
+              {!page && tab === 'community' && !desk && <AdminCommunity data={data} selfId={userId} page={null} onPage={(next) => openPage({ kind: 'community', page: next })} onRefresh={reload} />}
+              {!page && tab === 'owner' && !desk && <AdminOwner data={data} page={null} onPage={(next) => openPage({ kind: 'owner', page: next })} onOpenPerson={openPerson} onRefresh={reload} />}
             </main>
             </HubBackContext.Provider>
             <nav className="ah-tabs" role="tablist" aria-label="Admin Hub">
-              {desk && <p className="ah-desk-brand">Admin Hub</p>}
+              {desk && <div className="ah-desk-brand"><p>Admin Hub<small>{role === 'owner' ? 'Owner' : 'Admin'}</small></p>{refreshButton}</div>}
               {tabs.map(({ id, label, icon: Icon }) => {
                 const count = id === 'queue' ? counts.all : 0;
                 return (

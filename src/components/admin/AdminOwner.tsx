@@ -12,11 +12,11 @@ import type { OwnerPage } from './adminHubShared';
 import { LargeTitle, NumberStrip } from './AdminUI';
 import { GrowthCard } from './GrowthCards';
 
-function Cell({ icon: Icon, tone, title, text, value, onClick }: {
-  icon: LucideIcon; tone?: 'red' | 'green' | 'amber' | 'grey'; title: string; text?: string; value?: string; onClick: () => void;
+function Cell({ icon: Icon, tone, title, text, value, active, onClick }: {
+  icon: LucideIcon; tone?: 'red' | 'green' | 'amber' | 'grey'; title: string; text?: string; value?: string; active?: boolean; onClick: () => void;
 }) {
   return (
-    <button type="button" className="yd-row" onClick={onClick}>
+    <button type="button" className={`yd-row${active ? ' is-active' : ''}`} aria-current={active ? 'true' : undefined} onClick={onClick}>
       <span className={`yd-tile ${tone ? `is-${tone}` : ''}`} aria-hidden><Icon size={16} strokeWidth={2} /></span>
       <span className="yd-row-main"><span className="yd-row-title">{title}</span>{text && <span className="yd-row-text">{text}</span>}</span>
       {value && <span className="ah-value">{value}</span>}
@@ -239,9 +239,11 @@ function Staff({ onOpenPerson }: { onOpenPerson: (id: string) => void }) {
   );
 }
 
-export default function AdminOwner({ data, page, onPage, onOpenPerson, onRefresh }: {
+export default function AdminOwner({ data, page, current, onPage, onOpenPerson, onRefresh }: {
   data: AdminHubData;
   page: OwnerPage | null;
+  /** On a computer: the page open beside this list. */
+  current?: OwnerPage;
   onPage: (page: OwnerPage) => void;
   onOpenPerson: (id: string) => void;
   onRefresh: () => Promise<void>;
@@ -263,23 +265,23 @@ export default function AdminOwner({ data, page, onPage, onOpenPerson, onRefresh
           <div className="ah-headline">
             <b>{week?.total ?? '–'}</b><span>{week?.total === 1 ? 'person' : 'people'} opened YouDO this week</span>
           </div>
-          <Cell icon={LineChart} tone="green" title="Growth" value="Charts and funnel" onClick={() => onPage('growth')} />
+          <Cell icon={LineChart} tone="green" title="Growth" active={current === 'growth'} value="Charts and funnel" onClick={() => onPage('growth')} />
         </div>
       )}
       <section className="yd-section mt-5">
         <h3 className="yd-heading">Accounts</h3>
         <div className="yd-card">
           {growth && <AccountTotals growth={growth} />}
-          <Cell icon={Eraser} tone="grey" title="Account cleanup" value={growth ? (cleanup ? `${cleanup} to look at` : 'Nothing to clean') : undefined} onClick={() => onPage('cleanup')} />
-          <Cell icon={Crown} title="Staff" value="You and your admins" onClick={() => onPage('staff')} />
+          <Cell icon={Eraser} tone="grey" title="Account cleanup" active={current === 'cleanup'} value={growth ? (cleanup ? `${cleanup} to look at` : 'Nothing to clean') : undefined} onClick={() => onPage('cleanup')} />
+          <Cell icon={Crown} title="Staff" active={current === 'staff'} value="You and your admins" onClick={() => onPage('staff')} />
         </div>
       </section>
       <section className="yd-section">
         <h3 className="yd-heading">Money</h3>
         <div className="yd-card">
-          <Cell icon={BadgeCheck} tone="red" title="Backers" value={data.pendingBackers ? `${data.pendingBackers} ${data.pendingBackers === 1 ? 'claim' : 'claims'} waiting` : undefined}
+          <Cell icon={BadgeCheck} tone="red" title="Backers" active={current === 'backers'} value={data.pendingBackers ? `${data.pendingBackers} ${data.pendingBackers === 1 ? 'claim' : 'claims'} waiting` : undefined}
             text={data.pendingBackers ? undefined : 'Who backed YouDO, thank-yous'} onClick={() => onPage('backers')} />
-          <Cell icon={Heart} tone="green" title="Support YouDO" text="UPI ID, QR code and claims" onClick={() => onPage('support')} />
+          <Cell icon={Heart} tone="green" title="Support YouDO" active={current === 'support'} text="UPI ID, QR code and claims" onClick={() => onPage('support')} />
         </div>
       </section>
       {growth && (

@@ -1,34 +1,56 @@
 /* The computer layout (html.yd-desk, set by useDesktop): YouDO's website in a
    wide window with a mouse. A side menu replaces the bottom bar and the page
-   is wider, centred in the space beside the menu. Phones never load this file.
+   fills the rest of the window. Phones never load this file.
 
    Widths:
-   - 960–1279 px: the menu folded to icons (88 px with its margin), the page up to 1120 px;
-   - 1280–1759 px: the full menu (248 px with its margin), the page up to 1120 px;
-   - 1760 px and over: the page grows to 1300 px. */
+   - 960–1279 px: the menu folded to icons (88 px with its margin);
+   - 1280 px and over: the full menu (248 px with its margin);
+   - 1500 px and over: tasks and goals two side by side, Calendar's Day in three columns;
+   - 2200 px and over: tasks three side by side. Past 2320 px the page stops growing and is centred. */
 
 html.yd-desk {
   --desk-menu: 248px;
-  --desk-max: 1120px;
-  --desk-gap: max(16px, (100vw - var(--desk-menu) - var(--desk-max)) / 2);
-}
-@media (min-width: 1760px) {
-  html.yd-desk { --desk-max: 1300px; }
+  --desk-max: min(100vw - var(--desk-menu), 2320px);
+  --desk-gap: calc((100vw - var(--desk-menu) - var(--desk-max)) / 2);
 }
 @media (max-width: 1279px) {
   html.yd-desk { --desk-menu: 88px; }
 }
 
-/* The page: beside the menu, centred in what is left, capped. Full-screen pages (Settings, New email)
+/* The page: beside the menu, filling what is left. Full-screen pages (Settings, New email)
    open outside #root and have no menu beside them, so none of this is theirs. */
 html.yd-desk :where(#root) .app-frame {
-  width: min(var(--desk-max), calc(100vw - var(--desk-menu) - 32px));
+  width: var(--desk-max);
   max-width: none;
   margin-left: calc(var(--desk-menu) + var(--desk-gap));
   margin-right: 0;
-  padding: 0 24px 48px;
+  padding: 0 20px 48px;
   box-sizing: border-box;
+  /* Its own layer, so the landscape (.desk-scene) can lie behind everything on it. */
+  z-index: 0;
 }
+html.yd-desk :where(#root) .app-frame > .sky-header { margin: 12px -4px 0; border-radius: 32px; }
+
+/* The scene's land along the foot of the window, behind the page (DeskScene.tsx). */
+.desk-scene {
+  position: fixed;
+  z-index: -1;
+  inset: auto 0 0;
+  height: 400px;
+  pointer-events: none;
+  opacity: 0.34;
+  -webkit-mask: linear-gradient(transparent, #000 75%);
+  mask: linear-gradient(transparent, #000 75%);
+  background: url('../assets/scenes/plains.webp') center bottom / cover no-repeat;
+  transition: opacity 0.4s ease;
+}
+html[data-accent='slate'] .desk-scene { background-image: url('../assets/scenes/himalaya.webp'); }
+html[data-accent='sage'] .desk-scene { background-image: url('../assets/scenes/ghats.webp'); }
+html.light-dusky .desk-scene { opacity: 0.3; }
+/* While focusing the page goes quiet. */
+#root:has(.card-dimmed) .desk-scene { opacity: 0; }
+@media (min-width: 2200px) { .desk-scene { height: 560px; } }
+@media (prefers-reduced-motion: reduce) { .desk-scene { transition: none; } }
 
 /* ---- The side menu: a floating piece of the phone bar's Liquid Glass (motion.css) ---- */
 .desk-nav {
@@ -357,17 +379,27 @@ html.yd-desk .sky-header:not(.has-photo) .sky-scene::after {
 
 /* ---- Today with its panel: the list on the left, Reminders and the Quick view on the right ---- */
 html.yd-desk { --desk-panel: 324px; }
-@media (min-width: 1760px) { html.yd-desk { --desk-panel: 372px; } }
+@media (min-width: 1500px) { html.yd-desk { --desk-panel: 400px; } }
 @media (max-width: 1279px) { html.yd-desk { --desk-panel: 292px; } }
 html.yd-desk .app-frame.desk-has-side {
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--desk-panel);
   column-gap: 24px;
   align-items: start;
+  /* Few tasks: the rows keep their height instead of sharing the window's. */
+  align-content: start;
 }
 html.yd-desk .app-frame.desk-has-side > * { grid-column: 1 / -1; }
 html.yd-desk .app-frame.desk-has-side > main { grid-column: 1; min-width: 0; }
 html.yd-desk .app-frame.desk-has-side > .desk-side { grid-column: 2; }
+/* Task cards side by side; the running one, a heading and a card on its own keep the whole row. */
+@media (min-width: 1500px) {
+  html.yd-desk .desk-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  html.yd-desk .desk-cards > * { min-width: 0; margin: 0 !important; }
+  html.yd-desk .desk-cards > .desk-full, html.yd-desk .desk-cards > :only-child { grid-column: 1 / -1; }
+  html.yd-desk .desk-cards > :not(.desk-full) > :only-child { height: 100%; }
+}
+@media (min-width: 2200px) { html.yd-desk .desk-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
 .desk-side {
   position: sticky;
@@ -510,8 +542,8 @@ html.yd-desk .app-frame { overflow-x: clip; }
 html.yd-desk .calendar-workspace.is-day {
   display: grid;
   grid-template-columns: 390px minmax(0, 1fr);
-  grid-template-areas: 'modes right' 'left right';
-  grid-template-rows: auto 1fr;
+  grid-template-areas: 'modes right' 'left right' 'ses right';
+  grid-template-rows: auto auto 1fr;
   column-gap: 24px;
   row-gap: 8px;
   align-items: start;
@@ -520,6 +552,11 @@ html.yd-desk .calendar-workspace.is-day > .cal-modes { grid-area: modes; }
 html.yd-desk .calendar-workspace.is-day > .cal-col-left { grid-area: left; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 html.yd-desk .calendar-workspace.is-day > .cal-col-right { grid-area: right; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 html.yd-desk .calendar-workspace.is-day > .cal-col-right > .cal-heading { min-height: 44px; padding-top: 0; }
+html.yd-desk .calendar-workspace.is-day > .cal-col-sessions { grid-area: ses; min-width: 0; }
+/* Room for a third column: the sessions between the ring and the tasks. */
+@media (min-width: 1500px) {
+  html.yd-desk .calendar-workspace.is-day:has(> .cal-col-sessions) { grid-template-columns: 400px 380px minmax(0, 1fr); grid-template-areas: 'modes ses right' 'left ses right'; grid-template-rows: auto 1fr; }
+}
 html.yd-desk .cal-desk-only { display: block; }
 html.yd-desk .cal-desk-sessions-h { padding: 0 2px 10px; }
 @media (max-width: 1279px) {
@@ -591,6 +628,10 @@ html.yd-desk .gv-desk.is-top > .gv-pinned { grid-column: 2; grid-row: 2; positio
 html.yd-desk .gv-desk.is-top > .gv-body { display: block; grid-column: 1; grid-row: 2; }
 html.yd-desk .gv-desk.is-top .gv-main { display: block; }
 .gv-cards { display: flex; flex-direction: column; gap: 14px; }
+@media (min-width: 1500px) {
+  .gv-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gv-cards > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
 .gv-card { display: block; width: 100%; padding: 20px 22px; text-align: left; border: 1px solid var(--border-subtle); border-radius: 24px; background: var(--bg-surface); box-shadow: var(--shadow-card); transition: background-color .15s; }
 .gv-card:hover { background: var(--bg-elevated); }
 .gv-card:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
@@ -1042,17 +1083,19 @@ html.yd-desk .ah-desk {
 }
 html.yd-desk .ah-desk > .hub-nav { grid-column: 2; grid-row: 1; padding: 18px 40px 0; border: 0; background: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
 html.yd-desk .ah-desk > .hub-nav .hub-nav-title { text-align: left; }
-html.yd-desk .ah-desk.is-top > .hub-nav { grid-template-columns: minmax(0, 1fr) auto; }
-html.yd-desk .ah-desk.is-top > .hub-nav .hub-nav-back { display: none; }
+html.yd-desk .ah-desk.is-top > .hub-nav { display: none; }
 html.yd-desk .ah-desk > p { grid-column: 2; grid-row: 2; }
-html.yd-desk .ah-desk > .ah-body { grid-column: 2; grid-row: 3; padding: 0 40px 36px; scrollbar-width: thin; }
-html.yd-desk .ah-desk > .ah-body > .ah-page,
-html.yd-desk .ah-desk > .ah-body > .ah-desk-single { max-width: var(--ah-max); margin-inline: auto; }
-html.yd-desk .ah-desk > .ah-body > :not(.ah-desk-split):not(.ah-page):not(.ah-desk-single) { max-width: 760px; margin-inline: auto; }
+html.yd-desk .ah-desk > .ah-body { position: relative; z-index: 1; grid-column: 2; grid-row: 3; padding: 0 24px 24px; scrollbar-width: thin; }
+html.yd-desk .ah-desk > .desk-scene { position: absolute; z-index: 0; left: 236px; }
+html.yd-desk .ah-desk > .ah-body > .ah-page { max-width: var(--ah-max); margin-inline: auto; }
+html.yd-desk .ah-desk > .ah-body > :not(.ah-desk-split):not(.ah-page) { max-width: 760px; margin-inline: auto; }
+html.yd-desk .ah-desk .ah-large { min-height: 0; }
 html.yd-desk .ah-desk .ah-large h1 { font-size: 34px; }
 
 /* The tabs as a side menu. */
 html.yd-desk .ah-desk > .ah-tabs {
+  position: relative;
+  z-index: 1;
   grid-column: 1;
   grid-row: 1 / -1;
   display: flex;
@@ -1064,7 +1107,8 @@ html.yd-desk .ah-desk > .ah-tabs {
   border-right: 0.5px solid var(--border-subtle);
   background: color-mix(in srgb, var(--bg-surface) 45%, var(--bg-base));
 }
-html.yd-desk .ah-desk-brand { padding: 4px 12px 22px; font-size: 21px; font-weight: 800; letter-spacing: -0.02em; color: var(--text-primary); }
+html.yd-desk .ah-desk-brand { display: flex; align-items: flex-start; justify-content: space-between; padding: 4px 4px 18px 12px; font-size: 21px; line-height: 1.25; font-weight: 800; letter-spacing: -0.02em; color: var(--text-primary); }
+html.yd-desk .ah-desk-brand small { display: block; font-size: 12px; font-weight: 600; letter-spacing: 0; color: var(--text-secondary); }
 html.yd-desk .ah-desk .ah-tab {
   flex: none;
   flex-direction: row;
@@ -1098,25 +1142,30 @@ html.yd-desk .ah-desk button:focus-visible { outline: 2px solid var(--primary); 
 /* Two columns: the list on the left, what it opens on the right. */
 html.yd-desk .ah-desk-split {
   display: grid;
-  grid-template-columns: minmax(0, 400px) minmax(0, 1fr);
+  grid-template-columns: 430px minmax(0, 1fr);
   align-items: start;
-  gap: 28px;
-  max-width: var(--ah-max);
+  gap: 20px;
+  max-width: 2080px;
   margin-inline: auto;
 }
-html.yd-desk .ah-desk-split.is-people { grid-template-columns: minmax(0, 460px) minmax(0, 1fr); }
+html.yd-desk .ah-desk-left { min-width: 0; padding-top: 14px; }
+html.yd-desk .ah-desk-left > .ah-page { padding-top: 0; }
 html.yd-desk .ah-desk-pane {
   position: sticky;
   top: 0;
-  max-height: calc(100vh - 96px);
+  max-height: calc(100vh - 40px);
+  margin-top: 16px;
   overflow-y: auto;
-  padding: 24px 24px 28px;
-  border-radius: 24px;
+  padding: 26px 32px 30px;
+  border-radius: 26px;
   background: var(--bg-surface);
+  box-shadow: var(--shadow-card);
   scrollbar-width: thin;
+  container: ah-pane / inline-size;
 }
 html.yd-desk .ah-desk-pane .yd-card { background: var(--bg-elevated); }
 html.yd-desk .ah-desk-pane .ah-page { padding: 0; }
+html.yd-desk .ah-desk-pane .ah-large { padding-top: 0; }
 html.yd-desk .ah-desk-pane .ah-large h1 { font-size: 28px; }
 html.yd-desk .ah-desk-eyebrow {
   display: inline-block;
@@ -1140,32 +1189,68 @@ html.yd-desk .ah-desk .ah-growth {
   column-gap: 28px;
   align-items: start;
 }
+@container ah-pane (max-width: 760px) { html.yd-desk .ah-desk .ah-growth { grid-template-columns: minmax(0, 1fr); } }
 html.yd-desk .ah-desk .ah-growth > .ah-large { grid-column: 1 / -1; }
 html.yd-desk .ah-desk .ah-growth-side > .yd-section:first-child { margin-top: 0 !important; }
 
 /* The top bar (back, role, refresh) lines up with the page under it. */
 html.yd-desk .ah-desk > .hub-nav { width: 100%; max-width: calc(var(--ah-max) + 80px); margin-inline: auto; box-sizing: border-box; }
 html.yd-desk .ah-desk { position: relative; }
-html.yd-desk .ah-desk.is-top > .hub-nav { position: absolute; z-index: 2; top: 8px; left: auto; right: max(40px, calc((100vw - 236px - var(--ah-max)) / 2)); width: auto; max-width: none; padding: 0; display: flex; pointer-events: none; }
-html.yd-desk .ah-desk.is-top > .hub-nav .hub-nav-actions { pointer-events: auto; }
-html.yd-desk .ah-desk.is-top > .ah-body { padding-top: 22px; }
-/* The second column starts level with the first one's content, under the page title. */
-html.yd-desk .ah-desk-split > .ah-desk-pane { margin-top: 62px; max-height: calc(100vh - 150px); }
+html.yd-desk .ah-desk.is-top > .ah-body { padding-top: 6px; }
+
+/* Inbox: a card for each thing waiting. */
+html.yd-desk .ah-inbox-heading { margin: 18px 4px 8px; }
+html.yd-desk .ah-inbox-row { width: 100%; margin-bottom: 6px; border-radius: 18px; min-height: 62px; background: var(--bg-surface); box-shadow: var(--shadow-card); }
+html.yd-desk .ah-inbox-row.is-active { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--primary) 55%, transparent); }
+html.yd-desk .ah-inbox-row time { flex: none; align-self: flex-start; padding-top: 2px; font-size: 11.5px; color: var(--text-muted); }
+
+/* A hashtag request: the conversation, with the decision beside it. */
+.ah-ask { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px 36px; align-items: start; }
+.ah-ask-head { grid-column: 1 / -1; display: flex; align-items: center; gap: 16px; }
+.ah-ask-head > span { display: grid; place-items: center; width: 58px; height: 58px; border-radius: 18px; background: color-mix(in srgb, var(--primary) 16%, transparent); color: var(--primary); }
+.ah-ask-head h2 { font-size: 27px; line-height: 1.2; font-weight: 750; letter-spacing: -0.02em; color: var(--text-primary); overflow-wrap: anywhere; }
+.ah-ask-head p { font-size: 13.5px; color: var(--text-secondary); }
+.ah-ask-talks { min-width: 0; display: grid; gap: 26px; }
+.ah-ask-talks > section + section { padding-top: 22px; border-top: 0.5px solid var(--border-subtle); }
+.ah-ask-who { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-height: 30px; font-size: 12.5px; color: var(--text-secondary); }
+.ah-ask-who > b, .ah-ask-who > button:first-child { font-size: 14.5px; font-weight: 650; color: var(--text-primary); }
+.ah-ask-who > button:first-child:hover { text-decoration: underline; }
+.ah-ask-no, .ah-ask-reject { margin-left: auto; }
+.ah-ask-no, .ah-ask-reject button { padding: 5px 8px; border-radius: 9px; font-weight: 650; color: var(--error); }
+.ah-ask-no:hover, .ah-ask-reject button:hover { background: var(--error-soft); }
+.ah-ask-reject .is-quiet { color: var(--text-secondary); }
+.ah-bubble { width: fit-content; max-width: min(78%, 620px); margin-top: 10px; padding: 11px 15px; border-radius: 20px 20px 20px 6px; background: var(--bg-elevated); box-shadow: inset 0 0 0 0.5px var(--border-subtle); color: var(--text-primary); font-size: 14.5px; line-height: 1.42; overflow-wrap: anywhere; }
+.ah-bubble.is-us { margin-left: auto; border-radius: 20px 20px 6px 20px; background: var(--primary); color: var(--on-primary); box-shadow: none; }
+.ah-bubble small { display: block; margin-top: 3px; font-size: 11px; opacity: 0.72; }
+.ah-ask-reply { display: flex; align-items: center; gap: 8px; height: 46px; margin-top: 18px; padding: 0 7px 0 18px; border-radius: 999px; background: var(--bg-elevated); box-shadow: inset 0 0 0 0.5px var(--border-subtle); }
+.ah-ask-reply:focus-within { box-shadow: inset 0 0 0 1.5px var(--primary); }
+.ah-ask-reply input { flex: 1; min-width: 0; border: 0; background: none; outline: none; font-size: 14px; color: var(--text-primary); }
+.ah-ask-reply button { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--primary); color: var(--on-primary); }
+.ah-ask-reply button:disabled, .ah-ask-yes:disabled { opacity: 0.4; }
+.ah-ask-do { padding: 20px; border-radius: 22px; background: var(--bg-elevated); box-shadow: inset 0 0 0 0.5px var(--border-subtle); }
+.ah-ask-do label { font-size: 12.5px; font-weight: 650; color: var(--text-secondary); }
+.ah-ask-do input { display: block; width: 100%; height: 46px; margin: 8px 0 6px; padding: 0 14px; border: 1px solid var(--border-subtle); border-radius: 14px; background: var(--bg-surface); color: var(--text-primary); font-size: 14.5px; font-weight: 700; outline: none; }
+.ah-ask-do input:focus { border-color: var(--primary); }
+.ah-ask-do p { font-size: 12.5px; line-height: 1.45; color: var(--text-secondary); }
+.ah-ask-last { display: grid; justify-content: center; margin-top: 8px; font-size: 13.5px; color: var(--text-secondary); }
+.ah-ask-yes { width: 100%; height: 46px; margin-top: 14px; border-radius: 999px; background: var(--primary); color: var(--on-primary); font-size: 14.5px; font-weight: 700; }
+@container ah-pane (max-width: 760px) { .ah-ask { grid-template-columns: minmax(0, 1fr); } }
 
 /* Smaller windows: the Admin Hub's menu folds to icons like the app's, and its columns share the room. */
 @media (max-width: 1279px) {
   html.yd-desk .ah-desk { grid-template-columns: 76px minmax(0, 1fr); }
   html.yd-desk .ah-desk > .ah-tabs { padding: 22px 12px; }
-  html.yd-desk .ah-desk-brand { display: none; }
+  html.yd-desk .ah-desk-brand { justify-content: center; padding: 0 0 12px; }
+  html.yd-desk .ah-desk-brand p { display: none; }
+  html.yd-desk .ah-desk > .desk-scene { left: 76px; }
   html.yd-desk .ah-desk .ah-tab { justify-content: center; padding: 0; min-height: 48px; font-size: 0; gap: 0; position: relative; }
   html.yd-desk .ah-desk .ah-tab-count { position: absolute; top: 5px; right: 5px; margin: 0; }
   html.yd-desk .ah-desk-leave { justify-content: center; padding: 12px 0; font-size: 0; gap: 0; }
   html.yd-desk .ah-desk-leave svg { width: 20px; height: 20px; }
-  html.yd-desk .ah-desk > .ah-body { padding: 0 28px 28px; }
+  html.yd-desk .ah-desk > .ah-body { padding: 0 20px 20px; }
   html.yd-desk .ah-desk > .hub-nav { padding-inline: 28px; }
-  html.yd-desk .ah-desk.is-top > .hub-nav { padding-inline: 0; right: 28px; }
-  html.yd-desk .ah-desk-split, html.yd-desk .ah-desk-split.is-people { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 20px; }
-  html.yd-desk .ah-desk-pane { padding: 20px 18px 24px; }
+  html.yd-desk .ah-desk-split { grid-template-columns: 330px minmax(0, 1fr); gap: 16px; }
+  html.yd-desk .ah-desk-pane { padding: 20px 20px 24px; }
 }
 
 /* Goals' location bar floats as its own card: no strip or shadow band behind it. */
