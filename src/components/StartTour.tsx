@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   ArrowRight, Award, CalendarDays, Check, Flame, GraduationCap, Layers, Moon, Play, Sparkles, Sunrise, Sunset, Target, Trophy, Users, X, type LucideIcon,
 } from 'lucide-react';
@@ -30,9 +30,11 @@ function shortDate(iso: string, year = true): string {
  * to exam day, and a recap. One tap per step; Skip ends it anywhere and keeps
  * whatever was made. The full guide stays behind the YouDO logo.
  */
-export default function StartTour({ name, tasks, sessionTaskId, onAddGoal, onPlanToday, onNavigate, onStartSession, onFinish }: {
+export default function StartTour({ name, desk = false, tasks, sessionTaskId, onAddGoal, onPlanToday, onNavigate, onStartSession, onFinish }: {
   /** The first name typed at Create account, if any. */
   name?: string | null;
+  /** The computer layout: the full-screen steps use the whole window, over the landscape. */
+  desk?: boolean;
   tasks: Task[];
   /** The task of the session running now, if any: starting one from its own sheet counts as the Today step. */
   sessionTaskId?: string;
@@ -50,6 +52,8 @@ export default function StartTour({ name, tasks, sessionTaskId, onAddGoal, onPla
   const [goal, setGoal] = useState<GoalNode | null>(null);
   const [done, setDone] = useState({ planned: false, focused: false });
   const card = useRef<HTMLDivElement>(null);
+  // The sample plan shown beside the choices on a computer (made again for real by Make my plan).
+  const sample = useMemo(() => (desk && exam ? buildStarterGoal(exam, customTitle) : null), [desk, exam, customTitle]);
   const chapter = goal ? firstEndpoint(goal) : null;
   const today = todayISO();
   const plannedTask = chapter ? tasks.find((task) => task.goalNodeId === chapter.id && task.targetDate === today) : undefined;
@@ -118,13 +122,13 @@ export default function StartTour({ name, tasks, sessionTaskId, onAddGoal, onPla
 
   if (step === 'welcome') {
     return (
-      <Screen label="Welcome to YouDO" className="is-welcome">
-        <TourSky className="start-tour-hero" cycle>
+      <Screen label="Welcome to YouDO" className="is-welcome" desk={desk}>
+        <TourSky className="start-tour-hero" cycle wide={desk}>
           <button type="button" className="start-tour-hero-skip" onClick={onFinish}>Skip</button>
         </TourSky>
         <div ref={card} tabIndex={-1} className="start-tour-body start-tour-welcome">
           <p className="start-tour-wordmark">You<span>DO</span></p>
-          <h1 id="start-tour-title">Plan it.<br />Focus.<br /><em>Make it.</em></h1>
+          <h1 id="start-tour-title">Plan it. <br />Focus. <br /><em>Make it.</em></h1>
           <p className="start-tour-lead">Your whole syllabus as one plan, a timer that lights up your sky, and YouDO beside you from exam day to your result.</p>
           <div className="start-tour-chips" aria-hidden>
             <span><Layers size={13} />One plan</span><span><Sparkles size={13} />Focus stars</span>
@@ -144,7 +148,7 @@ export default function StartTour({ name, tasks, sessionTaskId, onAddGoal, onPla
     const tomorrow = shiftLocalISO(today, 1);
     const previewDays = examDate && !undecided ? daysBetweenLocalISO(today, examDate) : null;
     return (
-      <Screen label="What are you preparing for?">
+      <Screen label="What are you preparing for?" className="is-pick" desk={desk} sky>
         <div ref={card} tabIndex={-1} className="start-tour-body start-tour-pick">
           <Progress step={step} />
           <h1 id="start-tour-title">What are you preparing for?</h1>
@@ -177,7 +181,7 @@ export default function StartTour({ name, tasks, sessionTaskId, onAddGoal, onPla
                 onClick={() => { setUndecided((value) => !value); }}>Not decided</button>
             </div>
           </div>
-          {exam && (
+          {exam && !desk && (
             <TourSky className="start-tour-preview">
               <span className="start-tour-preview-tag">Your header</span>
               {previewDays !== null ? (
@@ -190,6 +194,25 @@ export default function StartTour({ name, tasks, sessionTaskId, onAddGoal, onPla
           <button type="button" className="start-tour-primary" disabled={!exam} onClick={choose}>Make my plan <ArrowRight size={17} /></button>
           <button type="button" className="start-tour-skip" onClick={onFinish}>Skip, I’ll explore myself</button>
         </div>
+        {desk && sample && (
+          <div className="start-tour-side">
+            <p className="start-tour-side-count">
+              {previewDays !== null ? <><b>{previewDays}</b><small>{previewDays === 1 ? 'day' : 'days'} to {title}</small></>
+                : <span>{undecided ? 'Set the date later on your goal' : 'Pick a date to count down'}</span>}
+            </p>
+            <div className="start-tour-sample">
+              <h2>{sample.title}<span>your sample plan</span></h2>
+              <div>
+                {sample.children.map((subject) => (
+                  <section key={subject.id}>
+                    <h3>{subject.title}</h3>
+                    {subject.children.map((item) => <p key={item.id}>{item.title}</p>)}
+                  </section>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
       </Screen>
     );
   }
@@ -199,7 +222,7 @@ export default function StartTour({ name, tasks, sessionTaskId, onAddGoal, onPla
   if (step === 'road') {
     const examTitle = goal?.title ?? 'your exam';
     return (
-      <Screen label="The road to exam day">
+      <Screen label="The road to exam day" className="is-road" desk={desk} sky>
         <div ref={card} tabIndex={-1} className="start-tour-body start-tour-road">
           <Progress step={step} />
           <h1 id="start-tour-title">The road to {goalDate ? <em>{shortDate(goalDate, false)}</em> : <em>exam day</em>}</h1>
@@ -214,9 +237,9 @@ export default function StartTour({ name, tasks, sessionTaskId, onAddGoal, onPla
             <RoadStop icon={Sunrise} title="Exam morning" when={goalDate ? shortDate(goalDate, false) : undefined}>
               “All the best.” The countdown rests that day.
             </RoadStop>
-            <RoadStop icon={Sunset} title="That evening">How did it go? One tap.</RoadStop>
-            <RoadStop icon={Award} title="Result day" tag="Your journey poster">I made it, or Not this time, with what your hours say.</RoadStop>
-            <RoadStop icon={Trophy} title="Share your story">Your plan can help the next aspirant, in Hub → Success stories.</RoadStop>
+            <RoadStop icon={Sunset} title="That evening" when={desk && goalDate ? shortDate(goalDate, false) : undefined}>How did it go? One tap.</RoadStop>
+            <RoadStop icon={Award} title="Result day" when={desk ? 'When it’s out' : undefined} tag="Your journey poster">I made it, or Not this time, with what your hours say.</RoadStop>
+            <RoadStop icon={Trophy} title="Share your story" when={desk ? 'After that' : undefined}>Your plan can help the next aspirant, in Hub → Success stories.</RoadStop>
           </ol>
           <button type="button" className="start-tour-primary" onClick={() => { hapticTick(); setStep('done'); }}>Got it</button>
         </div>
@@ -226,7 +249,7 @@ export default function StartTour({ name, tasks, sessionTaskId, onAddGoal, onPla
 
   if (step === 'done') {
     return (
-      <Screen label="You’re set up">
+      <Screen label="You’re set up" className="is-done" desk={desk} sky>
         <div ref={card} tabIndex={-1} className="start-tour-body start-tour-done">
           <Progress step={step} />
           <span className="start-tour-seal" aria-hidden><Check size={34} strokeWidth={3} /></span>
@@ -240,7 +263,7 @@ export default function StartTour({ name, tasks, sessionTaskId, onAddGoal, onPla
           </ul>
           <ul className="start-tour-list start-tour-map" aria-label="Where things are">
             {MAP.map(({ icon: Icon, tab, text }) => (
-              <li key={tab}><i aria-hidden><Icon size={15} /></i><span><b>{tab}</b><small>{text}</small></span></li>
+              <li key={tab}><i aria-hidden><Icon size={15} /></i><span><b>{tab}</b><small>{desk && tab === 'Today' ? 'today’s cards, with Backlog under it' : text}</small></span></li>
             ))}
           </ul>
           <button type="button" className="start-tour-primary" onClick={() => { hapticSuccess(); onFinish(); }}>Start studying</button>
@@ -312,9 +335,10 @@ const MAP: { icon: LucideIcon; tab: string; text: string }[] = [
   { icon: Users, tab: 'Hub', text: 'rooms with friends, Success stories' },
 ];
 
-function Screen({ label, className = '', children }: { label: string; className?: string; children: ReactNode }) {
+function Screen({ label, className = '', desk = false, sky = false, children }: { label: string; className?: string; desk?: boolean; sky?: boolean; children: ReactNode }) {
   return (
-    <div className={`start-tour-screen ${className}`} role="dialog" aria-modal="true" aria-label={label}>
+    <div className={`start-tour-screen ${className} ${desk ? 'is-desk' : ''}`} role="dialog" aria-modal="true" aria-label={label}>
+      {desk && sky && <TourSky className="start-tour-backdrop" wide />}
       {children}
     </div>
   );

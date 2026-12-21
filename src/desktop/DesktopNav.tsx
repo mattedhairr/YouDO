@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { CalendarDays, CheckCircle2, Plus, Settings, Target, Users } from 'lucide-react';
 import type { View } from '../types';
 import { useAdminHold } from '../components/CommandBar';
@@ -28,6 +29,12 @@ interface Props {
 /** Under this width the menu is folded to icons (keep in step with desktop.css). */
 const RAIL_QUERY = '(max-width: 1279px)';
 
+/** Loads what one click opens, so the first click doesn't wait for it: the task sheet, and the ambient clock with its digits. */
+function warmUp() {
+  void import('../components/TaskSheet').catch(() => {});
+  void import('../components/AmbientScreen').then(() => document.fonts?.load('600 1em Quicksand', '0123456789')).catch(() => {});
+}
+
 const count = (n: number) => (n > 99 ? '99+' : String(n));
 
 /**
@@ -57,6 +64,10 @@ export default function DesktopNav({
   adminPending = 0,
 }: Props) {
   const adminHold = useAdminHold(onOpenAdminHub);
+  useEffect(() => {
+    const timer = window.setTimeout(() => (window.requestIdleCallback ?? window.setTimeout)(warmUp), 2500);
+    return () => window.clearTimeout(timer);
+  }, []);
   const left = Math.max(0, todayCount - todayDone);
   const tabs: { id: View; label: string; icon: typeof Target; badge?: number; quiet?: boolean; dot?: boolean }[] = [
     { id: 'tasks', label: 'Today', icon: CheckCircle2, badge: left || undefined, quiet: true },

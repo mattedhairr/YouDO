@@ -348,3 +348,131 @@
   [data-tour-target]::after { animation: start-tour-pulse 1.8s ease-in-out infinite; }
 }
 @keyframes start-tour-pulse { 50% { box-shadow: inset 0 0 0 9px color-mix(in srgb, var(--primary) 7%, transparent); } }
+
+/* On a computer the full-screen steps use the whole window, over the user's own landscape. */
+.start-tour-screen.is-desk { overflow: hidden auto; }
+.start-tour-screen.is-desk > .start-tour-hero,
+.start-tour-screen.is-desk > .start-tour-backdrop { position: fixed; inset: 0; min-height: 0; }
+.start-tour-screen.is-desk > .start-tour-hero::after,
+.start-tour-screen.is-desk > .start-tour-backdrop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  height: auto;
+  background: linear-gradient(180deg, rgba(8, 12, 24, 0.34), rgba(8, 12, 24, 0.18) 55%, transparent);
+}
+.start-tour-screen.is-desk:is(.is-road, .is-done) > .start-tour-backdrop::after { background: linear-gradient(180deg, rgba(8, 12, 24, 0.5), rgba(8, 12, 24, 0.28) 60%, rgba(8, 12, 24, 0.45)); }
+.start-tour-screen.is-desk .start-tour-hero-skip { top: 28px; right: 36px; z-index: 3; padding: 9px 18px; font-size: 14px; cursor: pointer; }
+.start-tour-screen.is-desk > .start-tour-body { position: relative; z-index: 1; }
+.start-tour-screen.is-desk .start-tour-primary { width: auto; height: 56px; padding: 0 30px; border-radius: 18px; font-size: 17px; cursor: pointer; box-shadow: 0 14px 34px -10px rgba(0, 0, 0, 0.5); }
+
+.start-tour-screen.is-desk:is(.is-welcome, .is-road, .is-done) > .start-tour-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-sizing: border-box;
+  max-width: none;
+  min-height: 100%;
+  margin: 0;
+  padding: 9vh 48px 40px;
+  color: #fff;
+  text-align: center;
+  text-shadow: 0 2px 22px rgba(0, 0, 0, 0.4);
+}
+.start-tour-screen.is-desk:is(.is-welcome, .is-road, .is-done) h1 em { color: inherit; }
+.start-tour-screen.is-desk:is(.is-welcome, .is-road, .is-done) :is(.start-tour-lead, .start-tour-foot) { color: rgba(255, 255, 255, 0.92); }
+.start-tour-screen.is-desk:is(.is-welcome, .is-road, .is-done) .start-tour-primary { text-shadow: none; }
+.start-tour-screen.is-desk:is(.is-road, .is-done) .start-tour-progress i:not(.is-on) { background: rgba(255, 255, 255, 0.32); }
+
+/* White, not the accent: it has to read on any sky. */
+.start-tour-screen.is-desk:is(.is-road, .is-done) .start-tour-progress i.is-on { background: #fff; }
+.start-tour-screen.is-desk .start-tour-wordmark span { color: inherit; }
+
+/* The welcome's own full-window layer takes no clicks, so Skip behind it works. */
+.start-tour-screen.is-desk.is-welcome > .start-tour-body { padding-top: 19vh; pointer-events: none; }
+.start-tour-screen.is-desk.is-welcome .start-tour-primary { pointer-events: auto; }
+.start-tour-screen.is-desk.is-welcome .start-tour-wordmark { position: absolute; top: 28px; left: 40px; font-size: 24px; color: #fff; }
+.start-tour-screen.is-desk.is-welcome h1 { margin: 0; font-size: clamp(56px, 5.8vw, 96px); line-height: 1; letter-spacing: -0.045em; white-space: nowrap; }
+.start-tour-screen.is-desk.is-welcome h1 br,
+.start-tour-screen.is-desk.is-welcome .start-tour-chips { display: none; }
+.start-tour-screen.is-desk.is-welcome .start-tour-lead { max-width: 620px; margin: 22px 0 14px; font-size: 19px; line-height: 1.5; }
+
+/* 2 · The choices on the left, the countdown and the sample plan on the right. */
+.start-tour-screen.is-desk.is-pick {
+  display: grid;
+  grid-template-columns: minmax(0, 640px) minmax(0, 780px);
+  align-content: safe center;
+  align-items: start;
+  gap: 0 clamp(32px, 4.5vw, 70px);
+  box-sizing: border-box;
+  padding: 32px clamp(24px, 2.5vw, 40px);
+}
+.start-tour-screen.is-desk.is-pick > .start-tour-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  box-sizing: border-box;
+  max-width: none;
+  margin: 0;
+  padding: clamp(26px, 4vh, 44px) clamp(26px, 2.8vw, 44px);
+  border-radius: 32px;
+  background: color-mix(in srgb, var(--bg-surface) 94%, transparent);
+  box-shadow: 0 30px 70px -30px rgba(0, 0, 0, 0.6);
+}
+.start-tour-screen.is-desk.is-pick > .start-tour-body > * { flex: 1 1 100%; }
+.start-tour-screen.is-desk.is-pick .start-tour-progress { justify-content: flex-start; }
+.start-tour-screen.is-desk.is-pick h1 { font-size: clamp(28px, 2.4vw, 38px); letter-spacing: -0.03em; }
+.start-tour-screen.is-desk.is-pick .start-tour-lead { margin: 10px 0 22px; font-size: 16px; }
+.start-tour-screen.is-desk.is-pick .start-tour-exams { grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.start-tour-screen.is-desk.is-pick .start-tour-exams button { min-height: 92px; padding: 14px 16px; border-radius: 20px; background: var(--bg-elevated); cursor: pointer; }
+.start-tour-screen.is-desk.is-pick .start-tour-exams button.is-wide { display: flex; grid-column: 1 / -1; align-items: baseline; gap: 10px; min-height: 0; }
+.start-tour-screen.is-desk.is-pick .start-tour-exams button[aria-pressed='true'] { background: color-mix(in srgb, var(--primary) 14%, var(--bg-elevated)); }
+.start-tour-screen.is-desk.is-pick .start-tour-exams strong { font-size: 18px; }
+.start-tour-screen.is-desk.is-pick .start-tour-exams span { font-size: 12.5px; }
+.start-tour-screen.is-desk.is-pick .start-tour-when { display: flex; align-items: center; justify-content: space-between; margin-top: 20px; padding: 0; border: 0; background: none; }
+.start-tour-screen.is-desk.is-pick .start-tour-when > p { color: var(--text-primary); font-size: 16px; font-weight: 700; letter-spacing: 0; text-transform: none; }
+.start-tour-screen.is-desk.is-pick .start-tour-when > div { grid-template-columns: auto auto; margin: 0; }
+.start-tour-screen.is-desk.is-pick .start-tour-when :is(button, .start-tour-date) { height: 46px; padding: 0 18px; cursor: pointer; }
+.start-tour-screen.is-desk.is-pick > .start-tour-body > .start-tour-primary { flex: none; margin-top: 28px; }
+.start-tour-screen.is-desk.is-pick > .start-tour-body > .start-tour-skip { flex: none; width: auto; margin: 28px 0 0 12px; font-size: 15px; cursor: pointer; }
+.start-tour-side { position: relative; z-index: 1; min-width: 0; padding-top: 12px; }
+.start-tour-side-count { min-height: 158px; color: #fff; text-shadow: 0 2px 20px rgba(0, 0, 0, 0.4); }
+.start-tour-side-count b { display: block; font-size: clamp(92px, 8.2vw, 132px); font-weight: 800; line-height: 0.95; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
+.start-tour-side-count small { font-size: 16px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; }
+.start-tour-side-count span { display: block; padding-top: 20px; font-size: 24px; font-weight: 700; }
+.start-tour-sample { margin-top: 26px; padding: 22px 26px 26px; border-radius: 26px; background: color-mix(in srgb, var(--bg-surface) 92%, transparent); }
+.start-tour-sample h2 { font-size: 18px; font-weight: 800; }
+.start-tour-sample h2 span { margin-left: 10px; color: var(--text-muted); font-size: 13px; font-weight: 600; }
+.start-tour-sample > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 20px; margin-top: 16px; }
+.start-tour-sample h3 { padding-bottom: 9px; border-bottom: 2px solid var(--primary); font-size: 14.5px; font-weight: 800; }
+.start-tour-sample p { display: flex; align-items: center; gap: 9px; margin-top: 11px; color: var(--text-secondary); font-size: 14px; }
+.start-tour-sample p::before { content: ''; flex: none; width: 13px; height: 13px; border: 2px solid var(--text-muted); border-radius: 50%; opacity: 0.6; }
+
+/* 5 · The road, left to right. */
+.start-tour-screen.is-desk:is(.is-road, .is-done) h1 { font-size: clamp(40px, 3.3vw, 54px); letter-spacing: -0.035em; }
+.start-tour-screen.is-desk:is(.is-road, .is-done) .start-tour-lead { font-size: 17px; }
+.start-tour-screen.is-desk .start-tour-timeline { display: grid; grid-template-columns: repeat(5, 1fr); gap: clamp(10px, 1.1vw, 18px); width: min(1340px, 100%); margin: clamp(16px, 4vh, 40px) 0 clamp(8px, 3vh, 28px); text-align: left; text-shadow: none; }
+.start-tour-screen.is-desk .start-tour-timeline::before { top: 27px; right: 10%; bottom: auto; left: 10%; width: auto; height: 3px; background: linear-gradient(90deg, var(--primary), color-mix(in srgb, var(--primary) 45%, transparent)); }
+.start-tour-screen.is-desk .start-tour-timeline li { flex-direction: column; align-items: center; gap: 18px; padding: 0; }
+.start-tour-screen.is-desk .start-tour-timeline li > i { width: 56px; height: 56px; border-width: 3px; background: var(--bg-elevated); }
+.start-tour-screen.is-desk .start-tour-timeline li > i svg { width: 24px; height: 24px; }
+.start-tour-screen.is-desk .start-tour-timeline li > div { box-sizing: border-box; width: 100%; padding: 18px; border-radius: 22px; background: color-mix(in srgb, var(--bg-surface) 92%, transparent); color: var(--text-primary); }
+.start-tour-screen.is-desk .start-tour-stop-title { flex-direction: column-reverse; justify-content: flex-end; gap: 3px; padding: 0; font-size: 17px; }
+.start-tour-screen.is-desk .start-tour-stop-title span { font-size: 13px; font-weight: 800; }
+.start-tour-screen.is-desk .start-tour-stop-text { margin-top: 8px; font-size: 14px; line-height: 1.48; }
+
+/* 6 · What was done beside where things are. */
+.start-tour-screen.is-desk .start-tour-seal { display: none; }
+.start-tour-screen.is-desk.is-done > .start-tour-body { display: grid; grid-template-columns: repeat(2, minmax(0, 480px)); align-content: start; justify-content: center; justify-items: center; gap: 0 20px; }
+.start-tour-screen.is-desk.is-done > .start-tour-body > :not(.start-tour-list) { grid-column: 1 / -1; }
+.start-tour-screen.is-desk .start-tour-list { align-self: start; width: 100%; box-sizing: border-box; margin: clamp(14px, 3vh, 30px) 0 14px; padding: 8px 22px; border: 0; border-radius: 26px; background: color-mix(in srgb, var(--bg-surface) 93%, transparent); color: var(--text-primary); text-shadow: none; }
+.start-tour-screen.is-desk .start-tour-list li { gap: 15px; padding: 14px 0; }
+.start-tour-screen.is-desk .start-tour-list li > i { width: 36px; height: 36px; }
+.start-tour-screen.is-desk .start-tour-list b { font-size: 16px; }
+.start-tour-screen.is-desk .start-tour-list small { margin-top: 2px; font-size: 13.5px; }
+
+/* The tips sit in the corner, clear of what they point at (there is no bottom bar here). */
+html.yd-desk .start-tour-tip { right: 28px; bottom: 28px; left: auto; transform: none; }
+@media (prefers-reduced-motion: no-preference) {
+  html.yd-desk .start-tour-tip { animation-name: start-tour-in; }
+}

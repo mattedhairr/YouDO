@@ -18,6 +18,8 @@ import { nightStars } from '../lib/nightStars';
 import FocusSky from './FocusSky';
 import PlanetOfTheDay from './PlanetOfTheDay';
 import { hasBodyOfTheDay } from '../lib/planet';
+import { takeFullScreen } from '../lib/fullScreen';
+import { DESKTOP_QUERY } from '../hooks/useDesktop';
 import '@fontsource/quicksand/600.css';
 import './ambient.css';
 
@@ -117,6 +119,12 @@ export function AmbientScreen({
   const [resting, setResting] = useState(false);
   const hideTimer = useRef(0);
   const restTimer = useRef(0);
+  const [onComputer] = useState(() => !Capacitor.isNativePlatform() && Boolean(window.matchMedia?.(DESKTOP_QUERY).matches));
+  const minimize = useRef(onMinimize);
+  minimize.current = onMinimize;
+
+  // On a computer the clock takes the whole screen; Esc gives it back and returns to the app.
+  useEffect(() => (onComputer ? takeFullScreen(document, () => minimize.current()) : undefined), [onComputer]);
 
   useEffect(() => {
     try {
@@ -214,6 +222,8 @@ export function AmbientScreen({
           setSoundsOpen(false);
           showControls();
         }}
+        // A real move of the mouse, not the page moving under it.
+        onMouseMove={onComputer ? (event) => { if (!soundsOpen && (event.movementX || event.movementY)) showControls(); } : undefined}
         role="presentation"
       >
         <div

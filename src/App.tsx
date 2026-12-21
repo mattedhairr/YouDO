@@ -2372,6 +2372,7 @@ function AppInner() {
 
       {tourOpen && <Suspense fallback={null}><StartTour
         name={firstName}
+        desk={desk}
         tasks={tasks}
         sessionTaskId={activeSession?.taskId}
         onAddGoal={addGoalRoot}
