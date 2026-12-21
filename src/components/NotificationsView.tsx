@@ -4,6 +4,7 @@ import { useAuth } from '../contexts/AuthContext';
 import {
   acceptFriendRequest,
   rejectFriendRequest,
+  withdrawFriendRequest,
   fetchPendingRequests,
   fetchOutgoingFriendRequests,
   type FriendRequest,
@@ -306,16 +307,29 @@ export default function NotificationsView({ onClose, onOpenProfile, onChanged }:
           {friendOut.length > 0 && (
             <HubSection title="Friend requests">
               <div className="hub-group">
-                {friendOut.map((req) => (
-                  <button key={req.id} type="button" className="hub-row" onClick={() => onOpenProfile(req.receiver.id)}>
+                {friendOut.map((req) => {
+                  const key = `friend-out:${req.id}`;
+                  return (
+                  <div key={req.id} className="hub-row">
+                    <button type="button" className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => onOpenProfile(req.receiver.id)}>
                     <HubAvatar url={req.receiver.avatar_url} name={req.receiver.display_name} backer={req.receiver.is_backer === true} />
                     <span className="hub-row-main">
                       <span className="hub-row-title"><span className="hub-truncate">{req.receiver.display_name}</span></span>
                       <span className="hub-row-subtitle block">Sent {formatHubTime(req.created_at)}</span>
                     </span>
-                    <span className="hub-chip">Pending</span>
-                  </button>
-                ))}
+                    </button>
+                    <button
+                      type="button"
+                      className="hub-pill-button is-quiet"
+                      disabled={busyKey === key}
+                      aria-label={`Withdraw your request to ${req.receiver.display_name}`}
+                      onClick={() => void answer(key, () => (user ? withdrawFriendRequest(user.id, req.receiver.id) : Promise.resolve(false)))}
+                    >
+                      {busyKey === key ? <Loader2 size={14} className="animate-spin" /> : 'Withdraw'}
+                    </button>
+                  </div>
+                  );
+                })}
               </div>
             </HubSection>
           )}

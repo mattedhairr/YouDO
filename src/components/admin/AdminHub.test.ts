@@ -6,11 +6,12 @@ vi.mock('../../lib/supabase', () => ({ supabase: {}, supabaseUrl: 'https://examp
 vi.mock('../../hooks/useUiPrefs', () => ({ useUiPrefs: () => [{ liquidGlass: false, legacyStyle: false }] }));
 
 import AdminQueue from './AdminQueue';
+import AdminInboxDesk from './AdminInboxDesk';
 import AdminCommunity from './AdminCommunity';
 import AdminOwner from './AdminOwner';
 import AdminHome from './AdminHome';
 import AdminEmail from './AdminEmail';
-import { queueCounts } from './adminHubShared';
+import { inboxItems, queueCounts } from './adminHubShared';
 import type { AdminHubData } from './useAdminHubData';
 import type { AdminRole } from '../../lib/adminHub';
 import type { AdminStory } from '../../lib/successStories';
@@ -97,6 +98,28 @@ describe('the Admin Hub', () => {
     expect(html).toContain('>Restore</button>');
     expect(html).not.toContain('Backers');
     expect(html).not.toContain('Backer claims');
+  });
+
+  it('lists the computer Inbox kind by kind, one item for an exam several people asked for', () => {
+    const ask = (id: string, requesterId: string, details: string, status: 'open' | 'waiting' = 'open') => ({
+      id, requesterId, examName: 'RRB NTPC', normalizedExam: 'rrbntpc', details, status, adminResponse: '', createdAt: `2026-11-2${id}T10:00:00Z`,
+    });
+    const data = { ...hub('owner'), hashtagRequests: [ask('1', 'u7', 'Please'), ask('2', 'u5', '')] };
+    const items = inboxItems(data);
+    expect(items.map((item) => item.kind)).toEqual(['report', 'hashtag', 'appeal', 'backers']);
+    expect(items[0]).toMatchObject({ ids: ['r1', 'r2'], title: 'quickmarks', text: 'Spam · “Free PYQ pdfs here”' });
+    expect(items[1]).toMatchObject({ ids: ['1', '2'], title: 'RRB NTPC', text: '2 people asked', at: '2026-11-22T10:00:00Z' });
+    expect(inboxItems({ ...hub('admin'), hashtagRequests: [ask('1', 'u7', '[Reply] Group D')] })[1].text).toBe('Ravi K. replied: Group D');
+    expect(inboxItems(hub('admin')).some((item) => item.kind === 'backers')).toBe(false);
+  });
+
+  it('opens a hashtag request beside the Inbox list on a computer', () => {
+    const data = { ...hub('admin'), reports: [], hashtagRequests: [{ id: '1', requesterId: 'u7', examName: 'XII Boards', normalizedExam: 'xii', details: '[Reply] CBSE', status: 'open' as const, adminResponse: 'Which board?', createdAt: '2026-11-24T10:00:00Z' }] };
+    const html = renderToStaticMarkup(createElement(AdminInboxDesk, { data, onRefresh: refresh, onOpenBackers: noop, onOpenPerson: noop }));
+    expect(html).toContain('1 person asked for this room');
+    // Our question first, then their reply.
+    expect(html.indexOf('Which board?')).toBeLessThan(html.indexOf('>CBSE<'));
+    expect(html).toContain('>Approve</button>');
   });
 
   it('gives the owner the backer claims in the queue', () => {

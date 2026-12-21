@@ -520,6 +520,35 @@ export async function acceptFriendRequest(requestId: string): Promise<boolean> {
   return !error;
 }
 
+/** Takes back a request you sent. If they accepted first, the friendship stays and the reason says so. */
+export async function withdrawFriendRequest(userId: string, receiverId: string): Promise<{ ok: boolean; error?: string; accepted?: boolean }> {
+  const failed = { ok: false, error: 'Could not withdraw the request. Try again.' };
+  const { data, error } = await supabase
+    .from('friendships')
+    .delete()
+    .eq('requester_id', userId)
+    .eq('receiver_id', receiverId)
+    .eq('status', 'pending')
+    .select('id');
+  if (error) return failed;
+  if (!data?.length) {
+    const { data: row, error: readError } = await supabase
+      .from('friendships')
+      .select('status')
+      .eq('requester_id', userId)
+      .eq('receiver_id', receiverId)
+      .maybeSingle();
+    if (readError) return failed;
+    if (row?.status === 'accepted') {
+      dispatchPrivateHubSync('friends');
+      return { ok: false, accepted: true, error: 'They already accepted, so you are friends now.' };
+    }
+    if (row) return failed;
+  }
+  dispatchPrivateHubSync('pending');
+  return { ok: true };
+}
+
 export async function rejectFriendRequest(requestId: string): Promise<boolean> {
   const { error } = await supabase
     .from('friendships')
@@ -565,30 +594,17 @@ export async function removeFriend(userId1: string, userId2: string) {
   }
 }
 
+export type Friendship = { state: 'none' | 'sent' | 'friends' } | { state: 'received'; requestId: string };
 
-export async function addFriend(requesterId: string, receiverId: string) {
-  try {
-    const { error } = await supabase
-      .from('friendships')
-      .insert({
-        requester_id: requesterId,
-        receiver_id: receiverId,
-        status: 'accepted'
-      });
-    if (!error) dispatchPrivateHubSync('friends');
-    return { ok: !error, error: error?.message };
-  } catch (err: unknown) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Failed' };
-  }
-}
-
-export async function checkFriendshipStatus(user1Id: string, user2Id: string): Promise<'none' | 'pending' | 'friends'> {
+/** How two people stand, seen from the first: a request they sent, or one waiting for their answer. */
+export async function checkFriendshipStatus(user1Id: string, user2Id: string): Promise<Friendship> {
   const { data, error } = await supabase
     .from('friendships')
-    .select('status')
+    .select('id, status, requester_id')
     .or(`and(requester_id.eq.${user1Id},receiver_id.eq.${user2Id}),and(requester_id.eq.${user2Id},receiver_id.eq.${user1Id})`)
     .maybeSingle();
     
-  if (error || !data) return 'none';
-  return data.status === 'accepted' ? 'friends' : 'pending';
+  if (error || !data) return { state: 'none' };
+  if (data.status === 'accepted') return { state: 'friends' };
+  return data.requester_id === user1Id ? { state: 'sent' } : { state: 'received', requestId: data.id };
 }

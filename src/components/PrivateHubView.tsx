@@ -9,7 +9,9 @@ import {
   resolvePrivateHubUsername,
   type Profile,
 } from '../lib/profiles';
+import { createPortal } from 'react-dom';
 import { Bell, ChevronRight, Loader2, MessageCircle, Plus, UserPlus, Users, WifiOff } from 'lucide-react';
+import { OverlayDock } from './overlayDock';
 import UserProfileSheet from './UserProfileSheet';
 import AddFriendSheet from './AddFriendSheet';
 import PrivateFriendsSheet from './PrivateFriendsSheet';
@@ -40,6 +42,7 @@ export default function PrivateHubView({
   refreshSquadChat,
   dmsTabAttention = false,
   roomsTabAttention = false,
+  desk = false,
 }: {
   personalPace?: number;
   onSwitchToPublic?: () => void;
@@ -49,11 +52,20 @@ export default function PrivateHubView({
   refreshSquadChat?: () => void;
   dmsTabAttention?: boolean;
   roomsTabAttention?: boolean;
+  /** The computer layout: the list on the left, the open chat or room beside it. */
+  desk?: boolean;
 }) {
   const { user } = useAuth();
   const [privateSubTab, setPrivateSubTab] = useState<'dms' | 'rooms'>('dms');
   const [profileUserId, setProfileUserId] = useState<string | null>(null);
-  const [openRoomId, setOpenRoomId] = useState<string | null>(null);
+  const [openRoomId, setOpenRoomIdState] = useState<string | null>(null);
+  // Opening a room also shows the Rooms list, so on a computer the room and its row sit together.
+  const setOpenRoomId = useCallback((id: string | null) => {
+    setOpenRoomIdState(id);
+    if (id) setPrivateSubTab('rooms');
+  }, []);
+  /** The right-hand pane on a computer, where chats, rooms and Discover open. */
+  const [pane, setPane] = useState<HTMLElement | null>(null);
   const [showDmInbox, setShowDmInbox] = useState<{ id: string; name: string; avatar: string; backer?: boolean } | null>(null);
   const [addFriendOpen, setAddFriendOpen] = useState(false);
   const [friendsListOpen, setFriendsListOpen] = useState(false);
@@ -216,13 +228,29 @@ export default function PrivateHubView({
     openPending();
     window.addEventListener(OPEN_ROOM_EVENT, openPending);
     return () => window.removeEventListener(OPEN_ROOM_EVENT, openPending);
-  }, [loadingProfile, needsUsernameClaim]);
+  }, [loadingProfile, needsUsernameClaim, setOpenRoomId]);
+
+  // On a computer the newest chat is open beside the list, so the pane is never empty.
+  const firstChat = activeDmConversations[0];
+  useEffect(() => {
+    if (!desk || privateSubTab !== 'dms' || showDmInbox || notificationsOpen || !firstChat) return;
+    setShowDmInbox({ id: firstChat.id, name: profileDisplayLabel(firstChat), avatar: firstChat.avatar_url ?? '', backer: firstChat.is_backer === true });
+  }, [desk, privateSubTab, showDmInbox, notificationsOpen, firstChat]);
+
+  const dmOpen = !!showDmInbox && (!desk || (privateSubTab === 'dms' && !notificationsOpen && !!pane));
+  const roomOpen = !!openRoomId && (!desk || (privateSubTab === 'rooms' && !notificationsOpen && !!pane));
+  const showDiscoverPane = desk && privateSubTab === 'rooms' && !openRoomId && !notificationsOpen;
+  const railMode = desk && privateSubTab === 'rooms' && !!openRoomId && !notificationsOpen;
 
   if (!user) return null;
 
+  const listClass = desk ? `hub pb-4 hub-desk-list${railMode ? ' is-rail' : ''}${privateSubTab === 'dms' ? ' is-chats' : ''}` : 'hub pb-4';
+  const paneEmpty = desk && !notificationsOpen && !dmOpen && !roomOpen && !showDiscoverPane;
+
   return (
-    <>
-      <div className="hub pb-4">
+    <OverlayDock.Provider value={desk ? pane : null}>
+      <div className={desk ? `hub-desk-split${railMode ? ' is-rail' : ''}` : 'contents'}>
+      <div className={listClass}>
         {loadingProfile ? (
           <div className="flex items-center justify-center gap-2 py-20 text-[14px] text-content-muted" role="status">
             <Loader2 className="animate-spin text-primary" size={18} /> Loading Private Hub…
@@ -239,7 +267,7 @@ export default function PrivateHubView({
             }}
             onSwitchToPublic={onSwitchToPublic}
           />
-        ) : notificationsOpen ? (
+        ) : notificationsOpen && !desk ? (
           <NotificationsView
             onClose={() => setNotificationsOpen(false)}
             onOpenProfile={(id) => {
@@ -257,6 +285,14 @@ export default function PrivateHubView({
               </div>
             )}
 
+            {railMode ? (
+              <div className="hub-desk-railtop">
+                <button type="button" className="hub-icon-button" onClick={() => setPrivateSubTab('dms')} aria-label="Chats" title="Chats">
+                  <MessageCircle size={19} strokeWidth={2.1} />
+                  {(dmsTabAttention || localDmUnread) && <span className="hub-segmented-dot" aria-label="new messages" />}
+                </button>
+              </div>
+            ) : (
             <div className="hub-toolbar">
               <div className="hub-segmented" role="tablist" aria-label="Private Hub">
                 <button type="button" role="tab" aria-selected={privateSubTab === 'dms'} onClick={() => setPrivateSubTab('dms')}>
@@ -289,6 +325,7 @@ export default function PrivateHubView({
                 {privateSubTab === 'dms' ? <UserPlus size={17} strokeWidth={2.4} /> : <Plus size={19} strokeWidth={2.6} />}
               </button>
             </div>
+            )}
 
             {privateSubTab === 'dms' ? (
               friends.length === 0 ? (
@@ -328,7 +365,8 @@ export default function PrivateHubView({
                             <button
                               key={friend.id}
                               type="button"
-                              className="hub-row"
+                              className={`hub-row${desk && showDmInbox?.id === friend.id ? ' is-active' : ''}`}
+                              aria-current={desk && showDmInbox?.id === friend.id ? 'true' : undefined}
                               onClick={() => setShowDmInbox({ id: friend.id, name: title, avatar: friend.avatar_url ?? '', backer: friend.is_backer === true })}
                               aria-label={unread > 0 ? `${title}, ${unread} unread` : title}
                             >
@@ -372,10 +410,42 @@ export default function PrivateHubView({
                 onOpenRoom={(id) => setOpenRoomId(id)}
                 onCreateRoom={() => setCreateRoomOpen(true)}
                 onNotificationsChanged={() => refreshPendingCount?.()}
+                onShowDiscover={desk ? () => setOpenRoomId(null) : undefined}
+                discoverPane={showDiscoverPane ? pane : null}
+                activeRoomId={desk ? openRoomId : null}
               />
+            )}
+            {railMode && (
+              <button type="button" className="hub-desk-railnew" onClick={() => setCreateRoomOpen(true)} aria-label="New room" title="New room">
+                <Plus size={20} strokeWidth={2.4} />
+              </button>
             )}
           </>
         )}
+      </div>
+      {desk && (
+        <div className="hub-desk-pane" ref={setPane}>
+          {paneEmpty && !loadingProfile && !needsUsernameClaim && (
+            <div className="hub-desk-pane-empty">
+              <MessageCircle size={26} strokeWidth={1.8} aria-hidden />
+              <span>{privateSubTab === 'dms' ? 'Your chats open here.' : 'Your rooms open here.'}</span>
+            </div>
+          )}
+          {notificationsOpen && pane && createPortal(
+            <div className="hub hub-desk-requests">
+              <NotificationsView
+                onClose={() => setNotificationsOpen(false)}
+                onOpenProfile={(id) => {
+                  setNotificationsOpen(false);
+                  setProfileUserId(id);
+                }}
+                onChanged={() => refreshPendingCount?.()}
+              />
+            </div>,
+            pane,
+          )}
+        </div>
+      )}
       </div>
 
       <UserProfileSheet
@@ -431,7 +501,7 @@ export default function PrivateHubView({
         personalPace={personalPace}
       />
       <SquadRoomSheet
-        open={!!openRoomId}
+        open={roomOpen}
         squadId={openRoomId}
         personalPace={personalPace}
         onClose={() => {
@@ -440,7 +510,7 @@ export default function PrivateHubView({
         }}
       />
       <DmInboxSheet
-        open={!!showDmInbox}
+        open={dmOpen}
         friendId={showDmInbox?.id || null}
         friendName={showDmInbox?.name}
         friendAvatar={showDmInbox?.avatar}
@@ -450,6 +520,6 @@ export default function PrivateHubView({
           void refreshDmPreviews();
         }}
       />
-    </>
+    </OverlayDock.Provider>
   );
 }

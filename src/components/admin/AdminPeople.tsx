@@ -44,7 +44,13 @@ export function Avatar({ person, fact, big = false }: { person: AdminPerson; fac
   return <HubAvatar url={fact?.avatarUrl} name={personLabel(person)} size={big ? 'lg' : 'md'} backer={fact?.backer ?? person.backer === true} />;
 }
 
-export function PeopleList({ role, onOpen, onEmail }: { role: AdminRole; onOpen: (id: string) => void; onEmail: () => void }) {
+export function PeopleList({ role, onOpen, onEmail, selectedId, openFirst = false }: {
+  role: AdminRole; onOpen: (id: string) => void; onEmail: () => void;
+  /** On a computer: the person whose card shows beside the list. */
+  selectedId?: string | null;
+  /** On a computer: show the first person's card when none is chosen. */
+  openFirst?: boolean;
+}) {
   const owner = can(role, 'emails');
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<PeopleFilter>('all');
@@ -70,6 +76,10 @@ export function PeopleList({ role, onOpen, onEmail }: { role: AdminRole; onOpen:
     const timer = window.setTimeout(() => void load(0), search ? 300 : 0);
     return () => window.clearTimeout(timer);
   }, [load, search]);
+  const firstId = page?.people[0]?.id;
+  useEffect(() => {
+    if (openFirst && !selectedId && firstId) onOpen(firstId);
+  }, [openFirst, selectedId, firstId, onOpen]);
 
   const choices: [PeopleFilter, string, number | undefined][] = [
     ['all', 'Everyone', page?.counts.all], ['staff', 'Staff', page?.counts.staff], ['muted', 'Muted', page?.counts.muted],
@@ -104,7 +114,7 @@ export function PeopleList({ role, onOpen, onEmail }: { role: AdminRole; onOpen:
       {page && page.people.length > 0 && (
         <div className="yd-card">
           {page.people.map((person) => (
-            <button key={person.id} type="button" className="yd-row !min-h-[58px]" onClick={() => onOpen(person.id)}>
+            <button key={person.id} type="button" className={`yd-row !min-h-[58px]${selectedId === person.id ? ' is-active' : ''}`} aria-current={selectedId === person.id ? 'true' : undefined} onClick={() => onOpen(person.id)}>
               <Avatar person={person} fact={facts.get(person.id)} />
               <span className="yd-row-main">
                 <span className="yd-row-title truncate">{personLabel(person)}<Tags person={person} /></span>

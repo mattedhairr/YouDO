@@ -116,3 +116,6 @@
   .cal-details, .cal-open { animation: none; }
   .cal-arrow svg, .cal-modes button, .cal-ring path { transition: none; }
 }
+/* The computer layout's two columns (desktop.css); on a phone these wrappers and extras are not there. */
+.cal-col { display: contents; }
+.cal-desk-only { display: none; }

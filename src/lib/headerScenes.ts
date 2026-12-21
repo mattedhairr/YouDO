@@ -95,9 +95,17 @@ export interface SceneLand {
   h: number;
   /** The land's top edge across the header, for the sun's rising and setting. */
   ridge: Pt[];
+  /** Where the sky meets the land: a wide header shows it down in the valleys. */
+  horizonY: number;
   /** The sun's valley (fraction of the width), its lowest line and how far it climbs. */
   sun: { valley: number; base: number; span: number };
 }
+
+/** From this width the header is a computer's (phones and the phone column stay under it). */
+export const WIDE_HEADER = 820;
+/** The pictures are clean up to here; past it a small patch near the right edge repeats what is beside it. */
+export const ART_CLEAN = 0.92;
+const WIDE_FRAMING: Framing = { zoom: 1 / ART_CLEAN, focus: 0, drop: 0 };
 
 /**
  * Where a scene's picture sits in a header `width` × `height` (Today's is
@@ -106,12 +114,15 @@ export interface SceneLand {
  */
 export function sceneLand(id: SceneId, width: number, height: number, today: boolean, zoom = 1): SceneLand {
   const art = SCENES[id].art;
-  const frame = today ? art.today : art.tab;
+  const wide = width >= WIDE_HEADER;
+  // A wide header shows nearly the whole picture at close to its own size, so it stays sharp.
+  const frame = wide ? WIDE_FRAMING : today ? art.today : art.tab;
   // `zoom` > 1 brings the land closer in a box taller than the header (the welcome screen).
   const w = width * frame.zoom * Math.max(1, zoom);
   const h = (w * art.height) / art.width;
   const x = -(w - width) * frame.focus;
-  const y = height - h + frame.drop;
+  // Wide, a tall picture sinks until its sky has the top of the card.
+  const y = wide ? Math.max(height * (today ? 0.3 : 0.34), height - h) : height - h + frame.drop;
   const ridge: Pt[] = [];
   for (let k = 0; k <= 48; k++) {
     const sx = (k / 48) * width;
@@ -123,5 +134,6 @@ export function sceneLand(id: SceneId, width: number, height: number, today: boo
   const valley = 0.54;
   const under = ridge[Math.round(valley * 48)][1];
   const base = Math.min(height - 8, under + 14);
-  return { x, y, w, h, ridge, sun: { valley, base, span: Math.max(30, Math.min(92, base - 58)) } };
+  const horizonY = wide ? Math.min(height - 8, Math.max(...ridge.map((p) => p[1]))) : y + h * 0.3;
+  return { x, y, w, h, ridge, horizonY, sun: { valley, base, span: Math.max(30, Math.min(92, base - 58)) } };
 }

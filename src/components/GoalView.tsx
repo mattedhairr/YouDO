@@ -49,6 +49,8 @@ import './goalCard.css';
 
 const FinishedGoals = lazy(() => import('./FinishedGoals'));
 const ExamJourney = lazy(() => import('./ExamJourney'));
+const DesktopGoalColumn = lazy(() => import('../desktop/DesktopGoalColumn'));
+const DesktopGoalCards = lazy(() => import('../desktop/DesktopGoalCards'));
 
 const STEP_CHIPS_SHOWN = 8;
 
@@ -137,6 +139,8 @@ interface Props {
   onNavigateToPath?: (pathIds: string[]) => void;
   onOpenStudio: () => void;
   onOpenDescription?: (title: string, description: string, steps?: { label: string; done: boolean }[]) => void;
+  /** On a computer: the parts in a column beside the open one, goals as large cards. */
+  desk?: boolean;
 }
 
 function nodeMeta(node: GoalNode): { icon: typeof Target; tint: string; label: string } {
@@ -146,7 +150,7 @@ function nodeMeta(node: GoalNode): { icon: typeof Target; tint: string; label: s
   return { icon: CircleDot, tint: 'var(--text-muted)', label: role };
 }
 
-export default function GoalView({ pathIds, setPathIds, highlightNodeId, onAddChild, onEditNode, onPushNode, onUnplan, onCopy, onSelectionChange, clearSelectionRef, onNavigateToPath, onOpenStudio, onOpenDescription }: Props) {
+export default function GoalView({ pathIds, setPathIds, highlightNodeId, onAddChild, onEditNode, onPushNode, onUnplan, onCopy, onSelectionChange, clearSelectionRef, onNavigateToPath, onOpenStudio, onOpenDescription, desk = false }: Props) {
   const { goals, tasks, toggleGoalStep, togglePin, reorderGoalNodes, toggleNodeCompletion } = useStore();
   // Long step lists stay tidy: the first few chips, then "+N more".
   const [expandedSteps, setExpandedSteps] = useState<Set<string>>(() => new Set());
@@ -508,7 +512,7 @@ export default function GoalView({ pathIds, setPathIds, highlightNodeId, onAddCh
   };
 
   return (
-    <div className="fade-in pb-20">
+    <div className={`fade-in pb-20${desk ? ` gv-desk${current ? ' is-inside' : ' is-top'}` : ''}`}>
       <div className="sticky top-0 z-30 no-swipe mb-3.5 pt-1.5 pb-2 bg-base space-y-2 shadow-[0_10px_18px_-18px_rgba(0,0,0,0.9)]">
         <nav
           aria-label="Goal location"
@@ -571,7 +575,7 @@ export default function GoalView({ pathIds, setPathIds, highlightNodeId, onAddCh
           </button>
         </nav>
 
-        {siblings.length > 1 && current && (
+        {siblings.length > 1 && current && !desk && (
           <div className="rounded-[14px] border border-subtle bg-surface shadow-card px-2 py-2">
             <div ref={siblingStripRef} className="flex items-center gap-2 overflow-x-auto no-scrollbar" aria-label="Sibling branches">
               <span className="shrink-0 pl-1 text-[9px] font-bold uppercase tracking-[0.14em] text-content-muted">Branches</span>
@@ -654,7 +658,7 @@ export default function GoalView({ pathIds, setPathIds, highlightNodeId, onAddCh
       {/* Pinned/Favorites section */}
       {pinned.length > 0 && pathIds.length === 0 && (
         <>
-          <section className="mb-4">
+          <section className="mb-4 gv-pinned">
             <div className="flex items-center justify-between mb-2 px-0.5">
               <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-primary">
                 <Star size={12} className="fill-primary text-primary" />
@@ -707,19 +711,40 @@ export default function GoalView({ pathIds, setPathIds, highlightNodeId, onAddCh
           </section>
 
           {/* Partition Divider */}
-          <div className="flex items-center gap-3 my-4">
+          {!desk && <div className="flex items-center gap-3 my-4">
             <div className="h-px flex-1 bg-border/60" />
             <span className="text-[10px] font-semibold uppercase tracking-widest text-content-muted">
               All Goals
             </span>
             <div className="h-px flex-1 bg-border/60" />
-          </div>
+          </div>}
         </>
       )}
 
+      <div className="gv-body">
+      {desk && current && (
+        <Suspense fallback={null}>
+          <DesktopGoalColumn siblings={siblings} currentId={current.id} parent={path.length > 1 ? path[path.length - 2] : null} onPick={jumpToSibling} />
+        </Suspense>
+      )}
+      <div className="gv-main">
       {/* Current node header card */}
       {current && (
-        <div className="bg-surface border border-subtle rounded-[16px] shadow-card p-4 mb-3.5 fade-in">
+        <div className="gv-head bg-surface border border-subtle rounded-[16px] shadow-card p-4 mb-3.5 fade-in">
+          {desk && (() => {
+            const pct = rollupPct(current);
+            const r = 32;
+            const c = 2 * Math.PI * r;
+            return (
+              <span className="gv-head-ring" aria-hidden>
+                <svg viewBox="0 0 76 76" width="76" height="76">
+                  <circle cx="38" cy="38" r={r} fill="none" stroke="var(--bg-fill)" strokeWidth="7" />
+                  <circle cx="38" cy="38" r={r} fill="none" stroke="var(--primary)" strokeWidth="7" strokeLinecap="round" strokeDasharray={`${(c * pct) / 100} ${c}`} transform="rotate(-90 38 38)" />
+                </svg>
+                <b>{pct}%</b>
+              </span>
+            );
+          })()}
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0 flex-1">
               {(() => {
@@ -740,7 +765,7 @@ export default function GoalView({ pathIds, setPathIds, highlightNodeId, onAddCh
                 const isParentDone = parentPct >= 100;
                 return (
                   <span
-                    className={`mr-1 text-base font-bold tabular-nums px-0.5 ${
+                    className={`gv-head-pct mr-1 text-base font-bold tabular-nums px-0.5 ${
                       isParentDone ? 'text-secondary' : parentPct > 0 ? 'text-primary' : 'text-content-muted'
                     }`}
                   >
@@ -795,7 +820,7 @@ export default function GoalView({ pathIds, setPathIds, highlightNodeId, onAddCh
             })()}
           </div>
 
-          <div className="mt-2.5 h-1.5 rounded-full bg-border-subtle overflow-hidden">
+          <div className="gv-head-bar mt-2.5 h-1.5 rounded-full bg-border-subtle overflow-hidden">
             {(() => {
               const parentPct = rollupPct(current);
               const isParentDone = parentPct >= 100;
@@ -856,7 +881,12 @@ export default function GoalView({ pathIds, setPathIds, highlightNodeId, onAddCh
       )}
 
       {/* Children list */}
-      {children.length > 0 && <div className="bg-surface rounded-[12px] border border-subtle overflow-hidden">
+      {desk && !current && children.length > 0 && (
+        <Suspense fallback={null}>
+          <DesktopGoalCards goals={children} onOpen={drillInto} />
+        </Suspense>
+      )}
+      {children.length > 0 && !(desk && !current) && <div className="gv-list bg-surface rounded-[12px] border border-subtle overflow-hidden">
         {children.map((child, index) => {
           // Empty untouched items can still be opened and expanded. Once work exists,
           // the endpoint stays an executable item so scheduling/history remain clear.
@@ -1208,6 +1238,7 @@ export default function GoalView({ pathIds, setPathIds, highlightNodeId, onAddCh
 
       <button
         data-guide="create-goal"
+        data-gv-create
         onClick={() => onAddChild(current?.id ?? null)}
         className={legacyStyle
           ? 'mt-4 w-full px-4 py-3 rounded-2xl text-sm font-medium text-content-secondary bg-surface border border-dashed border-subtle hover:border-content-muted hover:text-content-primary transition-colors flex items-center justify-center gap-1.5'
@@ -1229,6 +1260,8 @@ export default function GoalView({ pathIds, setPathIds, highlightNodeId, onAddCh
           <FinishedGoals onClose={() => setFinishedOpen(false)} onOpenGoal={(id) => { setFinishedOpen(false); setPathIds([id]); }} />
         </Suspense>
       )}
+      </div>
+      </div>
 
     </div>
   );

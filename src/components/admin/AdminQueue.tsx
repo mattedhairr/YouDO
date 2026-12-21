@@ -8,13 +8,13 @@ import { hapticSuccess, hapticWarn } from '../../lib/haptics';
 import { can } from '../../lib/adminHub';
 import CommunityHashtagAdmin from '../community/CommunityHashtagAdmin';
 import type { AdminHubData } from './useAdminHubData';
-import { queueCounts, type QueueFilter } from './adminHubShared';
+import { queueCounts, type InboxItem, type QueueFilter } from './adminHubShared';
 import { AllCaughtUp, LargeTitle, Segmented } from './AdminUI';
 
 const when = (iso: string) => new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
 /** Inbox (was Queue): everything that waits for a decision, one card each with two clear choices. */
-export default function AdminQueue({ data, filter, onFilter, onRefresh, onOpenBackers, onOpenPerson, onOpenStories }: {
+export default function AdminQueue({ data, filter, onFilter, onRefresh, onOpenBackers, onOpenPerson, onOpenStories, only, onStatus }: {
   data: AdminHubData;
   filter: QueueFilter;
   onFilter: (next: QueueFilter) => void;
@@ -22,6 +22,9 @@ export default function AdminQueue({ data, filter, onFilter, onRefresh, onOpenBa
   onOpenBackers: () => void;
   onOpenPerson: (id: string) => void;
   onOpenStories: () => void;
+  /** On a computer: just this one, opened beside the Inbox list, which shows the status itself. */
+  only?: InboxItem;
+  onStatus?: (text: string) => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
@@ -39,14 +42,14 @@ export default function AdminQueue({ data, filter, onFilter, onRefresh, onOpenBa
   // Only the kinds that have something waiting get a segment; a picked kind that empties falls back to All.
   const options = [{ id: 'all' as QueueFilter, label: `All ${counts.all}` }, ...parts.filter(([, , count]) => count > 0).map(([id, label, count]) => ({ id, label: `${label} ${count}` }))];
   const current = options.some((option) => option.id === filter) ? filter : 'all';
-  const show = (part: QueueFilter) => current === 'all' || current === part;
+  const show = (part: QueueFilter) => (only ? { report: 'reports', appeal: 'appeals', backers: 'backers', hashtag: 'hashtags', story: 'stories' }[only.kind] === part : current === 'all' || current === part);
   const nameOf = (id?: string) => (id && data.names.get(id)) || 'A member';
 
   const run = async (work: () => Promise<boolean>, done: string, failed: string, warn = false) => {
     setBusy(true); setStatus('');
     const ok = await work().catch(() => false);
     if (ok) { if (warn) hapticWarn(); else hapticSuccess(); }
-    setStatus(ok ? done : failed);
+    (onStatus ?? setStatus)(ok ? done : failed);
     setConfirmBan(null); setMore(null);
     await onRefresh();
     setBusy(false);
@@ -61,12 +64,12 @@ export default function AdminQueue({ data, filter, onFilter, onRefresh, onOpenBa
 
   return (
     <div className="ah-page">
-      <LargeTitle title="Inbox" subtitle={counts.all ? `${counts.all} waiting` : 'Nothing waiting'} />
-      {counts.all > 0 && options.length > 2 && <Segmented label="Show" options={options} value={current} onChange={onFilter} />}
+      {!only && <LargeTitle title="Inbox" subtitle={counts.all ? `${counts.all} waiting` : 'Nothing waiting'} />}
+      {!only && counts.all > 0 && options.length > 2 && <Segmented label="Show" options={options} value={current} onChange={onFilter} />}
 
-      {counts.all === 0 && <AllCaughtUp text="Reports, hashtag requests, appeals, backer claims and success stories land here." />}
+      {!only && counts.all === 0 && <AllCaughtUp text="Reports, hashtag requests, appeals, backer claims and success stories land here." />}
 
-      {show('reports') && data.reports.map((report) => {
+      {show('reports') && data.reports.filter((report) => !only || report.messageId === only.id).map((report) => {
         if (data.reports.findIndex((item) => item.messageId === report.messageId) !== data.reports.indexOf(report)) return null;
         const message = data.reportMessages.find((item) => item.id === report.messageId);
         const room = message?.roomId ? `#${data.hashtags.find((tag) => tag.id === message.roomId)?.label ?? 'archived room'}` : 'General';
@@ -100,7 +103,7 @@ export default function AdminQueue({ data, filter, onFilter, onRefresh, onOpenBa
         );
       })}
 
-      {show('appeals') && data.appeals.map((appeal) => (
+      {show('appeals') && data.appeals.filter((appeal) => !only || appeal.id === only.id).map((appeal) => (
         <article key={appeal.id} className="yd-card ah-item">
           <div className="ah-item-top">
             <span>Appeal · <button type="button" className="font-semibold text-primary" onClick={() => onOpenPerson(appeal.userId)}>{nameOf(appeal.userId)}</button></span>
@@ -129,7 +132,7 @@ export default function AdminQueue({ data, filter, onFilter, onRefresh, onOpenBa
 
       {show('backers') && counts.backers > 0 && (
         <section className="yd-section">
-          {current === 'all' && <h3 className="yd-heading">Backer claims</h3>}
+          {!only && current === 'all' && <h3 className="yd-heading">Backer claims</h3>}
           <div className="yd-card">
             <button type="button" className="yd-row" onClick={onOpenBackers}>
               <span className="yd-tile" aria-hidden><BadgeCheck size={16} /></span>

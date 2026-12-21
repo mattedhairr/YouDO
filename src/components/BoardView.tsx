@@ -1,4 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { OverlayDock } from './overlayDock';
+import { HubAvatar } from './hub/HubParts';
+import { useAvatarFacts } from './admin/useAvatarFacts';
+import type { AvatarFact } from '../lib/avatarFacts';
 import { ArrowDown, ArrowUp, ChevronDown, Heart, LockKeyhole, MessageCircle, ShieldCheck, TrendingUp, Trophy, Users } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useStore } from '../store';
@@ -104,6 +108,7 @@ function BoardRowCard({
   canAppreciate = false,
   onAppreciate,
   onOpenProfile,
+  avatar,
 }: {
   row: PaceRow;
   paceWindow: PaceWindow;
@@ -118,6 +123,8 @@ function BoardRowCard({
   canAppreciate?: boolean;
   onAppreciate?: () => void;
   onOpenProfile?: (userId: string, row: PaceRow, paceWindow: PaceWindow) => void;
+  /** On a computer each person shows their picture; undefined on a phone. */
+  avatar?: AvatarFact | null;
 }) {
   const podium = !locked && rank != null && rank <= 3;
   const progress = barProgress(row, paceWindow, anchorISO);
@@ -156,6 +163,11 @@ function BoardRowCard({
           >
             <span className="mb-1 text-[7px] font-semibold uppercase tracking-[0.14em] opacity-70">Rank</span>
             {String(rank).padStart(2, '0')}
+          </span>
+        )}
+        {avatar !== undefined && (
+          <span className="board-person-avatar" aria-hidden>
+            <HubAvatar url={avatar?.avatarUrl} name={row.displayName} backer={avatar?.backer === true} size="sm" />
           </span>
         )}
         <div
@@ -242,14 +254,19 @@ export default function BoardView({
   onOpenProfile,
   onMessage,
   initialCommunity,
+  desk = false,
 }: {
   onOpenBoardSettings: () => void;
   onOpenProfile?: (userId: string, row?: PaceRow | null, paceWindow?: PaceWindow) => void;
   /** Opens a chat with a friend (from a hashtag room's members). */
   onMessage?: (userId: string) => void;
   initialCommunity?: CommunityContext;
+  /** The computer layout: a podium, the field as a table, Community beside it. */
+  desk?: boolean;
 }) {
   const { user } = useAuth();
+  const deskWide = useWideBoard(desk);
+  const [chatPane, setChatPane] = useState<HTMLElement | null>(null);
   const { publishPublicPace, syncToCloud, pacePrefs } = useStore();
   const [paceWindow, setPaceWindow] = useState<PaceWindow>('today');
   const [rows, setRows] = useState<PaceRow[]>([]);
@@ -435,8 +452,15 @@ export default function BoardView({
   const podiumIds = ready ? visibleOrder.slice(0, 3) : [];
   const remainingIds = ready ? visibleOrder.slice(3) : visibleOrder;
   const waitingCount = ready ? count - activeCount : 0;
+  // On a computer: pictures for the people shown, and Community beside the Board when it fits.
+  const avatarFacts = useAvatarFacts(desk ? visibleOrder.slice(0, 60) : []);
+  const deskAvatar = (id: string): AvatarFact | null | undefined => (desk ? avatarFacts.get(id) ?? null : undefined);
+  const communityShown = community.available && (community.canJoin || community.isAdmin || community.banned);
+  const communityDocked = deskWide && communityShown;
+  const communityVisible = communityOpen || communityDocked;
 
   return (
+    <div className={desk ? `board-desk${communityDocked ? ' is-docked' : ''}` : 'contents'}>
     <div className="board-workspace pb-4 overflow-x-hidden">
       <header className="board-heading px-0.5">
         <div className="board-heading-topline">
@@ -481,7 +505,7 @@ export default function BoardView({
         The Board could not process the synced focus yet. Your private Calendar and cloud backup are unchanged.
       </p>}
 
-      {community.available && (community.canJoin || community.isAdmin || community.banned) && (
+      {communityShown && !communityDocked && (
         <div className="board-community-actions px-0.5">
           <button
             type="button"
@@ -553,6 +577,7 @@ export default function BoardView({
                   <BoardRowCard
                     key={row.userId}
                     row={row}
+                    avatar={deskAvatar(row.userId)}
                     paceWindow={paceWindow}
                     mine={user?.id === row.userId}
                     locked
@@ -583,7 +608,7 @@ export default function BoardView({
                 <span className="mb-0.5 shrink-0 text-[10.5px] font-medium text-content-muted">{activeCount} focused</span>
               </div>
 
-              <ol className="space-y-2" aria-label="Top three focus leaders">
+              <ol className={desk ? 'board-podium' : 'space-y-2'} aria-label="Top three focus leaders">
                 {[0, 1, 2].map((index) => {
                   const id = podiumIds[index];
                   if (!id) return <EmptyRankSlot key={`empty-rank-${index + 1}`} rank={index + 1} />;
@@ -593,6 +618,7 @@ export default function BoardView({
                     <BoardRowCard
                       key={row.userId}
                       row={row}
+                      avatar={deskAvatar(row.userId)}
                       paceWindow={paceWindow}
                       rank={rankById.get(id)}
                       mine={user?.id === row.userId}
@@ -615,7 +641,7 @@ export default function BoardView({
                     <div className="h-px flex-1 bg-border-subtle" />
                     <p className="shrink-0 text-[10px] text-content-muted">Top {Math.min(PACE_BOARD_TOP_LIMIT, activeCount)}</p>
                   </div>
-                  <ol className="space-y-2" start={4} aria-label={`Remaining Top ${Math.min(PACE_BOARD_TOP_LIMIT, activeCount)} focus leaders`}>
+                  <ol className={desk ? 'board-field' : 'space-y-2'} start={4} aria-label={`Remaining Top ${Math.min(PACE_BOARD_TOP_LIMIT, activeCount)} focus leaders`}>
                     {remainingIds.map((id) => {
                       const row = byId.get(id);
                       if (!row) return null;
@@ -623,6 +649,7 @@ export default function BoardView({
                         <BoardRowCard
                           key={row.userId}
                           row={row}
+                          avatar={deskAvatar(row.userId)}
                           paceWindow={paceWindow}
                           rank={rankById.get(id)}
                           mine={user?.id === row.userId}
@@ -670,6 +697,7 @@ export default function BoardView({
                 <ol aria-label="Your Board position">
                   <BoardRowCard
                     row={myRow}
+                    avatar={deskAvatar(myRow.userId)}
                     paceWindow={paceWindow}
                     rank={selection.myRank}
                     mine
@@ -711,6 +739,7 @@ export default function BoardView({
                             <BoardRowCard
                               key={id}
                               row={row}
+                              avatar={deskAvatar(row.userId)}
                               paceWindow={paceWindow}
                               rank={rank}
                               mine={false}
@@ -740,10 +769,13 @@ export default function BoardView({
           )}
         </div>
       )}
-      {communityOpen && (
+      </div>
+      {desk && <aside className={`board-desk-chat${communityDocked ? '' : ' is-slide'}${communityVisible ? ' is-open' : ''}`} ref={setChatPane} aria-label="Community" />}
+      {communityVisible && (!desk || chatPane) && (
+        <OverlayDock.Provider value={desk ? chatPane : null}>
         <CommunitySheet
           open
-          onClose={closeCommunity}
+          onClose={communityDocked ? () => undefined : closeCommunity}
           userId={user?.id}
           rows={rows}
           initialContext={community}
@@ -754,7 +786,23 @@ export default function BoardView({
             onOpenProfile(id, targetRow, paceWindow);
           } : undefined}
         />
+        </OverlayDock.Provider>
       )}
     </div>
   );
+}
+
+/** Wide enough on a computer for Community to stay open beside the Board. */
+const WIDE_BOARD = '(min-width: 1360px), (min-width: 1180px) and (max-width: 1279px)';
+function useWideBoard(desk: boolean): boolean {
+  const [wide, setWide] = useState(() => desk && typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia(WIDE_BOARD).matches);
+  useEffect(() => {
+    if (!desk || !window.matchMedia) { setWide(false); return; }
+    const q = window.matchMedia(WIDE_BOARD);
+    const update = () => setWide(q.matches);
+    update();
+    q.addEventListener('change', update);
+    return () => q.removeEventListener('change', update);
+  }, [desk]);
+  return wide;
 }

@@ -88,6 +88,14 @@
 @keyframes ambient-roll-out {
   to { opacity: 0; transform: translateY(-0.22em) scale(0.97); filter: blur(0.04em); }
 }
+/* On a computer the digits are huge: blurring them every second made the screen stutter, so they only rise and fade. */
+@media (min-width: 960px) and (hover: hover) and (pointer: fine) {
+  .ambient-digit-in { animation-name: ambient-rise-in; }
+  .ambient-digit > .ambient-digit-out { animation-name: ambient-rise-out; }
+  .ambient-screen:not(.controls-on) { cursor: none; }
+}
+@keyframes ambient-rise-in { from { opacity: 0; transform: translateY(0.22em) scale(0.97); } }
+@keyframes ambient-rise-out { to { opacity: 0; transform: translateY(-0.22em) scale(0.97); } }
 @media (prefers-reduced-motion: reduce) {
   .ambient-digit-in { animation: none; }
   .ambient-digit > .ambient-digit-out { display: none; }

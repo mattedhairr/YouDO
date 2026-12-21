@@ -38,7 +38,8 @@ function useProofUrls(paths: string[]): Record<string, string> {
 }
 
 /** Community → Success stories: three rows with what waits. */
-export function StoriesSection({ data, onPage }: { data: AdminHubData; onPage: (page: CommunityPage) => void }) {
+export function StoriesSection({ data, onPage, current }: { data: AdminHubData; onPage: (page: CommunityPage) => void; current?: CommunityPage | null }) {
+  const row = (page: CommunityPage) => `yd-row${current === page ? ' is-active' : ''}`;
   const counts = { check: 0, replied: 0, asked: 0 };
   for (const s of data.stories) { const seg = requestSegment(s); if (seg) counts[seg] += 1; }
   const live = data.stories.filter((s) => s.status === 'published');
@@ -50,18 +51,18 @@ export function StoriesSection({ data, onPage }: { data: AdminHubData; onPage: (
     <section className="yd-section">
       <h3 className="yd-heading">Success stories</h3>
       <div className="yd-card">
-        <button type="button" className="yd-row" onClick={() => onPage('stories')}>
+        <button type="button" className={row('stories')} onClick={() => onPage('stories')}>
           <span className="yd-tile is-amber" aria-hidden><Trophy size={16} strokeWidth={2} /></span>
           <span className="yd-row-main"><span className="yd-row-title">Requests</span><span className="yd-row-text truncate">{requestText}</span></span>
           {waiting > 0 && <span className="ss-pill is-new">{waiting}</span>}
           <ChevronRight size={17} className="ah-chev" aria-hidden />
         </button>
-        <button type="button" className="yd-row" onClick={() => onPage('stories-live')}>
+        <button type="button" className={row('stories-live')} onClick={() => onPage('stories-live')}>
           <span className="yd-tile is-green" aria-hidden><Eye size={16} strokeWidth={2} /></span>
           <span className="yd-row-main"><span className="yd-row-title">Published stories</span><span className="yd-row-text">{live.length ? `${live.length - hidden} live${hidden ? ` · ${hidden} hidden` : ''}` : 'None yet'}</span></span>
           <ChevronRight size={17} className="ah-chev" aria-hidden />
         </button>
-        <button type="button" className="yd-row" onClick={() => onPage('story-tags')}>
+        <button type="button" className={row('story-tags')} onClick={() => onPage('story-tags')}>
           <span className="yd-tile" aria-hidden><Hash size={16} strokeWidth={2} /></span>
           <span className="yd-row-main"><span className="yd-row-title">Tags</span><span className="yd-row-text">{data.storyTags.length ? `${onTop} on top of the page` : 'None yet'}</span></span>
           <ChevronRight size={17} className="ah-chev" aria-hidden />
@@ -153,7 +154,7 @@ function CheckRow({ on, text, onClick, action }: { on: boolean; text: string; on
 }
 
 /** One request, in groups: who, the conversation, the result, the checks, the plan, then the choices. */
-function RequestCard({ story, onOpenPerson, onChanged }: { story: AdminStory; onOpenPerson?: (id: string) => void; onChanged: (status: string) => Promise<void> }) {
+export function RequestCard({ story, onOpenPerson, onChanged }: { story: AdminStory; onOpenPerson?: (id: string) => void; onChanged: (status: string) => Promise<void> }) {
   const seg = requestSegment(story);
   const urls = useProofUrls(story.proofs);
   const [viewing, setViewing] = useState<string | null>(null);

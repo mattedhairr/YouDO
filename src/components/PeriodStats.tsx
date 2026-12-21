@@ -1,5 +1,5 @@
 import './periodStats.css';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import { ChevronDown, ChevronLeft, ChevronRight, Zap } from 'lucide-react';
 import type { GoalNode, Task, TaskSession } from '../types';
 import { backTo, comparable, comparisonLabel, firstSittingDate, hm, hmShort, oldestBack, periodRange, periodStats, previousRange, TIME_SLOTS, twoHoursLabel, type PeriodRange, type PeriodStats } from '../lib/periodStats';
@@ -53,7 +53,7 @@ export function PeriodReview(props: ReviewProps) {
     props.onAnchor(next.counted[next.counted.length - 1] ?? today);
   };
   return (
-    <section className="ps-page" aria-label={`${eyebrow}: ${rangeTitle(range)}`}>
+    <section className={`ps-page ${week ? 'is-week' : 'is-month'}`} aria-label={`${eyebrow}: ${rangeTitle(range)}`}>
       <header className="ps-top">
         <button type="button" className="ps-nav" aria-label={week ? 'The week before' : 'The month before'} disabled={back >= oldest} onClick={() => step(1)}><ChevronLeft size={18} /></button>
         <div className="ps-title"><small>{eyebrow}</small><b>{rangeTitle(range)}</b></div>
@@ -91,14 +91,14 @@ function DayByDay({ stats, barHours, onOpenDay }: { stats: PeriodStats; barHours
   const top = Math.max(barMs * 1.25, ...stats.byDay.map((d) => d.ms));
   const px = (ms: number) => Math.round((ms / top) * 72);
   return (
-    <section className="ps-sec">
+    <section className="ps-sec ps-k-chart">
       <h3>Day by day <em>tap a day to open it</em></h3>
       <div className="ps-days">
-        <i className="ps-line" style={{ bottom: `${30 + px(barMs)}px` }} aria-hidden />
+        <i className="ps-line" style={{ bottom: `calc(30px + ${px(barMs)}px * var(--ps-scale, 1))` }} aria-hidden />
         {stats.byDay.map((d) => (
           <button key={d.date} type="button" disabled={d.future} className={`ps-day ${stats.best?.date === d.date ? 'is-best' : ''} ${d.ms <= 0 ? 'is-zero' : ''}`} onClick={() => onOpenDay(d.date)} aria-label={`${weekday(d.date, 'long')} ${dayMonth(d.date)}: ${hm(d.ms)}`}>
             <u>{d.future ? '' : d.ms > 0 ? hm(d.ms) : '–'}</u>
-            <i style={{ height: `${px(d.ms)}px` }} />
+            <i style={{ height: `calc(${px(d.ms)}px * var(--ps-scale, 1))` }} />
             <em>{weekday(d.date).slice(0, 1)}</em>
             <span className={d.atBar ? 'is-at' : ''} />
           </button>
@@ -128,7 +128,7 @@ function MonthMap({ stats, barHours, onOpenDay }: { stats: PeriodStats; barHours
   const barMs = barHours * 3_600_000;
   const today = stats.range.running ? stats.range.counted[stats.range.counted.length - 1] : null;
   return (
-    <section className="ps-sec">
+    <section className="ps-sec ps-k-chart">
       <h3>Your month <em>tap a day to open it</em></h3>
       <div className="ps-month">
         {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => <em key={i}>{d}</em>)}
@@ -150,7 +150,7 @@ function WhenYouFocus({ stats }: { stats: PeriodStats }) {
   const slot = TIME_SLOTS.find((s) => s.id === stats.topSlot);
   const max = Math.max(...stats.slots.map((s) => s.share), 0.01);
   return (
-    <section className="ps-sec">
+    <section className="ps-sec ps-k-when">
       <h3>When you focus</h3>
       <div className="ps-cols">
         {stats.slots.map((s) => {
@@ -158,7 +158,7 @@ function WhenYouFocus({ stats }: { stats: PeriodStats }) {
           return (
             <div key={s.id} className={`ps-col ${s.id === stats.topSlot ? 'is-best' : ''}`}>
               <u>{Math.round(s.share * 100)}%</u>
-              <i style={{ height: `${Math.round((s.share / max) * 64)}px` }} />
+              <i style={{ height: `${Math.round((s.share / max) * 64)}px`, '--share': s.share / max } as CSSProperties} />
               <em>{info.label}</em>
               <span>{info.hours}</span>
             </div>
@@ -176,13 +176,13 @@ function WeekByWeek({ stats, barHours }: { stats: PeriodStats; barHours: number 
   const first = stats.weeks[0];
   const dates = (w: { start: string; end: string }) => (w.start === w.end ? Number(w.start.slice(8)) : `${Number(w.start.slice(8))}–${Number(w.end.slice(8))}`);
   return (
-    <section className="ps-sec">
+    <section className="ps-sec ps-k-weeks">
       <h3>Week by week <em>weeks start Monday</em></h3>
       <div className="ps-cols is-weeks">
         {stats.weeks.map((w) => (
           <div key={w.start} className={`ps-col ${w === best && w.ms > 0 ? 'is-best' : ''}`}>
             <u>{hm(w.ms)}</u>
-            <i style={{ height: `${Math.round((w.ms / max) * 80)}px` }} />
+            <i style={{ height: `calc(${Math.round((w.ms / max) * 80)}px * var(--ps-scale, 1))` }} />
             <em>{dates(w)}</em>
             <span className={w.reached ? 'is-ok' : ''}>{w.reached ? '✓ ' : ''}of {hm(w.targetMs)}</span>
           </div>
@@ -211,7 +211,7 @@ function WhereItWent({ stats, week, data, onExtra }: { stats: PeriodStats; week:
     [looseOpen, data.sessionHistory, data.tasks, data.goals, stats.range],
   );
   return (
-    <section className="ps-sec">
+    <section className="ps-sec ps-k-where">
       <h3>Where your {hm(stats.totalMs)} went</h3>
       <div className="ps-stack" aria-hidden>
         {rows.map((g, i) => <i key={g.id ?? 'none'} style={{ width: `${g.share * 100}%`, background: `color-mix(in srgb, var(--primary) ${tones[i]}%, transparent)` }} />)}

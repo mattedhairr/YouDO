@@ -21,6 +21,8 @@ import { shouldOfferSessionRecovery } from './lib/sessionStats';
 import Overlay from './components/Overlay';
 import TaskCard from './components/TaskCard';
 import CommandBar from './components/CommandBar';
+import { useDesktop } from './hooks/useDesktop';
+import { firstRun } from './lib/firstRun';
 import { useLocalStorage } from './hooks/useLocalStorage';
 import { useReviveDeadlineLabel } from './hooks/useReviveCountdown';
 import TodayBriefingSheet from './components/TodayBriefingSheet';
@@ -36,7 +38,6 @@ import {
   netFocusByLocalDateOverlapping,
   reconcileStreakMeta,
 } from './lib/focusTrends';
-import AddGoalSheet from './components/AddGoalSheet';
 import { SessionStopDialog } from './components/SessionStopDialog';
 import { useTheme } from './hooks/useTheme';
 import { useClockIntegrity } from './hooks/useClockIntegrity';
@@ -75,6 +76,10 @@ const SkyHeader = lazy(() => import('./components/SkyHeader'));
 const AdminHubSheet = lazy(() => import('./components/AdminHubSheet'));
 // Only shown during a session; keeps its font and sound picker out of the first load.
 const HelpCenterSheet = lazy(() => import('./components/HelpCenterSheet'));
+// The computer layout's side menu (and its styles) only load in a wide window.
+const DesktopNav = lazy(() => import('./desktop/DesktopNav'));
+const DesktopTodayPanel = lazy(() => import('./desktop/DesktopTodayPanel'));
+const AddGoalSheet = lazy(() => import('./components/AddGoalSheet'));
 const StartTour = lazy(() => import('./components/StartTour'));
 const WhatsNew = lazy(() => import('./components/WhatsNew'));
 const UpdateInstaller = lazy(() => import('./components/UpdateInstaller'));
@@ -177,6 +182,7 @@ function AppInner() {
     setStreakBarHours,
     publishPublicPace,
     cloudSyncConflict,
+    cloudCheckedFor,
     workspaceStorageError,
     reminders,
   } = useStore();
@@ -196,6 +202,8 @@ function AppInner() {
 
   const [{ darkMode }] = useTheme();
   const [{ legacyStyle }] = useUiPrefs();
+  // A wide window with a mouse: the side menu and wider pages (the default look only, for now).
+  const desk = useDesktop(!legacyStyle);
   const { user: activityUser, loading: authLoading } = useAuth();
   const firstName = typeof activityUser?.user_metadata?.full_name === 'string' && activityUser.user_metadata.full_name.trim() ? activityUser.user_metadata.full_name.trim().split(/\s+/)[0] : null;
   const { pacePrefs: activityPrefs } = useStore();
@@ -268,6 +276,8 @@ function AppInner() {
   const helpAwayRef = useRef(false);
   // A day with nothing in it gets no briefing full of zeros.
   const emptyWorkspace = goals.length === 0 && tasks.length === 0;
+  const nothingHere = emptyWorkspace && Object.values(sessionHistory).every((rows) => rows.length === 0);
+  const startedEmptyRef = useRef(nothingHere);
   /** Opaque hold while a stored session waits for the recovery check (avoids Today flash). */
   const [sessionBootHold, setSessionBootHold] = useState(() => Boolean(activeSession) || !nativeSessionReady);
   const [cloudHint, setCloudHint] = useState<string | null>(null);
@@ -646,6 +656,8 @@ function AppInner() {
   } | null>(null);
   // Loaded on first use and kept mounted, so its close animation still plays.
   const destinationUsed = useRef(false);
+  const goalSheetUsed = useRef(false);
+  if (goalSheetOpen) goalSheetUsed.current = true;
   if (destinationSheet) destinationUsed.current = true;
 
   const closeDestinationSheet = useCallback(() => {
@@ -1328,7 +1340,9 @@ function AppInner() {
     [filteredTodayTasks, activeSession?.taskId],
   );
 
-  const showReminders = activeCategoryFilter === 'all' && todayReminders.length > 0;
+  // In the computer layout Reminders sit in the panel beside the list.
+  const showReminders = activeCategoryFilter === 'all' && todayReminders.length > 0 && !desk;
+  const deskSide = desk && view === 'tasks';
 
   // Sideways swipes (src/lib/tabSwipe.ts, loaded after the first screen):
   // back one level inside a goal, tabs from a tab's main screen, never inside
@@ -1367,11 +1381,15 @@ function AppInner() {
   useEffect(() => {
     if (hasSeenHelp || recoverySessionPrompt || helpOpen) return;
     if (firstHelpRef.current) return;
+    // A new account gets the welcome tour; a device that already holds a plan, the guide.
+    // An account whose plan arrives from the cloud is not new: neither.
+    const next = firstRun({ authLoading, userId: activityUser?.id ?? null, cloudCheckedFor, empty: nothingHere, startedEmpty: startedEmptyRef.current });
+    if (next === 'wait') return;
     firstHelpRef.current = true;
-    // A fresh install gets the welcome tour; a device that already holds a plan, the guide.
-    if (emptyWorkspace) setTourOpen(true);
-    else openHelp();
-  }, [hasSeenHelp, recoverySessionPrompt, helpOpen, openHelp, emptyWorkspace]);
+    if (next === 'tour') setTourOpen(true);
+    else if (next === 'guide') openHelp();
+    else { setHasSeenHelp(true); markWhatsNewSeen(); }
+  }, [hasSeenHelp, setHasSeenHelp, recoverySessionPrompt, helpOpen, openHelp, nothingHere, authLoading, activityUser?.id, cloudCheckedFor]);
 
   // What's new waits for a quiet moment: nothing else open (the briefing, a session, a sheet).
   useEffect(() => {
@@ -1451,7 +1469,7 @@ function AppInner() {
         />
       )}
       <div
-        className={`app-frame relative min-h-screen w-full max-w-md mx-auto px-4 ${legacyStyle ? 'pb-28' : 'pb-36'} overflow-x-hidden`}
+        className={`app-frame relative min-h-screen w-full max-w-md mx-auto px-4 ${legacyStyle ? 'pb-28' : 'pb-36'} overflow-x-hidden${deskSide ? ' desk-has-side' : ''}`}
         ref={frameRef}
       >
         {/* Header */}
@@ -1705,12 +1723,12 @@ function AppInner() {
                 {todaySubTab === 'today' ? (<>
                   {sortedTasks.length === 0 && <EmptyState onAdd={() => openAddTask()} />}
                   {(sortedTasks.length > 0 || showReminders) && (
-                    <div className="space-y-2.5 fade-in">
+                    <div className="space-y-2.5 fade-in desk-cards">
                       {/* One keyed list, so a card keeps its state when it moves to Done today. */}
                       {insertAt(sortedTasks.map((t) => {
                         const isOtherTaskDimmed = activeSession !== null && activeSession.taskId !== t.id;
                         return (
-                          <div key={t.id} className={isOtherTaskDimmed ? 'card-dimmed transition-all' : 'transition-all'}>
+                          <div key={t.id} className={isOtherTaskDimmed ? 'card-dimmed transition-all' : activeSession ? 'transition-all desk-full' : 'transition-all'}>
                             <TaskCard
                               task={t}
                               stepDone={stepStatesFor(t)}
@@ -1750,7 +1768,7 @@ function AppInner() {
                           </div>
                         ),
                         doneFrom < sortedTasks.length && (doneFrom > 0 || showReminders) && (
-                          <div key="done-title" className={legacyStyle ? '!-mb-2.5 px-1 pt-2 pb-1 flex justify-between text-[11px] font-semibold uppercase tracking-wider text-content-muted' : '!-mb-2.5 today-list-title today-done-title'}>
+                          <div key="done-title" className={legacyStyle ? '!-mb-2.5 px-1 pt-2 pb-1 flex justify-between text-[11px] font-semibold uppercase tracking-wider text-content-muted' : '!-mb-2.5 today-list-title today-done-title desk-full'}>
                             <span>Done today</span><span>{sortedTasks.length - doneFrom}</span>
                           </div>
                         ),
@@ -1860,7 +1878,7 @@ function AppInner() {
                           </span>
                           <div className="flex-1 h-px bg-border/60" />
                         </div>
-                        <div className="space-y-2">
+                        <div className="space-y-2 desk-cards">
                           {reviveSaveTasks
                             .filter((t) => t.id !== activeSession?.taskId)
                             .map((t) => (
@@ -1914,7 +1932,7 @@ function AppInner() {
                         </div>
 
                         {/* Task cards */}
-                        <div className="space-y-2">
+                        <div className="space-y-2 desk-cards">
                           {groupTasks.map((t) => {
                             const isOtherTaskDimmed = activeSession !== null && activeSession.taskId !== t.id;
                             return (
@@ -1978,6 +1996,7 @@ function AppInner() {
                 refreshSquadChat={refreshHubSquadChat}
                 dmsTabAttention={hubDmsTabAttention}
                 roomsTabAttention={hubRoomsTabAttention}
+                desk={desk}
               />
             ) : (
               <GoalView
@@ -1996,17 +2015,42 @@ function AppInner() {
                 onNavigateToPath={navigateToGoalPath}
                 onOpenStudio={openBlueprintStudio}
                 onOpenDescription={openDescriptionModal}
+                desk={desk}
               />
             )}
             </Suspense>
           </div>
         </main>
 
-        {/* FAB (the Undo bar stops beside it: addBeside) */}
-        {view === 'tasks' && (
+        {deskSide && (
+          <Suspense fallback={null}>
+            <DesktopTodayPanel
+              today={todayKey}
+              userId={activityUser?.id ?? null}
+              reminders={todayReminders}
+              tasks={liveTasks}
+              backlog={backlogTasks}
+              goals={liveGoals}
+              sessionHistory={sessionHistory}
+              focusByDate={streakByDate}
+              barHours={streakMeta.barHours}
+              streak={streakStatus.current}
+              onTick={advance}
+              onUntick={undo}
+              onAddTask={openAddTask}
+              onFullStats={() => handlePrimaryNavigate('calendar')}
+              onOpenBacklog={() => startTransition(() => setTodaySubTab('backlog'))}
+              onOpenHub={() => handlePrimaryNavigate('board')}
+              onOpenGoals={() => handlePrimaryNavigate('goals')}
+            />
+          </Suspense>
+        )}
+
+        {/* FAB (the Undo bar stops beside it: addBeside); the side menu has its own button. */}
+        {view === 'tasks' && !desk && (
           <button
             onClick={() => openAddTask()}
-            className={legacyStyle ? 'fixed bottom-20 right-4 w-12 h-12 rounded-full text-on-primary grid place-items-center bg-primary shadow-elevated z-30' : 'fab'}
+            className={legacyStyle ? 'classic-fab fixed bottom-20 right-4 w-12 h-12 rounded-full text-on-primary grid place-items-center bg-primary shadow-elevated z-30' : 'fab'}
             title="Add task"
             aria-label="Add new task"
           >
@@ -2014,8 +2058,34 @@ function AppInner() {
           </button>
         )}
 
-        {/* Bottom Command Bar */}
-        <CommandBar view={view}
+        {desk && (
+          <Suspense fallback={null}>
+            <DesktopNav
+              view={view}
+              onNavigate={handlePrimaryNavigate}
+              onSettings={openSettings}
+              onNewTask={() => openAddTask()}
+              onOpenGuide={() => openHelp()}
+              todaySubTab={todaySubTab}
+              onSetTodaySubTab={(tab) => startTransition(() => setTodaySubTab(tab))}
+              backlogCount={openBacklogCount}
+              hubSubTab={hubSubTab}
+              onSetHubSubTab={setHubSubTab}
+              showHubNavDot={showHubNavDot}
+              hubCommunityUnread={hubCommunityUnread}
+              hubPrivateAttention={privateHubAttention}
+              onOpenAdminHub={isCommunityAdmin ? openAdminHub : undefined}
+              adminPending={adminQueue.total}
+              todayCount={todayCount}
+              todayDone={todayDone}
+              goalsCount={liveGoals.length}
+              syncAttention={cloudSyncConflict}
+            />
+          </Suspense>
+        )}
+
+        {/* Bottom Command Bar (in the computer layout only for a selection or a paste) */}
+        {(!desk || batchSelectedIds.length > 0 || (clipboard.length > 0 && view === 'goals')) && <CommandBar view={view}
           onNavigate={handlePrimaryNavigate}
           onSettings={openSettings}
           todaySubTab={todaySubTab}
@@ -2056,11 +2126,11 @@ function AppInner() {
             onPaste: () => pasteGoalNode(goalPathIds.length > 0 ? goalPathIds[goalPathIds.length - 1] : null),
             onCancel: clearClipboard,
           } : undefined}
-        />
+        />}
       </div>
 
       {sheetOpen && <Suspense fallback={null}><AddTaskSheet open={sheetOpen} onClose={closeSheet} onAdd={addTask} initialDate={sheetInitialDate} goals={goals} editTask={editingTask} onSave={updateTask} /></Suspense>}
-      <AddGoalSheet
+      {goalSheetUsed.current && <Suspense fallback={null}><AddGoalSheet
         open={goalSheetOpen}
         parentId={goalParentId}
         editing={editingNode}
@@ -2069,7 +2139,7 @@ function AppInner() {
         onAddChild={addChildNode}
         onUpdateNode={updateGoalNode}
         onDeleteNode={(id) => { for (const root of goals) deleteGoalNode(root.id, id); }}
-      />
+      /></Suspense>}
       {destinationUsed.current && <Suspense fallback={null}><GoalDestinationSheet
         open={Boolean(destinationSheet?.open)}
         onClose={closeDestinationSheet}
@@ -2119,12 +2189,13 @@ function AppInner() {
             briefingStreak={{ current: streakStatus.current, best: streakStatus.best }}
             onOpenAdminHub={isCommunityAdmin ? openAdminHub : undefined}
             adminPending={adminQueue.total}
+            desk={desk}
           />
         </Suspense>
       )}
       {adminHubOpen && activityUser && (
         <Suspense fallback={null}>
-          <AdminHubSheet userId={activityUser.id} onClose={closeAdminHub} />
+          <AdminHubSheet userId={activityUser.id} onClose={closeAdminHub} desk={desk} />
         </Suspense>
       )}
 
@@ -2303,6 +2374,7 @@ function AppInner() {
 
       {tourOpen && <Suspense fallback={null}><StartTour
         name={firstName}
+        desk={desk}
         tasks={tasks}
         sessionTaskId={activeSession?.taskId}
         onAddGoal={addGoalRoot}

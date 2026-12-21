@@ -66,7 +66,7 @@ interface Props {
 }
 
 /** Press-and-hold on the Settings button; a normal tap still opens Settings. */
-function useAdminHold(onOpenAdminHub: (() => void) | undefined) {
+export function useAdminHold(onOpenAdminHub: (() => void) | undefined) {
   const [holding, setHolding] = useState(false);
   const hold = useRef<{ timer: number; x: number; y: number } | null>(null);
   const fired = useRef(false);

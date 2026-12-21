@@ -657,7 +657,7 @@ export default function SkyHeader({ view, name, quote, goals, focusMs, yesterday
             rows: Math.max(6, Math.round((height + OFFSET) / fraction)),
             width,
             height: height + OFFSET,
-            horizonY: land.y + land.h * 0.3,
+            horizonY: land.horizonY,
             sun: place.state.visible ? { x: place.x, y: place.y } : null,
             valley: track.valley,
           }),
@@ -803,6 +803,8 @@ export default function SkyHeader({ view, name, quote, goals, focusMs, yesterday
             <div className="sky-hello">
               {kicker && <small>{kicker}</small>}
               <h1>{title}</h1>
+              {/* The computer layout shows the date here, as the Y moves to its side menu (desktop.css). */}
+              {today && <span className="sky-hello-date">{now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</span>}
               {!today && subtitle && <span className="sky-sub">{subtitle}</span>}
             </div>
             {countdown}
@@ -888,7 +890,7 @@ export function SceneSky({ sceneId, width, height, lit = 22, zoom = 1 }: { scene
       rows: Math.max(6, Math.round(height / 3)),
       width,
       height,
-      horizonY: land.y + land.h * 0.3,
+      horizonY: land.horizonY,
       sun: place.state.visible ? { x: place.x, y: place.y } : null,
       valley: track.valley,
     }),

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { SCENES, sceneForAccent, type SceneId } from '../lib/headerScenes';
+import { SCENES, sceneForAccent, WIDE_HEADER, type SceneId } from '../lib/headerScenes';
 import { SceneSky } from './SkyHeader';
 import './tourSky.css';
 
@@ -7,6 +7,9 @@ import './tourSky.css';
 const BASE_HEIGHT = 214;
 /** The header card's shape (width over height); a taller box zooms the land in to keep it. */
 const BASE_ASPECT = 412 / BASE_HEIGHT;
+/** A computer's whole window: drawn this much smaller than the window (never under a wide header's width), so it stays sharp. */
+const WIDE_SCALE = 1.75;
+const WIDE_WIDTH = WIDE_HEADER + 10;
 const ORDER: SceneId[] = ['plains', 'himalaya', 'ghats'];
 /** How long each scene stays in the crossfade, and how long the fade takes (tourSky.css). */
 const HOLD_MS = 6500;
@@ -19,9 +22,10 @@ function userScene(): SceneId {
  * A scene under the real sky of this moment, drawn by the header's own code
  * (SceneSky) and scaled up to fill the box: blue by day, gold at sunset, real
  * stars at night. With `cycle` the three scenes fade slowly one into the next,
- * starting with the user's own (still under reduced motion).
+ * starting with the user's own (still under reduced motion). `wide` fills a
+ * computer's window with the whole landscape.
  */
-export default function TourSky({ className = '', cycle = false, children }: { className?: string; cycle?: boolean; children?: ReactNode }) {
+export default function TourSky({ className = '', cycle = false, wide = false, children }: { className?: string; cycle?: boolean; wide?: boolean; children?: ReactNode }) {
   const boxRef = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState({ w: 0, h: 0 });
   const first = userScene();
@@ -48,9 +52,10 @@ export default function TourSky({ className = '', cycle = false, children }: { c
   }, [cycle]);
 
   // Draw at the header's own size, then scale up (or down) to fill the box.
-  const scale = box.h > 0 ? box.h / BASE_HEIGHT : 1;
+  const scale = box.h <= 0 ? 1 : wide ? Math.min(WIDE_SCALE, box.w / WIDE_WIDTH) : box.h / BASE_HEIGHT;
+  const height = wide ? Math.max(1, Math.ceil(box.h / scale)) : BASE_HEIGHT;
   const width = Math.max(1, Math.round(box.w / scale));
-  const zoom = box.h > 0 ? Math.min(2.2, Math.max(1, BASE_ASPECT / (box.w / box.h))) : 1;
+  const zoom = box.h > 0 && !wide ? Math.min(2.2, Math.max(1, BASE_ASPECT / (box.w / box.h))) : 1;
   const shown = cycle ? order : [first];
   return (
     <div ref={boxRef} className={`tour-sky ${className}`}>
@@ -58,10 +63,10 @@ export default function TourSky({ className = '', cycle = false, children }: { c
         <div
           key={id}
           className={`tour-sky-layer${i === index % shown.length ? ' is-on' : ''}`}
-          style={{ width, height: BASE_HEIGHT, transform: `scale(${scale})` } as CSSProperties}
+          style={{ width, height, transform: `scale(${scale})` } as CSSProperties}
           aria-hidden
         >
-          <SceneSky sceneId={id} width={width} height={BASE_HEIGHT} zoom={zoom} />
+          <SceneSky sceneId={id} width={width} height={height} zoom={zoom} />
         </div>
       ))}
       {cycle && (
