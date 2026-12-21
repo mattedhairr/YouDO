@@ -988,3 +988,29 @@ html.yd-desk .ah-desk.is-top > .hub-nav .hub-nav-actions { pointer-events: auto;
 html.yd-desk .ah-desk.is-top > .ah-body { padding-top: 22px; }
 /* The second column starts level with the first one's content, under the page title. */
 html.yd-desk .ah-desk-split > .ah-desk-pane { margin-top: 62px; max-height: calc(100vh - 150px); }
+
+/* Smaller windows: the Admin Hub's menu folds to icons like the app's, and its columns share the room. */
+@media (max-width: 1279px) {
+  html.yd-desk .ah-desk { grid-template-columns: 76px minmax(0, 1fr); }
+  html.yd-desk .ah-desk > .ah-tabs { padding: 22px 12px; }
+  html.yd-desk .ah-desk-brand { display: none; }
+  html.yd-desk .ah-desk .ah-tab { justify-content: center; padding: 0; min-height: 48px; font-size: 0; gap: 0; position: relative; }
+  html.yd-desk .ah-desk .ah-tab-count { position: absolute; top: 5px; right: 5px; margin: 0; }
+  html.yd-desk .ah-desk-leave { justify-content: center; padding: 12px 0; font-size: 0; gap: 0; }
+  html.yd-desk .ah-desk-leave svg { width: 20px; height: 20px; }
+  html.yd-desk .ah-desk > .ah-body { padding: 0 28px 28px; }
+  html.yd-desk .ah-desk > .hub-nav { padding-inline: 28px; }
+  html.yd-desk .ah-desk.is-top > .hub-nav { padding-inline: 0; right: 28px; }
+  html.yd-desk .ah-desk-split, html.yd-desk .ah-desk-split.is-people { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 20px; }
+  html.yd-desk .ah-desk-pane { padding: 20px 18px 24px; }
+}
+
+/* Goals' location bar floats as its own card: no strip or shadow band behind it. */
+html.yd-desk .gv-desk > .sticky { background: none; box-shadow: none; }
+html.yd-desk .gv-desk > .sticky > nav { box-shadow: var(--shadow-card); }
+
+/* Calendar's rows open on a click: say so under the mouse. */
+html.yd-desk .cal-task, html.yd-desk .cal-session { cursor: pointer; }
+html.yd-desk .cal-task:hover .cal-arrow, html.yd-desk .cal-session:hover .cal-arrow { color: var(--primary); }
+html.yd-desk .cal-session:not(.is-open):hover { border-color: color-mix(in srgb, var(--primary) 45%, transparent); }
+html.yd-desk .app-frame [data-task-id] { cursor: pointer; }

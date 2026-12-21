@@ -2040,7 +2040,7 @@ function AppInner() {
         {view === 'tasks' && !desk && (
           <button
             onClick={() => openAddTask()}
-            className={legacyStyle ? 'fixed bottom-20 right-4 w-12 h-12 rounded-full text-on-primary grid place-items-center bg-primary shadow-elevated z-30' : 'fab'}
+            className={legacyStyle ? 'classic-fab fixed bottom-20 right-4 w-12 h-12 rounded-full text-on-primary grid place-items-center bg-primary shadow-elevated z-30' : 'fab'}
             title="Add task"
             aria-label="Add new task"
           >

@@ -206,7 +206,7 @@ export default function AdminHubSheet({ userId, onClose, desk = false }: {
               {tabs.map(({ id, label, icon: Icon }) => {
                 const count = id === 'queue' ? counts.all : 0;
                 return (
-                  <button key={id} type="button" role="tab" className="ah-tab" aria-selected={!page && tab === id}
+                  <button key={id} type="button" role="tab" title={desk ? label : undefined} className="ah-tab" aria-selected={!page && tab === id}
                     aria-label={count ? `${label}, ${count} waiting` : label}
                     onClick={() => { setPages([]); setTab(id); if (id === 'queue') setQueueFilter('all'); }}>
                     <Icon size={20} strokeWidth={tab === id ? 2.3 : 1.8} aria-hidden />
@@ -216,7 +216,7 @@ export default function AdminHubSheet({ userId, onClose, desk = false }: {
                 );
               })}
               {desk && (
-                <button type="button" className="ah-desk-leave" onClick={onClose}>
+                <button type="button" className="ah-desk-leave" title="Back to YouDO" onClick={onClose}>
                   <ChevronLeft size={16} aria-hidden /> Back to YouDO
                 </button>
               )}
