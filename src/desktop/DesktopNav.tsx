@@ -3,7 +3,6 @@ import { Plus, Settings } from 'lucide-react';
 import type { View } from '../types';
 import { useAdminHold } from '../components/CommandBar';
 import { useUiPrefs } from '../hooks/useUiPrefs';
-import DeskScene from './DeskScene';
 import { useOwnPhotoHeader } from './useOwnPhotoHeader';
 import SidePill from './SidePill';
 import { CalendarIcon, GoalsIcon, HubIcon, TodayIcon } from './SideIcons';
@@ -136,8 +135,6 @@ export default function DesktopNav({
   );
 
   return (
-    <>
-    <DeskScene />
     <nav className="desk-nav no-swipe" aria-label="Primary navigation">
       <div className="desk-glass" aria-hidden="true">{!ownPhoto && <span className="desk-land" />}</div>
       <button type="button" className="desk-logo" onClick={onOpenGuide} aria-label="Open YouDO guide" title="Guide">
@@ -219,6 +216,5 @@ export default function DesktopNav({
         </button></GlideList>
       </div>
     </nav>
-    </>
   );
 }

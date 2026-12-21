@@ -9,7 +9,6 @@ import { ADMIN_QUEUE_EVENT } from '../hooks/useAdminHubCounts';
 import { useAdminHubData } from './admin/useAdminHubData';
 import AdminQueue from './admin/AdminQueue';
 import AdminInboxDesk from './admin/AdminInboxDesk';
-import DeskScene from '../desktop/DeskScene';
 import { PeopleList, PersonPage } from './admin/AdminPeople';
 import AdminCommunity from './admin/AdminCommunity';
 import AdminOwner from './admin/AdminOwner';
@@ -163,7 +162,6 @@ export default function AdminHubSheet({ userId, onClose, desk = false }: {
             {!desk && refreshButton}
           </>}
         />
-        {desk && <DeskScene />}
         {error && <p role="status" className="mx-4 mt-2 text-[12px] text-error">{error}</p>}
         {!data.context.isAdmin || !role ? (
           <p className="ah-empty">Admin access is not available for this account.</p>

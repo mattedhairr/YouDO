@@ -26,31 +26,8 @@ html.yd-desk :where(#root) .app-frame {
   margin-right: 0;
   padding: 0 20px 48px;
   box-sizing: border-box;
-  /* Its own layer, so the landscape (.desk-scene) can lie behind everything on it. */
-  z-index: 0;
 }
 html.yd-desk :where(#root) .app-frame > .sky-header { margin: 12px -4px 0; border-radius: 32px; }
-
-/* The scene's land along the foot of the window, behind the page (DeskScene.tsx). */
-.desk-scene {
-  position: fixed;
-  z-index: -1;
-  inset: auto 0 0;
-  height: 400px;
-  pointer-events: none;
-  opacity: 0.34;
-  -webkit-mask: linear-gradient(transparent, #000 75%);
-  mask: linear-gradient(transparent, #000 75%);
-  background: url('../assets/scenes/plains.webp') center bottom / cover no-repeat;
-  transition: opacity 0.4s ease;
-}
-html[data-accent='slate'] .desk-scene { background-image: url('../assets/scenes/himalaya.webp'); }
-html[data-accent='sage'] .desk-scene { background-image: url('../assets/scenes/ghats.webp'); }
-html.light-dusky .desk-scene { opacity: 0.3; }
-/* While focusing the page goes quiet. */
-#root:has(.card-dimmed) .desk-scene { opacity: 0; }
-@media (min-width: 2200px) { .desk-scene { height: 560px; } }
-@media (prefers-reduced-motion: reduce) { .desk-scene { transition: none; } }
 
 /* ---- The side menu: a floating piece of the phone bar's Liquid Glass (motion.css) ---- */
 .desk-nav {
@@ -480,6 +457,7 @@ button.desk-tick:hover { border-color: var(--primary); }
 .desk-week b { min-height: 14px; font-size: 11px; font-weight: 650; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 
 .desk-qv-ring { padding-bottom: 12px; }
+.desk-qv-ring .cal-total { padding-top: 14px; text-align: center; }
 .desk-qv-ring .day-ring, .desk-qv-ring svg[role='img'] { max-width: 296px; margin-inline: auto; display: block; }
 .desk-streak { display: flex; align-items: center; justify-content: center; gap: 4px; margin: 6px 0 0; font-size: 12.5px; color: var(--text-secondary); }
 .desk-streak svg { color: #ff8a3d; }
@@ -1085,8 +1063,7 @@ html.yd-desk .ah-desk > .hub-nav { grid-column: 2; grid-row: 1; padding: 18px 40
 html.yd-desk .ah-desk > .hub-nav .hub-nav-title { text-align: left; }
 html.yd-desk .ah-desk.is-top > .hub-nav { display: none; }
 html.yd-desk .ah-desk > p { grid-column: 2; grid-row: 2; }
-html.yd-desk .ah-desk > .ah-body { position: relative; z-index: 1; grid-column: 2; grid-row: 3; padding: 0 24px 24px; scrollbar-width: thin; }
-html.yd-desk .ah-desk > .desk-scene { position: absolute; z-index: 0; left: 236px; }
+html.yd-desk .ah-desk > .ah-body { grid-column: 2; grid-row: 3; padding: 0 24px 24px; scrollbar-width: thin; }
 html.yd-desk .ah-desk > .ah-body > .ah-page { max-width: var(--ah-max); margin-inline: auto; }
 html.yd-desk .ah-desk > .ah-body > :not(.ah-desk-split):not(.ah-page) { max-width: 760px; margin-inline: auto; }
 html.yd-desk .ah-desk .ah-large { min-height: 0; }
@@ -1094,8 +1071,6 @@ html.yd-desk .ah-desk .ah-large h1 { font-size: 34px; }
 
 /* The tabs as a side menu. */
 html.yd-desk .ah-desk > .ah-tabs {
-  position: relative;
-  z-index: 1;
   grid-column: 1;
   grid-row: 1 / -1;
   display: flex;
@@ -1242,7 +1217,6 @@ html.yd-desk .ah-inbox-row time { flex: none; align-self: flex-start; padding-to
   html.yd-desk .ah-desk > .ah-tabs { padding: 22px 12px; }
   html.yd-desk .ah-desk-brand { justify-content: center; padding: 0 0 12px; }
   html.yd-desk .ah-desk-brand p { display: none; }
-  html.yd-desk .ah-desk > .desk-scene { left: 76px; }
   html.yd-desk .ah-desk .ah-tab { justify-content: center; padding: 0; min-height: 48px; font-size: 0; gap: 0; position: relative; }
   html.yd-desk .ah-desk .ah-tab-count { position: absolute; top: 5px; right: 5px; margin: 0; }
   html.yd-desk .ah-desk-leave { justify-content: center; padding: 12px 0; font-size: 0; gap: 0; }
