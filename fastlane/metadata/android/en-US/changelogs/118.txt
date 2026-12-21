@@ -1,0 +1,1 @@
+You can now withdraw a friend request you sent, and accept or decline one from the person's profile. Only the person who receives a request can accept it. Signing in on a new phone no longer shows the welcome tour when your account already has a plan. The website now has a full computer view with a side menu and wider pages.

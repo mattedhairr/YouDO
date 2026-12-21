@@ -17,6 +17,17 @@ Guidance: keep 3–6 short, user-facing bullets. Group related small fixes under
 
 ---
 
+## [v9.10.0] - 2026-12-21 - YouDO on a Computer
+
+- **YouDO on a computer** — Open youdo-app.vercel.app on a laptop or PC and it now fills the window: a side menu, your goals as cards, Calendar as a dashboard, and chats and rooms side by side. Phones stay the same.
+- **A Quick view beside Today** — On a computer, your reminders and up to three cards you choose, such as today's ring, your room or this week, sit next to your tasks.
+- **Withdraw a friend request** — Changed your mind? Take back a request from Requests → Sent or from the person's profile. You can also accept or decline from their profile.
+- **Safer friend requests** — Only the person who receives a request can accept it.
+- **A quieter new phone** — Signing in on a new device no longer shows the welcome tour when your account already has a plan.
+- **Android APK** — versionName **9.10.0**, versionCode **118**. Installs over v9.9.2 (117).
+
+---
+
 ## [v9.9.2] - 2026-12-19 - A Steady Keyboard
 
 - **A steady keyboard** — On newer Android phones, New Quick Task and New Goal no longer jump up and down while you type, and the app no longer lags with the keyboard open.

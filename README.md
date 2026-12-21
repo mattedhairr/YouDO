@@ -180,7 +180,7 @@ Session completion now waits for a successful local history write; storage failu
 
 Signed-in users get a private space next to the public Board:
 
-- **Friends and direct messages**: add people by @username and chat one to one.
+- **Friends and direct messages**: add people by @username and chat one to one. Changed your mind? **Withdraw** a request you sent.
 - **Share a goal**: send any goal tree in a direct message. Your friend can view the whole plan and save a fresh copy; showing your progress is optional.
 - **Study rooms** of two, three or four: see who is focusing right now and move a shared progress bar together.
 - **Discover open rooms**: each card shows the members, free seats, when the room was last used and its last 7 days against its bar, so you can pick a room that's really studying.
@@ -202,6 +202,16 @@ Turn on **This is an exam** on a goal and give it the exam date (and the result 
 - **Success stories** (Hub → 🏆 Success stories): share your story, your rank and, if you like, your plan as a template (titles and steps only, never dates, hours or notes). The YouDO team checks the result screenshot before anything is shown (the screenshot is deleted after checking) and marks the rank **✓ Rank checked**. Read how others did it, their hours and streaks, open their plan as a tree, and tap **Use this plan** to copy it to your Goals.
 
 If it was not this time, YouDO shows what your hours say (your best time of day, the part you studied least) and helps you start a new plan.
+
+### On a computer
+
+Open [youdo-app.vercel.app](https://youdo-app.vercel.app) on a laptop or PC and sign in: the same plan, laid out for a wide window with a side menu.
+
+- **Today** has a panel beside your tasks: Reminders on top, then a **Quick view** of up to three cards you pick in **Customize** (today's ring, your room, this week, Backlog, tomorrow or goal progress).
+- **Goals** are large cards, and a goal's parts stay in a column beside what's inside. **Calendar** shows Day, Week and Month as a dashboard.
+- **Hub** keeps the chat list beside the open chat, and a room's progress beside its chat.
+
+To keep it as its own window, use your browser's **Install app** (Chrome or Edge). A narrow window, and the Classic Look, keep the phone layout.
 
 ### Make it yours
 
