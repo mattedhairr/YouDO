@@ -83,7 +83,10 @@ try {
   await fails("select public.discover_rooms('UTC')", [], 'signed-out visitors can’t call it');
   await as(2);
   await fails("select public.discover_rooms('Not/AZone')", [], 'a made-up time zone is refused');
-  const list = await one("select public.discover_rooms('UTC')");
+  // A zone where it is about 2 pm now, so yesterday's sessions never cross midnight whatever the hour.
+  const offset = 14 - new Date().getUTCHours();
+  const zone = offset === 0 ? 'UTC' : `Etc/GMT${offset > 0 ? '-' : '+'}${Math.abs(offset)}`;
+  const list = await one(`select public.discover_rooms('${zone}')`);
   const byName = new Map(list.map((r) => [r.name, r]));
   check(byName.has('Morning Larks') && byName.has('GATE CS 2027'), 'open rooms with recent study are listed');
   check(!byName.has('Full house') && !byName.has('Pair'), 'a full room is left out, also one made for 2');
